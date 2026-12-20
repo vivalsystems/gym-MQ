@@ -25,8 +25,12 @@ jobs:
           npx next typegen
           npx tsc --noEmit
           npm run lint
-      - name: Kiểm thử tầng nghiệp vụ
-        run: npm run test:logic
+      - name: Kiểm thử tầng nghiệp vụ và tiện ích máy chủ
+        run: |
+          npm run test:logic
+          npm run test:unit
+      - name: Schema PostgreSQL khớp schema SQLite
+        run: npm run db:pg-check
       - name: Build
         run: npm run build
       - name: Tạo CSDL demo và dữ liệu mẫu

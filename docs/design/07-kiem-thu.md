@@ -14,7 +14,7 @@ Hai mức kiểm thử, cùng chạy tự động trên GitHub Actions mỗi l�
 
 ## 1. Kiểm thử tầng nghiệp vụ
 
-Công cụ: trình chạy kiểm thử có sẵn của Node.js (`node:test`, `node:assert`), nạp TypeScript qua tsx. **Kết quả lần chạy 20/12/2026: 17/17 đạt.**
+Công cụ: trình chạy kiểm thử có sẵn của Node.js (`node:test`, `node:assert`), nạp TypeScript qua tsx. **Kết quả lần chạy 20/12/2026: 27/27 đạt.**
 
 | Nhóm | Ca kiểm thử | Quy tắc | Dữ liệu và kết quả mong đợi |
 |---|---|---|---|
@@ -34,13 +34,23 @@ Công cụ: trình chạy kiểm thử có sẵn của Node.js (`node:test`, `no
 | PT | Hoàn thành buổi PT | BR-11 | Gói 3 buổi 900.000 đ: mỗi buổi hoa hồng 300.000 × 40% = 120.000 đ; xếp buổi thứ 4 bị từ chối; dùng hết 3 buổi thì EXPIRED |
 | Chấm công | Đi muộn | BR-13 | Vào 08:15: LATE 15 phút; vào 08:05: PRESENT (miễn 10 phút) |
 | Lương | Chặn ngày công, thưởng chuyên cần | BR-14, BR-15 | Tháng 10/2026 làm đủ 27 ngày: lương theo công = 6.000.000 đ (không vượt lương cơ bản); muộn 2 lần: thưởng 200.000 đ; có 1 ngày vắng: thưởng 0 |
+| Bảo lưu | Bảo lưu từ hôm nay | BR-18 | Gói chuyển FROZEN, ngày kết thúc lùi 10 ngày, check-in bị từ chối |
+| Bảo lưu | Hủy kỳ chưa qua ngày nào | BR-18 | Trả lại đủ 10 ngày, gói ACTIVE lại, kỳ chuyển CANCELLED |
+| Bảo lưu | Ràng buộc tham số | BR-18 | 6 ngày bị từ chối (tối thiểu 7); 20 + 11 ngày bị từ chối (tối đa 30); lần thứ ba bị từ chối (tối đa 2 lần) |
+| Bảo lưu | Quá khứ, chồng kỳ, PT trong kỳ | BR-18 | Ngày hôm qua bị từ chối; kỳ chồng bị từ chối; xếp PT vào ngày bảo lưu bị từ chối |
+| Phiếu thu | Số tiền bằng chữ | BR-20 | 0 → "Không đồng"; 105 → "Một trăm lẻ năm đồng"; 1.250.000 → "Một triệu hai trăm năm mươi nghìn đồng"; 21.000 → "Hai mươi mốt nghìn đồng"; 1.000.000.000 → "Một tỷ đồng" |
+| Nhật ký | Ghi nhật ký | BR-19 | Ghi đủ người, hành động, đối tượng; người thực hiện rỗng vẫn ghi được, không ném lỗi |
+| Trợ lý | Tra cứu hội viên | – | "tra cứu HV0001" trả về đúng tên hội viên |
+| Trợ lý | Danh sách gói | – | Trả về gói "1 tháng" |
+| Trợ lý | Phân quyền | BR-21 | HLV hỏi doanh thu: "không được xem doanh thu" |
+| Trợ lý | Ngoài phạm vi | – | "thời tiết hôm nay": "chưa hiểu" kèm câu hỏi gợi ý |
 | Lương | Khóa sau khi duyệt | BR-16, BR-04a | Tính lại kỳ đã duyệt bị từ chối; hủy phiếu thu có hoa hồng thuộc kỳ đã duyệt bị từ chối |
 
 ## 2. Kiểm thử chức năng end-to-end
 
 Phương pháp: kiểm thử hộp đen end-to-end tự động bằng playwright-core điều khiển Google Chrome, chạy trên bản build production (`npm run build && npm start`) với dữ liệu mẫu vừa seed. Mã nguồn: `tests/e2e.mjs`, lệnh `npm run test:e2e`.
 
-Môi trường lần chạy: Node.js 22, Next.js 16.5.3, SQLite, Chrome; ngày 20/12/2026. **Kết quả: 19/19 đạt.**
+Môi trường lần chạy: Node.js 22, Next.js 16.5.3, SQLite, Chrome; ngày 20/12/2026. **Kết quả: 25/25 đạt** (24 kịch bản, TC22 có hai ý kiểm tra).
 
 | Mã | Kịch bản | Quy tắc / UC | Kết quả mong đợi | KQ |
 |---|---|---|---|---|
@@ -63,6 +73,11 @@ Môi trường lần chạy: Node.js 22, Next.js 16.5.3, SQLite, Chrome; ngày 2
 | TC17 | Quản lý duyệt bảng lương | UC14, BR-16 | Trạng thái "Đã duyệt" | Đạt |
 | TC18 | Kế toán tính lại bảng lương đã duyệt | BR-16 | Từ chối, báo bảng lương đã duyệt | Đạt |
 | TC19 | Hủy phiếu thu có hoa hồng thuộc kỳ lương đã duyệt | BR-04a | Từ chối, báo kỳ lương đã duyệt | Đạt |
+| TC20 | Lễ tân bảo lưu gói 6 ngày rồi 7 ngày từ ngày mai | BR-18 | 6 ngày bị từ chối (tối thiểu 7); 7 ngày: thành công, ngày kết thúc gói lùi 7 ngày | Đạt |
+| TC21 | In phiếu thu đã hủy ở TC12 | BR-20, SC20 | Phiếu A5 có "PHIẾU THU", số tiền bằng chữ "Ba trăm nghìn đồng", dấu "ĐÃ HỦY" | Đạt |
+| TC22 | Quản lý xem nhật ký; kế toán mở /audit | BR-19, SC21 | Có dòng đăng nhập sai (TC01), hủy phiếu thu (TC12), bảo lưu (TC20); kế toán bị chặn | Đạt |
+| TC23 | Nhân viên kinh doanh xem đăng ký, mở /payments | BR-21 | Chỉ thấy đăng ký do mình bán; Phiếu thu bị chặn | Đạt |
+| TC24 | Nhân viên kinh doanh hỏi trợ lý "Doanh thu tháng này" | BR-21, SC22 | Trợ lý từ chối: vai trò không được xem doanh thu | Đạt |
 
 Kiểm tra bổ sung: `npm run build` không lỗi kiểu (TypeScript strict), `eslint` không cảnh báo; 17 trang chính tải mã 200, không lỗi JavaScript phía trình duyệt; cài mới từ repo (`git clone` → `npm install` → `npm run setup` → `npm run build`) thành công.
 

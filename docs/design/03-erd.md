@@ -36,6 +36,8 @@ erDiagram
   EMPLOYEE ||--o{ ATTENDANCE : "chấm công"
   PAYROLL ||--o{ PAYROLLITEM : "gồm dòng"
   EMPLOYEE ||--o{ PAYROLLITEM : "được trả"
+  SUBSCRIPTION ||--o{ SUBSCRIPTIONFREEZE : "bảo lưu"
+  USER |o--o{ AUDITLOG : "thực hiện"
   SETTING {
     string key
     string value
@@ -62,16 +64,20 @@ erDiagram
 | PtSession | Buổi PT | subscriptionId, memberId, trainerId, startAt, durationMin, status | |
 | Commission | Hoa hồng | employeeId, type, period, baseAmount, rate, amount, paymentId, ptSessionId | ptSessionId duy nhất (1 buổi 1 hoa hồng) |
 | Payroll | Bảng lương kỳ | period, standardDays, status, approvedAt | period duy nhất |
+| SubscriptionFreeze | Kỳ bảo lưu gói | subscriptionId, fromDate, toDate, days, reason, status, createdById | không chồng kỳ trong cùng đăng ký (kiểm tra ở tầng nghiệp vụ, BR-18) |
+| AuditLog | Nhật ký thao tác | at, userId, username, role, action, entity, entityId, summary, detail (JSON), ip | chỉ thêm, không sửa/xóa; chỉ mục (at), (entity, entityId) |
 | PayrollItem | Dòng lương | payrollId, employeeId, baseSalary, workDays, salaryByDays, allowance, saleCommission, ptCommission, lateCount, attendanceBonus, netPay | duy nhất (payrollId, employeeId) |
 
 ## 3. Giá trị miền (enum)
 
 | Trường | Giá trị |
 |---|---|
-| User.role | ADMIN, RECEPTIONIST, TRAINER, ACCOUNTANT |
+| User.role | ADMIN, RECEPTIONIST, TRAINER, ACCOUNTANT, SALES |
 | Employee.position | MANAGER, RECEPTIONIST, TRAINER, SALES, ACCOUNTANT |
 | Package.type | MEMBERSHIP, PT |
-| Subscription.status | ACTIVE, EXPIRED, CANCELLED |
+| Subscription.status | ACTIVE, FROZEN, EXPIRED, CANCELLED |
+| SubscriptionFreeze.status | ACTIVE, ENDED_EARLY, CANCELLED |
+| AuditLog.action | LOGIN, LOGIN_FAIL, CREATE, UPDATE, CANCEL, VOID, FREEZE, UNFREEZE, APPROVE, COMPUTE, CHECKIN, CHECKOUT, STATUS, PRINT |
 | Payment.method | CASH, TRANSFER, CARD |
 | Payment.status | VALID, VOID |
 | ClassSession.status | SCHEDULED, DONE, CANCELLED |
