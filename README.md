@@ -1,6 +1,6 @@
 # GymApp – Quản lý phòng Gym bằng webapp
 
-Đồ án tốt nghiệp kỹ sư Công nghệ thông tin. Ứng dụng web quản lý vận hành một phòng gym: hội viên, gói tập, đăng ký và thu tiền, công nợ, check-in, lịch lớp nhóm và PT, nhân sự, chấm công, hoa hồng, bảng lương đơn giản hóa, báo cáo.
+Đồ án tốt nghiệp kỹ sư Công nghệ thông tin. Ứng dụng web quản lý vận hành một phòng gym: hội viên, gói tập, đăng ký và thu tiền, công nợ, check-in, lịch lớp nhóm và PT, nhân sự, chấm công, hoa hồng, bảng lương đơn giản hóa, báo cáo; bảo lưu gói, in phiếu thu A5, nhật ký thao tác, vai trò nhân viên kinh doanh và trợ lý ảo (chatbot).
 
 ## Công nghệ
 
@@ -47,6 +47,7 @@ Máy chủ Windows 10 dùng PostgreSQL, ba bản tách biệt, reverse proxy tr�
 | `letan` | Lễ tân | Check-in, thêm hội viên, đăng ký gói, thu tiền, đặt lịch |
 | `ketoan` | Kế toán | Phiếu thu, hủy phiếu, công nợ, chấm công, tính lương, báo cáo |
 | `pt1` | Huấn luyện viên | Lịch dạy của mình, xác nhận buổi PT, hoa hồng và phiếu lương của mình |
+| `sale1` | Nhân viên kinh doanh | Khách do mình bán, khách sắp hết hạn, hoa hồng và phiếu lương của mình |
 
 ### Lệnh dữ liệu
 
@@ -63,7 +64,7 @@ Nên chạy `npm run db:seed` ngay trước buổi bảo vệ để dữ liệu 
 
 [![CI](https://github.com/vivalsystems/gym-MQ/actions/workflows/ci.yml/badge.svg)](https://github.com/vivalsystems/gym-MQ/actions/workflows/ci.yml)
 
-Kiểm thử tầng nghiệp vụ (17 ca, mỗi ca ứng với quy tắc BR-xx của GYM-TK-05, dùng CSDL SQLite tạm riêng, không đụng dữ liệu demo):
+Kiểm thử tầng nghiệp vụ (27 ca, mỗi ca ứng với quy tắc BR-xx của GYM-TK-05, dùng CSDL SQLite tạm riêng, không đụng dữ liệu demo):
 
 ```bash
 npm run test:logic
@@ -76,11 +77,15 @@ npm run build && npm start          # cửa sổ 1
 npm run db:seed && npm run test:e2e # cửa sổ 2, cần Google Chrome
 ```
 
-19 kịch bản TC01–TC19 trong `tests/e2e.mjs`: đăng nhập, trùng dữ liệu, giảm giá vượt mức, thu vượt công nợ, check-in (không có gói, cảnh báo nợ, check-in lặp), hủy phiếu thu có lưu vết, phân quyền theo vai trò, xác nhận buổi PT, tính và duyệt lương, khóa bảng lương đã duyệt.
+24 kịch bản TC01–TC24 trong `tests/e2e.mjs`: đăng nhập, trùng dữ liệu, giảm giá vượt mức, thu vượt công nợ, check-in (không có gói, cảnh báo nợ, check-in lặp), hủy phiếu thu có lưu vết, phân quyền theo vai trò, xác nhận buổi PT, tính và duyệt lương, khóa bảng lương đã duyệt, bảo lưu gói, in phiếu thu, nhật ký thao tác, phạm vi dữ liệu của Sale, trợ lý ảo theo quyền.
+
+`npm run test:unit` chỉ kiểm thử tiện ích máy chủ (đọc IP qua reverse proxy tin cậy); kiểm thử quy tắc nghiệp vụ là `npm run test:logic`.
+
+Chụp lại ảnh màn hình SC01–SC22 cho quyển đồ án (app đang chạy, dữ liệu vừa seed): `npm run screenshots`, ảnh ghi vào `screenshots-output/`.
 
 Trên Linux không có Chrome cài theo kênh chuẩn: `CHROME_PATH=/duong/dan/chrome npm run test:e2e`.
 
-GitHub Actions (`.github/workflows/ci.yml`) tự chạy lint, kiểm tra kiểu, `test:logic`, build và `test:e2e` mỗi lần đẩy code lên `main` hoặc mở pull request.
+GitHub Actions (`.github/workflows/ci.yml`) tự chạy lint, kiểm tra kiểu, `test:logic`, `test:unit`, `db:pg-check`, build và `test:e2e` mỗi lần đẩy code lên `main` hoặc mở pull request.
 
 ### Trước buổi bảo vệ
 
@@ -105,14 +110,16 @@ Kết quả ghi vào `mo-phong-output/<ngày-giờ>/`: `nhat-ky.md` (GYM-MP-03, 
 ```
 prisma/schema.prisma      Mô hình dữ liệu (nguồn chuẩn cho ERD)
 prisma/seed.ts            Dữ liệu mẫu, gọi chính các hàm nghiệp vụ
-docs/design/              Tài liệu thiết kế GYM-TK-01..06
+docs/design/              Tài liệu thiết kế GYM-TK-01..07
 src/proxy.ts              Chặn truy cập chưa đăng nhập / sai vai trò
 src/app/login/            Đăng nhập
 src/app/(app)/<module>/   Trang (page.tsx) và Server Action (actions.ts) của từng phân hệ
 src/components/           Component giao diện dùng chung
-src/lib/services/         Quy tắc nghiệp vụ: đăng ký, thu tiền, check-in, lịch, chấm công, lương, báo cáo
+src/lib/services/         Quy tắc nghiệp vụ: đăng ký, bảo lưu, thu tiền, check-in, lịch, chấm công, lương, báo cáo, nhật ký
+src/lib/assistant/        Trợ lý ảo: hàm tra cứu theo quyền, chế độ offline, Gemini
 src/lib/settings.ts       Đọc tham số nghiệp vụ theo ngày hiệu lực
 src/lib/permissions.ts    Ma trận phân quyền
+tests/unit/               Kiểm thử tầng nghiệp vụ (npm run test:logic)
 tests/e2e.mjs             Kịch bản kiểm thử tự động
 docs/mo-phong/            Persona người dùng, kịch bản một ngày (GYM-MP-01)
 scripts/mo-phong/         Script mô phỏng một ngày làm việc theo vai trò (GYM-MP-02)
@@ -128,7 +135,8 @@ scripts/mo-phong/         Script mô phỏng một ngày làm việc theo vai tr
 | [GYM-TK-04](docs/design/04-kien-truc.md) | Kiến trúc, phân quyền, danh mục màn hình |
 | [GYM-TK-05](docs/design/05-quy-tac-nghiep-vu.md) | Quy tắc nghiệp vụ và công thức |
 | [GYM-TK-06](docs/design/06-bang-tham-so.md) | Bảng tham số |
+| [GYM-TK-07](docs/design/07-kiem-thu.md) | Kiểm thử |
 
 ## Giới hạn của MVP
 
-Một chi nhánh; hội viên không đăng nhập; chưa thanh toán online; bảng lương đơn giản hóa (chưa tính BHXH, BHYT, BHTN, thuế TNCN, làm thêm giờ); chưa bảo lưu gói; doanh thu báo cáo theo tiền thực thu, chưa phân bổ theo thời gian sử dụng gói.
+Một chi nhánh; hội viên không đăng nhập; chưa thanh toán online; phiếu thu in là chứng từ nội bộ, chưa xuất hóa đơn điện tử; bảng lương đơn giản hóa (chưa tính BHXH, BHYT, BHTN, thuế TNCN, làm thêm giờ); doanh thu báo cáo theo tiền thực thu, chưa phân bổ theo thời gian sử dụng gói.

@@ -14,7 +14,7 @@ Hai mức kiểm thử, cùng chạy tự động trên GitHub Actions mỗi l�
 
 ## 1. Kiểm thử tầng nghiệp vụ
 
-Công cụ: trình chạy kiểm thử có sẵn của Node.js (`node:test`, `node:assert`), nạp TypeScript qua tsx. **Kết quả lần chạy 20/12/2026: 27/27 đạt.**
+Công cụ: trình chạy kiểm thử có sẵn của Node.js (`node:test`, `node:assert`), nạp TypeScript qua tsx. **Kết quả lần chạy 20/12/2026: 28/28 đạt.**
 
 | Nhóm | Ca kiểm thử | Quy tắc | Dữ liệu và kết quả mong đợi |
 |---|---|---|---|
@@ -43,6 +43,7 @@ Công cụ: trình chạy kiểm thử có sẵn của Node.js (`node:test`, `no
 | Trợ lý | Tra cứu hội viên | – | "tra cứu HV0001" trả về đúng tên hội viên |
 | Trợ lý | Danh sách gói | – | Trả về gói "1 tháng" |
 | Trợ lý | Phân quyền | BR-21 | HLV hỏi doanh thu: "không được xem doanh thu" |
+| Trợ lý | Công nợ theo người bán | BR-21 | Sale khác tra cứu HV0099: không hiện công nợ; Sale bán gói: "còn nợ 600.000 đ" |
 | Trợ lý | Ngoài phạm vi | – | "thời tiết hôm nay": "chưa hiểu" kèm câu hỏi gợi ý |
 | Lương | Khóa sau khi duyệt | BR-16, BR-04a | Tính lại kỳ đã duyệt bị từ chối; hủy phiếu thu có hoa hồng thuộc kỳ đã duyệt bị từ chối |
 
