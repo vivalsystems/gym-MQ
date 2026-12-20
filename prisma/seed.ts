@@ -84,7 +84,7 @@ async function seedSettings() {
     ["ATTENDANCE_BONUS", "300000", "đồng/tháng", "Thưởng chuyên cần tối đa"],
     ["ATTENDANCE_BONUS_DEDUCT_PER_LATE", "50000", "đồng/lần", "Mức giảm thưởng chuyên cần mỗi lần đi muộn"],
     ["EXPIRY_WARNING_DAYS", "7", "ngày", "Ngưỡng cảnh báo sắp hết hạn"],
-    ["GYM_NAME", "Vival Fitness", null, "Tên phòng gym hiển thị"],
+    ["GYM_NAME", "MQ Fitness", null, "Tên phòng gym hiển thị"],
   ];
   for (const [key, value, unit, description] of rows) {
     await db.setting.create({ data: { key, value, unit, description, effectiveFrom: from } });
