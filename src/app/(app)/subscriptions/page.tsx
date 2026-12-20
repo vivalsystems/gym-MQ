@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { db } from "@/lib/db";
+import { textContains } from "@/lib/db-kind";
 import { requireSession } from "@/lib/auth";
 import { ACTION_ROLES } from "@/lib/permissions";
 import { fmtDate, money } from "@/lib/format";
@@ -16,7 +17,7 @@ export default async function SubscriptionsPage({ searchParams }: PageProps<"/su
   const subs = await db.subscription.findMany({
     where: {
       status: status || undefined,
-      ...(q ? { OR: [{ code: { contains: q.toUpperCase() } }, { member: { fullName: { contains: q } } }] } : {}),
+      ...(q ? { OR: [{ code: { contains: q.toUpperCase() } }, { member: { fullName: textContains(q) } }] } : {}),
     },
     include: { member: true, package: true, saleEmployee: true },
     orderBy: { createdAt: "desc" },

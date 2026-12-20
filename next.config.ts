@@ -11,7 +11,14 @@ const nextConfig: NextConfig = {
       },
     },
   },
-  serverExternalPackages: ["better-sqlite3"],
+  serverExternalPackages: ["better-sqlite3", "@prisma/adapter-better-sqlite3"],
+  // Chạy sau reverse proxy (NAS, tên miền phụ): Server Actions so Origin với Host. Nếu proxy không chuyển đúng Host,
+  // khai báo tên miền ngoài ở APP_HOST trong .env (ví dụ gym-test.vival.vn), đọc lúc build.
+  experimental: {
+    serverActions: {
+      allowedOrigins: (process.env.APP_HOST ?? "").split(",").map((s) => s.trim()).filter(Boolean),
+    },
+  },
 };
 
 export default nextConfig;
