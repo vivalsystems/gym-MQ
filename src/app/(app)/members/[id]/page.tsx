@@ -65,7 +65,7 @@ export default async function MemberDetailPage({ params }: PageProps<"/members/[
           </Table>
         </Card>
         <Card title="Phiếu thu">
-          <Table head={["Mã", "Ngày", "Số tiền", "PT thức"]} empty={m.payments.length === 0}>
+          <Table head={["Mã", "Ngày", "Số tiền", "Phương thức"]} empty={m.payments.length === 0}>
             {m.payments.map((p) => (
               <tr key={p.id} className={p.status === "VOID" ? "text-slate-400 line-through" : ""}>
                 <td className={td}>{p.code}</td><td className={td}>{fmtDate(p.paidAt)}</td>

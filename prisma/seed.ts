@@ -58,6 +58,8 @@ async function clear() {
   await db.user.deleteMany();
   await db.employee.deleteMany();
   await db.setting.deleteMany();
+  // Đặt lại bộ đếm id tự tăng của SQLite để mỗi lần seed id bắt đầu từ 1 (đường dẫn demo ổn định)
+  await db.$executeRawUnsafe("DELETE FROM sqlite_sequence");
 }
 
 async function seedSettings() {
