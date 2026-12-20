@@ -2,7 +2,9 @@ import Link from "next/link";
 import { requireSession } from "@/lib/auth";
 import { dashboardStats, revenueByMonth } from "@/lib/services/report";
 import { money, fmtDate, fmtTime, fmtPeriod } from "@/lib/format";
-import { diffDays, today } from "@/lib/dates";
+import { addDays, diffDays, periodOf, today } from "@/lib/dates";
+import { getNumber } from "@/lib/settings";
+import { paidMap } from "@/lib/services/subscription";
 import { db } from "@/lib/db";
 import { Card, PageHeader, Stat, Table, td } from "@/components/ui";
 import { RevenueChart } from "@/components/charts";
@@ -45,6 +47,60 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
             <Table head={["Thời gian", "Lớp", "Đặt chỗ"]} empty={classes.length === 0}>
               {classes.map((c) => (
                 <tr key={c.id}><td className={td}>{fmtDate(c.startAt)} {fmtTime(c.startAt)}</td><td className={td}>{c.classType.name}</td><td className={td}>{c._count.bookings}/{c.capacity}</td></tr>
+              ))}
+            </Table>
+          </Card>
+        </div>
+      </div>
+    );
+  }
+
+  if (session.role === "SALES") {
+    const t = today();
+    const me = session.employeeId ?? -1;
+    const warnDays = await getNumber("EXPIRY_WARNING_DAYS");
+    const period = periodOf(t);
+    const [comm, active, expiring, mine] = await Promise.all([
+      db.commission.aggregate({ where: { employeeId: me, period }, _sum: { amount: true } }),
+      db.subscription.count({ where: { saleEmployeeId: me, status: { in: ["ACTIVE", "FROZEN"] } } }),
+      db.subscription.findMany({
+        where: { saleEmployeeId: me, status: "ACTIVE", endDate: { gte: t, lte: addDays(t, warnDays) } },
+        include: { member: true, package: true },
+        orderBy: { endDate: "asc" },
+      }),
+      db.subscription.findMany({ where: { saleEmployeeId: me, status: { not: "CANCELLED" } }, include: { member: true } }),
+    ]);
+    const paid = await paidMap(mine.map((x) => x.id));
+    const debts = mine.map((x) => ({ ...x, debt: x.finalAmount - (paid.get(x.id) ?? 0) })).filter((x) => x.debt > 0);
+    return (
+      <div>
+        {deniedBanner}
+        <PageHeader title={`Xin chào, ${session.fullName}`} subtitle={`Khách hàng và hoa hồng của bạn, tháng ${fmtPeriod(period)}`} />
+        <div className="mb-4 grid gap-4 sm:grid-cols-3">
+          <Stat label="Hoa hồng tháng này" value={money(comm._sum.amount ?? 0)} tone="green" icon="percent" />
+          <Stat label="Khách đang có gói" value={active} icon="users" />
+          <Stat label={`Sắp hết hạn (${warnDays} ngày)`} value={expiring.length} tone="amber" icon="alert-triangle" hint="Gọi nhắc gia hạn" />
+        </div>
+        <div className="grid gap-4 lg:grid-cols-2">
+          <Card title="Khách sắp hết hạn cần gọi">
+            <Table head={["Hội viên", "Điện thoại", "Gói", "Hết hạn"]} empty={expiring.length === 0}>
+              {expiring.map((x) => (
+                <tr key={x.id}>
+                  <td className={td}><Link href={`/subscriptions/${x.id}`} className="text-brand-700 hover:underline">{x.member.fullName}</Link></td>
+                  <td className={td}>{x.member.phone}</td><td className={td}>{x.package.name}</td>
+                  <td className={td}>{fmtDate(x.endDate)} (còn {diffDays(t, x.endDate)} ngày)</td>
+                </tr>
+              ))}
+            </Table>
+          </Card>
+          <Card title="Khách của bạn còn nợ">
+            <Table head={["Hội viên", "Mã đăng ký", "Còn nợ"]} empty={debts.length === 0}>
+              {debts.map((x) => (
+                <tr key={x.id}>
+                  <td className={td}>{x.member.fullName}</td>
+                  <td className={td}><Link href={`/subscriptions/${x.id}`} className="text-brand-700 hover:underline">{x.code}</Link></td>
+                  <td className={`${td} text-right text-rose-600`}>{money(x.debt)}</td>
+                </tr>
               ))}
             </Table>
           </Card>

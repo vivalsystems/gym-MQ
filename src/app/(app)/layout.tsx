@@ -4,6 +4,7 @@ import { ROLE_LABEL } from "@/lib/constants";
 import { getSetting } from "@/lib/settings";
 import { Shell, type NavItem } from "@/components/nav";
 import { Icon } from "@/components/icons";
+import { ChatWidget } from "@/components/chat-panel";
 import { logoutAction } from "../login/actions";
 
 const MENU: NavItem[] = [
@@ -21,7 +22,9 @@ const MENU: NavItem[] = [
   { href: "/attendance", label: "Chấm công", icon: "clock", group: "Nhân sự" },
   { href: "/commissions", label: "Hoa hồng", icon: "percent", group: "Nhân sự" },
   { href: "/payroll", label: "Bảng lương", icon: "calculator", group: "Nhân sự" },
+  { href: "/assistant", label: "Trợ lý ảo", icon: "message-circle", group: "Chung" },
   { href: "/settings", label: "Tham số", icon: "settings", group: "Hệ thống" },
+  { href: "/audit", label: "Nhật ký thao tác", icon: "history", group: "Hệ thống" },
 ];
 
 export default async function AppLayout({ children }: LayoutProps<"/">) {
@@ -58,6 +61,7 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
   return (
     <Shell items={items} brand={brand} footer={footer}>
       {children}
+      <ChatWidget />
     </Shell>
   );
 }

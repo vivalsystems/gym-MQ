@@ -2,8 +2,8 @@ import { db } from "@/lib/db";
 import { requireRole } from "@/lib/auth";
 import { fmtDateTime } from "@/lib/format";
 import { addDays, parseDateInput, toDateInput, today } from "@/lib/dates";
-import { AUDIT_ACTION_LABEL, ROLE_LABEL, type Role } from "@/lib/constants";
-import { Badge, Card, Field, FilterBar, PageHeader, Table, inputCls, td } from "@/components/ui";
+import { AUDIT_ACTION_LABEL, PAGE_SIZE, ROLE_LABEL, type Role } from "@/lib/constants";
+import { Badge, Card, Field, FilterBar, PageHeader, Pagination, Table, inputCls, pageParam, td } from "@/components/ui";
 
 const ENTITY_LABEL: Record<string, string> = {
   User: "Tài khoản", Member: "Hội viên", Subscription: "Đăng ký gói", Payment: "Phiếu thu", CheckIn: "Check-in",
@@ -25,21 +25,25 @@ export default async function AuditPage({ searchParams }: PageProps<"/audit">) {
   const action = str("action");
   const entity = str("entity");
 
+  const where = {
+    at: { gte: parseDateInput(from), lt: addDays(parseDateInput(to), 1) },
+    ...(user ? { username: user } : {}),
+    ...(action ? { action } : {}),
+    ...(entity ? { entity } : {}),
+  };
+  const total = await db.auditLog.count({ where });
+  const page = Math.min(pageParam(sp.page), Math.max(1, Math.ceil(total / PAGE_SIZE)));
   const rows = await db.auditLog.findMany({
-    where: {
-      at: { gte: parseDateInput(from), lt: addDays(parseDateInput(to), 1) },
-      ...(user ? { username: user } : {}),
-      ...(action ? { action } : {}),
-      ...(entity ? { entity } : {}),
-    },
+    where,
     orderBy: { at: "desc" },
-    take: 300,
+    skip: (page - 1) * PAGE_SIZE,
+    take: PAGE_SIZE,
   });
   const users = await db.user.findMany({ select: { username: true }, orderBy: { username: "asc" } });
 
   return (
     <div>
-      <PageHeader title="Nhật ký thao tác" subtitle="Ai làm gì, lúc nào, từ máy nào (300 dòng gần nhất theo bộ lọc)" />
+      <PageHeader title="Nhật ký thao tác" subtitle={`Ai làm gì, lúc nào, từ máy nào. ${total} dòng theo bộ lọc`} />
       <Card>
         <FilterBar>
           <Field label="Từ ngày"><input type="date" name="from" defaultValue={from} className={inputCls} /></Field>
@@ -78,6 +82,7 @@ export default async function AuditPage({ searchParams }: PageProps<"/audit">) {
             </tr>
           ))}
         </Table>
+        <Pagination total={total} page={page} pageSize={PAGE_SIZE} basePath="/audit" params={sp} />
       </Card>
     </div>
   );

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, useTransition } from "react";
+import { usePathname } from "next/navigation";
 import { askAssistant } from "@/app/(app)/assistant/actions";
 
 type Msg = { role: "user" | "assistant"; text: string; mode?: "ai" | "offline"; note?: string };
@@ -39,7 +40,7 @@ export function ChatPanel({ compact = false }: { compact?: boolean }) {
           <div key={i} className={`flex ${m.role === "user" ? "justify-end" : "justify-start"}`}>
             <div
               className={`max-w-[85%] whitespace-pre-line rounded-2xl px-3 py-2 text-sm ${
-                m.role === "user" ? "rounded-br-sm bg-blue-600 text-white" : "rounded-bl-sm bg-slate-100 text-slate-800"
+                m.role === "user" ? "rounded-br-sm bg-brand-600 text-white" : "rounded-bl-sm bg-slate-100 text-slate-800"
               }`}
               data-role={m.role}
             >
@@ -75,10 +76,10 @@ export function ChatPanel({ compact = false }: { compact?: boolean }) {
           onChange={(e) => setInput(e.target.value)}
           placeholder="Nhập câu hỏi…"
           maxLength={500}
-          className="flex-1 rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none"
+          className="flex-1 rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-brand-500 focus:outline-none"
           aria-label="Câu hỏi cho trợ lý"
         />
-        <button type="submit" disabled={pending || !input.trim()} className="rounded-md bg-blue-600 px-4 py-2 text-sm font-medium text-white disabled:opacity-50">
+        <button type="submit" disabled={pending || !input.trim()} className="rounded-md bg-brand-600 px-4 py-2 text-sm font-medium text-white disabled:opacity-50">
           Gửi
         </button>
       </form>
@@ -89,11 +90,12 @@ export function ChatPanel({ compact = false }: { compact?: boolean }) {
 /** Nút chat nổi góc phải dưới, mở khung chat thu gọn. */
 export function ChatWidget() {
   const [open, setOpen] = useState(false);
+  if (usePathname() === "/assistant") return null;
   return (
     <div className="fixed bottom-4 right-4 z-40 print:hidden">
       {open && (
         <div className="mb-3 w-[22rem] max-w-[calc(100vw-2rem)] overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xl">
-          <div className="flex items-center justify-between bg-blue-600 px-3 py-2 text-sm font-semibold text-white">
+          <div className="flex items-center justify-between bg-brand-600 px-3 py-2 text-sm font-semibold text-white">
             Trợ lý GymApp
             <button type="button" onClick={() => setOpen(false)} aria-label="Đóng" className="text-lg leading-none">×</button>
           </div>
@@ -104,7 +106,7 @@ export function ChatWidget() {
         type="button"
         onClick={() => setOpen((o) => !o)}
         aria-label="Mở trợ lý"
-        className="ml-auto flex h-12 w-12 items-center justify-center rounded-full bg-blue-600 text-white shadow-lg hover:bg-blue-700"
+        className="ml-auto flex h-12 w-12 items-center justify-center rounded-full bg-brand-600 text-white shadow-lg hover:bg-brand-700"
       >
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} className="h-6 w-6" aria-hidden>
           <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
