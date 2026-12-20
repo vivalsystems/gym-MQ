@@ -24,7 +24,7 @@ ghi ở [GYM-TK-08a](loi-script-suite.md). Chỉ dữ liệu mẫu tổng hợp,
 | Cổng app | 3400, trên máy (hoặc dải VPN nếu bật) | 3410, chỉ NAS | 3420, chỉ NAS |
 | PostgreSQL | Cụm mặc định 5432 (chung với Suite DEV), DB và role `gymapp_dev` | Cụm riêng 5443, dịch vụ `postgresql-gymapp-test`, DB và role `gymapp_test` | Cụm riêng 5444, dịch vụ `postgresql-gymapp-demo`, DB và role `gymapp_demo` |
 | Mã chạy | Nhánh đang sửa | Nhãn `kt-yyyy.mm.dd` | Nhãn `demo-yyyy.mm.dd` (cùng commit đã kiểm) |
-| Địa chỉ ngoài | Không | `https://mq-test.vival.vn` | `https://mq-demo.vival.vn` |
+| Địa chỉ ngoài | Không | Giai đoạn 1: `http://192.168.2.2:3410` qua VPN. Giai đoạn 2: `https://mq-test.vival.vn` | Giai đoạn 1: `http://192.168.2.2:3420` qua VPN. Giai đoạn 2: `https://mq-demo.vival.vn` |
 | Dữ liệu | Dữ liệu mẫu (seed) | Mốc sạch, khôi phục sau mỗi đợt | Mốc demo, khôi phục sau mỗi buổi |
 
 Không trùng Vival Suite: Suite dùng cổng app 3000/3100/3200, PostgreSQL 5433/5434, role `vivalsuite_*`, tác vụ
@@ -135,13 +135,19 @@ powershell -ExecutionPolicy Bypass -File .\pg-cum.ps1 -Ban test
 powershell -ExecutionPolicy Bypass -File .\pg-cum.ps1 -Ban demo
 ```
 
-B, PowerShell thường (thay tên miền và IP NAS; lần đầu dùng nhãn `main`):
+B, PowerShell thường (lần đầu dùng nhãn `main`):
 
 ```powershell
 cd F:\Projects\GymApp
-powershell -ExecutionPolicy Bypass -File .\scripts\may-chu\dung-ban.ps1 -Ban test -Nhan main -TenMien mq-test.vival.vn -NasIp 192.168.1.10
-powershell -ExecutionPolicy Bypass -File .\scripts\may-chu\dung-ban.ps1 -Ban demo -Nhan main -TenMien mq-demo.vival.vn -NasIp 192.168.1.10
+powershell -ExecutionPolicy Bypass -File .\scripts\may-chu\dung-ban.ps1 -Ban test -Nhan main
+powershell -ExecutionPolicy Bypass -File .\scripts\may-chu\dung-ban.ps1 -Ban demo -Nhan main
 ```
+
+Giai đoạn 1 (Giám đốc chốt 20/12/2026): máy demo, tester vào **qua VPN** của LEHONG, mở thẳng `http://192.168.2.2:3420`
+(DEMO) hoặc `:3410` (TEST); không cần DNS, chứng chỉ, reverse proxy. Không có `-TenMien` thì `.env` đặt `COOKIE_SECURE=false`
+(trình duyệt không lưu cookie cờ Secure trên http). Giai đoạn 2, khi có tên miền HTTPS qua NAS: dựng với
+`-TenMien mq-test.vival.vn -NasIp <IP NAS>`, hoặc sửa `.env` của bản đã dựng (`APP_HOST`, `TRUSTED_PROXY_IPS`,
+`COOKIE_SECURE=true`) rồi `nang-ban.ps1` để build lại.
 
 Mỗi lệnh hỏi: mật khẩu MỚI cho các tài khoản demo của bản đó (ít nhất 10 ký tự; thay `123456` vì bản này ra internet),
 rồi mật khẩu postgres của cụm. Chạy 3–6 phút: clone, `.env` riêng, `npm ci`, migrate, dữ liệu mẫu, đặt mật khẩu demo, build,
@@ -162,13 +168,13 @@ powershell -ExecutionPolicy Bypass -File F:\Projects\GymApp\scripts\may-chu\moc.
 cd F:\Projects\GymApp\scripts\may-chu
 powershell -ExecutionPolicy Bypass -File .\dich-vu.ps1 -Ban test -Install
 powershell -ExecutionPolicy Bypass -File .\dich-vu.ps1 -Ban demo -Install
-powershell -ExecutionPolicy Bypass -File .\chinh-sach-may.ps1 -TuongLua -NasIp 192.168.1.10
+powershell -ExecutionPolicy Bypass -File .\chinh-sach-may.ps1 -TuongLua -VpnDaiIp 192.168.2.0/24
 powershell -ExecutionPolicy Bypass -File .\dich-vu.ps1
 ```
 
 Mỗi lệnh `-Install` hỏi mật khẩu `svcvival`, chờ app lên và kiểm trang `/login`; nếu chưa lên, script in mã lỗi tác vụ và
 giải nghĩa (thiếu quyền "Log on as a batch job", sai mật khẩu). Dòng cuối in trạng thái tác vụ và cổng của ba bản.
-Muốn vào DEV qua VPN: thêm `-VpnDaiIp 10.8.0.0/24` (dải IP VPN thật) vào lệnh `-TuongLua`.
+`-VpnDaiIp`: dải IP mà VPN cấp cho máy kết nối vào (ví dụ trên là LAN, khi VPN bắc cầu vào LAN; kiểm lại dải thật), mở cổng DEV, TEST, DEMO cho dải đó. Giai đoạn 2 thêm `-NasIp <IP NAS>` để NAS vào TEST, DEMO. Luật chỉ có tác dụng khi tường lửa Windows **bật**; trên LEHONG tường lửa đang tắt, bật lên phải kèm luật cho VPN server, MISA, khóa bản quyền (làm riêng, có duyệt).
 
 Tác vụ chạy `C:\GymApp\bin\chay-ban.ps1` → `node server.mjs`: tự chạy lại nếu app chết, nhật ký ở `C:\GymApp\test\logs`.
 Nếu Windows hiện hộp thoại "cho phép node.exe qua tường lửa": bấm **Cancel**, rồi chạy lại lệnh `-TuongLua` (lệnh này gỡ cả
@@ -177,7 +183,7 @@ luật Allow lẫn luật Block mà hộp thoại tạo ra).
 Ghi chú: phương án ghi "TEST và DEMO chạy dạng dịch vụ Windows"; script dùng Task Scheduler (chạy khi máy khởi động, không
 cần đăng nhập, tự chạy lại) như Suite, không cài thêm công cụ dịch vụ (NSSM, WinSW). Đổi sang dịch vụ thật nếu dự án Suite chốt.
 
-## Bước 9. Tên miền phụ, reverse proxy, sao lưu ra NAS
+## Bước 9. Tên miền phụ, reverse proxy (giai đoạn 2), sao lưu ra NAS
 
 1. **DNS**: bản ghi A `mq-test`, `mq-demo` trỏ về IP tĩnh (cùng IP của vival.vn).
 2. **Chứng chỉ** (DSM > Control Panel > Security > Certificate > Add > Let's Encrypt) cho hai tên miền.

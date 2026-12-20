@@ -4,7 +4,7 @@
 #   chinh-sach-may.ps1 -NguonDien
 #   chinh-sach-may.ps1 -CapNhat
 #   chinh-sach-may.ps1 -TatMay
-#   chinh-sach-may.ps1 -TuongLua -NasIp 192.168.1.10 [-VpnDaiIp 10.8.0.0/24]
+#   chinh-sach-may.ps1 -TuongLua [-NasIp 192.168.1.10] [-VpnDaiIp 10.8.0.0/24]   (ít nhất một)
 #   chinh-sach-may.ps1 -KiemMisa -ThuMucMisa D:\MISA [-ChanMisa]
 #   chinh-sach-may.ps1                      (chỉ xem hiện trạng)
 #
@@ -12,7 +12,7 @@
 # -CapNhat: Windows Update không tự khởi động lại khi có người đăng nhập.
 # -TatMay: chỉ nhóm Administrators được tắt, khởi động lại máy; tắt nút "Shut down" ở màn hình đăng nhập.
 #   Lưu chính sách cũ ở %ProgramData%\VivalMayChu\bao-ve\; hoàn tác: -KhoiPhucTatMay. Chưa thử trên Windows 10 Home.
-# -TuongLua: chỉ IP NAS vào được cổng TEST, DEMO; cổng DEV chỉ từ dải VPN (nếu nêu -VpnDaiIp); chặn PostgreSQL từ mạng;
+# -TuongLua: IP NAS vào được cổng TEST, DEMO; dải VPN vào được cổng DEV, TEST, DEMO; chặn PostgreSQL từ mạng;
 #   gỡ MỌI luật vào cho node.exe mà Windows tự tạo (cả Allow lẫn Block: bấm Cancel ở hộp thoại tường lửa tạo luật Block,
 #   chặn luôn NAS); thêm luật theo chương trình node.exe để Windows không hỏi lại.
 # -KiemMisa: liệt kê quyền đọc của tài khoản dịch vụ trên thư mục dữ liệu MISA; -ChanMisa thêm quyền Deny đọc.
@@ -79,23 +79,28 @@ if ($TatMay -or $KhoiPhucTatMay) {
 }
 
 if ($TuongLua) {
-  if ($NasIp -notmatch '^\d{1,3}(\.\d{1,3}){3}$') { throw 'Cần -NasIp dạng 192.168.1.10' }
-  if ($VpnDaiIp -and $VpnDaiIp -notmatch '^\d{1,3}(\.\d{1,3}){3}/\d{1,2}$') { throw '-VpnDaiIp dạng 10.8.0.0/24' }
+  if (-not $NasIp -and -not $VpnDaiIp) { throw 'Cần ít nhất -NasIp (reverse proxy) hoặc -VpnDaiIp (dải IP VPN, ví dụ 10.8.0.0/24)' }
+  if ($NasIp -and $NasIp -notmatch '^\d{1,3}(\.\d{1,3}){3}$') { throw '-NasIp dạng 192.168.1.10' }
+  if ($VpnDaiIp -and $VpnDaiIp -notmatch '^\d{1,3}(\.\d{1,3}){3}(/\d{1,2})?$') { throw '-VpnDaiIp dạng 10.8.0.0/24' }
   $node = (Get-Command node -ErrorAction Stop).Source
   Get-NetFirewallApplicationFilter -ErrorAction SilentlyContinue | Where-Object { $_.Program -like '*\node.exe' } |
     Get-NetFirewallRule | Where-Object { $_.Direction -eq 'Inbound' -and $_.DisplayName -notlike '* - *' } | ForEach-Object {
       Write-Host "Gỡ luật Windows tự tạo cho node.exe: $($_.DisplayName) ($($_.Action), $($_.Profile))"; Remove-NetFirewallRule -Name $_.Name }
   foreach ($n in @($luatNas, $luatVpn, $luatPg)) { Remove-NetFirewallRule -DisplayName $n -ErrorAction SilentlyContinue }
-  New-NetFirewallRule -DisplayName $luatNas -Direction Inbound -Protocol TCP -Program $node -LocalPort $test.CongApp, $demo.CongApp `
-    -RemoteAddress $NasIp -Action Allow -Profile Any | Out-Null
+  if ($NasIp) {
+    New-NetFirewallRule -DisplayName $luatNas -Direction Inbound -Protocol TCP -Program $node -LocalPort $test.CongApp, $demo.CongApp `
+      -RemoteAddress $NasIp -Action Allow -Profile Any | Out-Null
+  }
   if ($VpnDaiIp) {
-    New-NetFirewallRule -DisplayName $luatVpn -Direction Inbound -Protocol TCP -Program $node -LocalPort $dev.CongApp `
+    # Máy demo, tester vào thẳng qua VPN: cả DEV, TEST, DEMO
+    New-NetFirewallRule -DisplayName $luatVpn -Direction Inbound -Protocol TCP -Program $node -LocalPort $dev.CongApp, $test.CongApp, $demo.CongApp `
       -RemoteAddress $VpnDaiIp -Action Allow -Profile Any | Out-Null
   }
   New-NetFirewallRule -DisplayName $luatPg -Direction Inbound -Protocol TCP -LocalPort $dev.CongPg, $test.CongPg, $demo.CongPg `
     -Action Block -Profile Any | Out-Null
-  $tt = 'chỉ trên máy'; if ($VpnDaiIp) { $tt = "chỉ từ $VpnDaiIp" }
-  Write-Host "Đã đặt: chỉ $NasIp vào cổng $($test.CongApp), $($demo.CongApp); cổng DEV $($dev.CongApp) $tt; chặn PostgreSQL từ mạng."
+  if ($NasIp) { Write-Host "Đã cho $NasIp (NAS) vào cổng $($test.CongApp), $($demo.CongApp)." }
+  if ($VpnDaiIp) { Write-Host "Đã cho dải VPN $VpnDaiIp vào cổng $($dev.CongApp), $($test.CongApp), $($demo.CongApp)." }
+  Write-Host 'Đã chặn PostgreSQL từ mạng. Luật chỉ có tác dụng khi tường lửa BẬT (xem hiện trạng bên dưới).'
 }
 
 if ($KiemMisa) {
