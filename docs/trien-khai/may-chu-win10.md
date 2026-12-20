@@ -164,6 +164,11 @@ powershell -ExecutionPolicy Bypass -File F:\Projects\GymApp\scripts\may-chu\moc.
 
 ## Bước 8. Chạy thường trực và tường lửa (QuanTri)
 
+> **LEHONG (20/12/2026): MISA SME đang phục vụ kế toán qua VPN, ưu tiên tuyệt đối.** Không bật tường lửa, không chạy
+> `-TuongLua` cho tới khi Giám đốc duyệt danh sách luật cho MISA (SQL Server cho 192.168.2.0/24, VPN 443/992/1194/5555,
+> khóa bản quyền 1947) và chọn giờ không ai làm MISA, có sẵn lệnh hoàn tác `Set-NetFirewallProfile -Enabled False`.
+> Giai đoạn 1 chạy được khi tường lửa tắt: chỉ đăng ký tác vụ (hai lệnh `-Install` và lệnh xem trạng thái).
+
 ```powershell
 cd F:\Projects\GymApp\scripts\may-chu
 powershell -ExecutionPolicy Bypass -File .\dich-vu.ps1 -Ban test -Install
