@@ -88,6 +88,18 @@ GitHub Actions (`.github/workflows/ci.yml`) tự chạy lint, kiểm tra kiểu,
 npm run demo   # nạp lại dữ liệu mẫu theo ngày hôm nay, build, chạy bản production tại http://localhost:3000
 ```
 
+## Mô phỏng một ngày làm việc theo vai trò
+
+`scripts/mo-phong/mot-ngay.mjs` (GYM-MP-02) đóng vai 5 người dùng của tài liệu persona GYM-MP-01 (`docs/mo-phong/`): lễ tân ca sáng, HLV, kế toán, lễ tân ca chiều, quản lý. Mỗi người một phiên đăng nhập riêng, thao tác trên giao diện thật theo dòng thời gian 05:45–21:30: check-in giờ cao điểm, gia hạn khách hết hạn, đăng ký khách mới trả trước một phần, đặt lớp, xếp lịch PT (tự đổi giờ khi HLV kín lịch), chấm công, thu nợ, thử vào trang ngoài quyền, cuối ngày đối chiếu doanh thu trên Tổng quan với số tiền đã thu.
+
+```bash
+npm run build && npm start          # cửa sổ 1
+npm run db:seed && npm run sim:day  # cửa sổ 2, cần Google Chrome
+SIM_HEADED=1 SIM_CHAM_MS=400 npm run sim:day   # mở cửa sổ trình duyệt, chạy chậm để trình diễn
+```
+
+Kết quả ghi vào `mo-phong-output/<ngày-giờ>/`: `nhat-ky.md` (GYM-MP-03, dòng thời gian và tổng hợp) và ảnh chụp từng bước. Script ghi dữ liệu thật vào CSDL; chạy lại `npm run db:seed` để về dữ liệu mẫu. Các biến tùy chỉnh (số lượt check-in, hạt giống ngẫu nhiên...) ghi ở đầu file script.
+
 ## Cấu trúc thư mục
 
 ```
@@ -102,6 +114,8 @@ src/lib/services/         Quy tắc nghiệp vụ: đăng ký, thu tiền, check
 src/lib/settings.ts       Đọc tham số nghiệp vụ theo ngày hiệu lực
 src/lib/permissions.ts    Ma trận phân quyền
 tests/e2e.mjs             Kịch bản kiểm thử tự động
+docs/mo-phong/            Persona người dùng, kịch bản một ngày (GYM-MP-01)
+scripts/mo-phong/         Script mô phỏng một ngày làm việc theo vai trò (GYM-MP-02)
 ```
 
 ## Tài liệu thiết kế

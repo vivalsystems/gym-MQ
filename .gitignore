@@ -47,3 +47,6 @@ next-env.d.ts
 *.db-journal
 !.env.example
 tests/unit/.db/
+
+# kết quả chạy mô phỏng (GYM-MP-02)
+/mo-phong-output
