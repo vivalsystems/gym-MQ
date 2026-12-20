@@ -55,6 +55,16 @@ Nên chạy `npm run db:seed` ngay trước buổi bảo vệ để dữ liệu 
 
 ## Kiểm thử
 
+[![CI](https://github.com/vivalsystems/gym-MQ/actions/workflows/ci.yml/badge.svg)](https://github.com/vivalsystems/gym-MQ/actions/workflows/ci.yml)
+
+Kiểm thử tầng nghiệp vụ (17 ca, mỗi ca ứng với quy tắc BR-xx của GYM-TK-05, dùng CSDL SQLite tạm riêng, không đụng dữ liệu demo):
+
+```bash
+npm run test:logic
+```
+
+Kiểm thử end-to-end trên giao diện:
+
 ```bash
 npm run build && npm start          # cửa sổ 1
 npm run db:seed && npm run test:e2e # cửa sổ 2, cần Google Chrome
@@ -63,6 +73,14 @@ npm run db:seed && npm run test:e2e # cửa sổ 2, cần Google Chrome
 19 kịch bản TC01–TC19 trong `tests/e2e.mjs`: đăng nhập, trùng dữ liệu, giảm giá vượt mức, thu vượt công nợ, check-in (không có gói, cảnh báo nợ, check-in lặp), hủy phiếu thu có lưu vết, phân quyền theo vai trò, xác nhận buổi PT, tính và duyệt lương, khóa bảng lương đã duyệt.
 
 Trên Linux không có Chrome cài theo kênh chuẩn: `CHROME_PATH=/duong/dan/chrome npm run test:e2e`.
+
+GitHub Actions (`.github/workflows/ci.yml`) tự chạy lint, kiểm tra kiểu, `test:logic`, build và `test:e2e` mỗi lần đẩy code lên `main` hoặc mở pull request.
+
+### Trước buổi bảo vệ
+
+```bash
+npm run demo   # nạp lại dữ liệu mẫu theo ngày hôm nay, build, chạy bản production tại http://localhost:3000
+```
 
 ## Cấu trúc thư mục
 
