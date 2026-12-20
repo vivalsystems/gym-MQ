@@ -1,29 +1,78 @@
 import { ActionForm } from "@/components/action-form";
+import { Icon } from "@/components/icons";
 import { Field, inputCls } from "@/components/ui";
+import { connection } from "next/server";
+import { getSetting } from "@/lib/settings";
 import { loginAction } from "./actions";
 
-export default function LoginPage() {
+const FEATURES = [
+  { icon: "users", text: "Hội viên, gói tập, check-in" },
+  { icon: "calendar-days", text: "Lịch lớp và lịch PT" },
+  { icon: "banknote", text: "Thu tiền, công nợ, báo cáo doanh thu" },
+  { icon: "calculator", text: "Chấm công, hoa hồng, bảng lương" },
+];
+
+export default async function LoginPage() {
+  await connection(); // tên phòng gym đọc từ bảng tham số lúc chạy, không đóng băng lúc build
+  const gymName = await getSetting("GYM_NAME").catch(() => "GymApp");
   return (
-    <main className="flex min-h-screen items-center justify-center bg-gradient-to-br from-slate-800 to-blue-900 p-4">
-      <div className="w-full max-w-sm rounded-xl bg-white p-6 shadow-xl">
-        <div className="mb-5 text-center">
-          <div className="text-3xl">🏋️</div>
-          <h1 className="mt-1 text-xl font-semibold">GymApp</h1>
-          <p className="text-sm text-slate-500">Hệ thống quản lý phòng gym</p>
+    <main className="grid min-h-screen lg:grid-cols-2">
+      {/* Bảng giới thiệu (chỉ màn lớn) */}
+      <section className="relative hidden overflow-hidden bg-sidebar p-12 text-white lg:flex lg:flex-col lg:justify-between">
+        <div className="pointer-events-none absolute -top-32 -right-32 h-96 w-96 rounded-full bg-brand-600/30 blur-3xl" />
+        <div className="pointer-events-none absolute -bottom-40 -left-24 h-96 w-96 rounded-full bg-brand-500/20 blur-3xl" />
+        <div className="relative flex items-center gap-3">
+          <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-brand-600">
+            <Icon name="dumbbell" className="h-6 w-6" />
+          </div>
+          <div>
+            <div className="text-lg font-semibold">{gymName}</div>
+            <div className="text-sm text-slate-400">GymApp</div>
+          </div>
         </div>
-        <ActionForm action={loginAction} submitLabel="Đăng nhập">
-          <Field label="Tên đăng nhập">
-            <input name="username" className={inputCls} autoFocus autoComplete="username" />
-          </Field>
-          <Field label="Mật khẩu">
-            <input name="password" type="password" className={inputCls} autoComplete="current-password" />
-          </Field>
-        </ActionForm>
-        <div className="mt-5 rounded-md bg-slate-50 p-3 text-xs text-slate-600">
-          <div className="font-medium">Tài khoản demo (mật khẩu 123456)</div>
-          <div>admin (Quản lý) · letan (Lễ tân) · ketoan (Kế toán) · pt1 (HLV)</div>
+        <div className="relative">
+          <h2 className="max-w-md text-3xl font-semibold leading-tight tracking-tight">Quản lý phòng gym trên một hệ thống duy nhất</h2>
+          <ul className="mt-8 space-y-4">
+            {FEATURES.map((f) => (
+              <li key={f.text} className="flex items-center gap-3 text-slate-300">
+                <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-white/10 text-white">
+                  <Icon name={f.icon} className="h-[18px] w-[18px]" />
+                </span>
+                {f.text}
+              </li>
+            ))}
+          </ul>
         </div>
-      </div>
+        <div className="relative text-xs text-slate-500">Đồ án tốt nghiệp: Quản lý phòng Gym bằng webapp</div>
+      </section>
+
+      {/* Form đăng nhập */}
+      <section className="flex items-center justify-center bg-canvas p-6">
+        <div className="w-full max-w-sm">
+          <div className="mb-8 flex items-center gap-3 lg:hidden">
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-brand-600 text-white">
+              <Icon name="dumbbell" className="h-5 w-5" />
+            </div>
+            <div className="text-lg font-semibold">{gymName}</div>
+          </div>
+          <h1 className="text-2xl font-semibold tracking-tight text-slate-900">Đăng nhập</h1>
+          <p className="mt-1 mb-6 text-sm text-slate-500">Hệ thống quản lý phòng gym</p>
+          <div className="rounded-xl border border-slate-200/80 bg-surface p-6 shadow-sm">
+            <ActionForm action={loginAction} submitLabel="Đăng nhập" block>
+              <Field label="Tên đăng nhập">
+                <input name="username" className={inputCls} autoFocus autoComplete="username" />
+              </Field>
+              <Field label="Mật khẩu">
+                <input name="password" type="password" className={inputCls} autoComplete="current-password" />
+              </Field>
+            </ActionForm>
+          </div>
+          <div className="mt-4 rounded-lg border border-dashed border-slate-300 p-3 text-xs text-slate-600">
+            <div className="font-medium">Tài khoản demo (mật khẩu 123456)</div>
+            <div className="mt-0.5">admin (Quản lý) · letan (Lễ tân) · ketoan (Kế toán) · pt1 (HLV)</div>
+          </div>
+        </div>
+      </section>
     </main>
   );
 }

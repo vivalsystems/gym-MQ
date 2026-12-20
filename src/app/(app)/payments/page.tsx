@@ -2,8 +2,8 @@ import Link from "next/link";
 import { db } from "@/lib/db";
 import { addDays, parseDateInput, toDateInput, periodRange, periodOf, today } from "@/lib/dates";
 import { fmtDateTime, money } from "@/lib/format";
-import { PAYMENT_METHOD_LABEL } from "@/lib/constants";
-import { Badge, Card, Field, FilterBar, PageHeader, Table, inputCls, td, tdNum } from "@/components/ui";
+import { PAGE_SIZE, PAYMENT_METHOD_LABEL } from "@/lib/constants";
+import { Badge, Card, Field, FilterBar, PageHeader, Pagination, Table, inputCls, pageParam, td, tdNum } from "@/components/ui";
 
 export default async function PaymentsPage({ searchParams }: PageProps<"/payments">) {
   const sp = await searchParams;
@@ -18,6 +18,9 @@ export default async function PaymentsPage({ searchParams }: PageProps<"/payment
   });
   const valid = payments.filter((p) => p.status === "VALID");
   const total = valid.reduce((s, p) => s + p.amount, 0);
+  // Tổng tính trên toàn bộ kết quả lọc; chỉ phần hiển thị được chia trang.
+  const page = Math.min(pageParam(sp.page), Math.max(1, Math.ceil(payments.length / PAGE_SIZE)));
+  const pageRows = payments.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
   return (
     <div>
       <PageHeader title="Phiếu thu" subtitle={`${valid.length} phiếu hợp lệ, tổng ${money(total)}`} />
@@ -33,20 +36,21 @@ export default async function PaymentsPage({ searchParams }: PageProps<"/payment
           </Field>
         </FilterBar>
         <Table head={["Mã", "Thời gian", "Hội viên", "Đăng ký", "Số tiền", "Phương thức", "Người thu", "Trạng thái"]} empty={payments.length === 0}>
-          {payments.map((p) => (
+          {pageRows.map((p) => (
             <tr key={p.id} className={p.status === "VOID" ? "text-slate-400" : ""}>
               <td className={td}>{p.code}</td>
               <td className={td}>{fmtDateTime(p.paidAt)}</td>
               <td className={td}>{p.member.fullName}</td>
-              <td className={td}><Link href={`/subscriptions/${p.subscriptionId}`} className="text-blue-700 hover:underline">{p.subscription.code}</Link> <span className="text-xs text-slate-500">{p.subscription.package.name}</span></td>
+              <td className={td}><Link href={`/subscriptions/${p.subscriptionId}`} className="text-brand-700 hover:underline">{p.subscription.code}</Link> <span className="text-xs text-slate-500">{p.subscription.package.name}</span></td>
               <td className={tdNum}>{money(p.amount)}</td>
               <td className={td}>{PAYMENT_METHOD_LABEL[p.method]}</td>
               <td className={td}>{p.receivedBy?.fullName}</td>
               <td className={td}><Badge status={p.status}>{p.status === "VALID" ? "Hợp lệ" : "Đã hủy"}</Badge></td>
             </tr>
           ))}
-          <tr className="font-semibold"><td className={td} colSpan={4}>Tổng phiếu hợp lệ</td><td className={tdNum}>{money(total)}</td><td colSpan={3} /></tr>
+          <tr className="bg-slate-50 font-semibold"><td className={td} colSpan={4}>Tổng phiếu hợp lệ (toàn bộ kết quả lọc)</td><td className={tdNum}>{money(total)}</td><td colSpan={3} /></tr>
         </Table>
+        <Pagination total={payments.length} page={page} pageSize={PAGE_SIZE} basePath="/payments" params={sp} />
       </Card>
     </div>
   );

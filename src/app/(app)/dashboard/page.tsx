@@ -60,10 +60,10 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
       {deniedBanner}
       <PageHeader title="Tổng quan" subtitle={`Hôm nay ${fmtDate(t)}`} />
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        <Stat label="Doanh thu thực thu tháng này" value={money(s.revenueMonth)} tone="green" />
-        <Stat label="Hội viên đang tập" value={s.activeMembers} hint={`${s.newMembers} hội viên mới trong tháng`} />
-        <Stat label="Lượt check-in hôm nay" value={s.checkinsToday} tone="amber" />
-        <Stat label="Tổng công nợ" value={money(s.totalDebt)} hint={`${s.debtCount} đăng ký còn nợ`} tone="red" />
+        <Stat label="Doanh thu thực thu tháng này" value={money(s.revenueMonth)} tone="green" icon="banknote" />
+        <Stat label="Hội viên đang tập" value={s.activeMembers} hint={`${s.newMembers} hội viên mới trong tháng`} icon="users" />
+        <Stat label="Lượt check-in hôm nay" value={s.checkinsToday} tone="amber" icon="user-check" />
+        <Stat label="Tổng công nợ" value={money(s.totalDebt)} hint={`${s.debtCount} đăng ký còn nợ`} tone="red" icon="wallet" />
       </div>
       <div className="mt-4 grid gap-4 lg:grid-cols-3">
         <Card title="Doanh thu 6 tháng gần nhất" className="lg:col-span-2">
