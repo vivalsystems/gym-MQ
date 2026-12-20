@@ -10,7 +10,7 @@ import { computePayrollAction } from "./actions";
 
 export default async function PayrollPage() {
   const session = await requireSession();
-  const mineOnly = session.role === "TRAINER";
+  const mineOnly = session.role === "TRAINER" || session.role === "SALES";
   const list = await db.payroll.findMany({
     orderBy: { period: "desc" },
     include: { items: { where: mineOnly ? { employeeId: session.employeeId ?? -1 } : undefined } },

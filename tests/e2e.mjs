@@ -1,5 +1,5 @@
 /**
- * Kịch bản kiểm thử chức năng tự động (end-to-end) GymApp - TC01..TC19.
+ * Kịch bản kiểm thử chức năng tự động (end-to-end) GymApp - TC01..TC24.
  * Yêu cầu: app đang chạy tại BASE_URL (mặc định http://localhost:3000) với dữ liệu mẫu vừa seed,
  * máy có Google Chrome. Chạy: npm run test:e2e
  * Biến môi trường: BASE_URL, CHROME_PATH (đường dẫn chrome nếu không dùng channel "chrome").
@@ -130,6 +130,36 @@ if (hasVoid) {
   await kt.click("text=Xác nhận hủy"); await kt.waitForTimeout(1000);
   ok("TC19 Chặn hủy phiếu thu khi kỳ lương đã duyệt", (await kt.content()).includes("đã duyệt, không thể hủy"));
 }
+// TC20 Bảo lưu gói: dưới số ngày tối thiểu bị từ chối, đủ điều kiện thì ngày kết thúc lùi
+await lt.goto(subUrl);
+const mai = new Date(Date.now() + 31 * 3600000).toISOString().slice(0, 10);
+await lt.fill("input[name=fromDate]", mai); await lt.fill("input[name=days]", "6"); await lt.fill("input[name=reason]", "Đi công tác");
+await lt.click("button:has-text('Bảo lưu')"); await lt.waitForTimeout(900);
+const tuChoi = (await lt.content()).includes("tối thiểu 7");
+await lt.fill("input[name=days]", "7"); await lt.click("button:has-text('Bảo lưu')"); await lt.waitForTimeout(1000);
+ok("TC20 Bảo lưu gói theo tham số", tuChoi && (await lt.content()).includes("Đã bảo lưu 7 ngày"));
+// TC21 In phiếu thu A5: số tiền bằng chữ, phiếu đã hủy có dấu ĐÃ HỦY
+await lt.goto(B + (await lt.locator("a[href*='/print']").first().getAttribute("href")));
+c = await lt.locator("article").innerText();
+ok("TC21 In phiếu thu có số tiền bằng chữ, dấu đã hủy", c.includes("PHIẾU THU") && c.includes("Ba trăm nghìn đồng") && c.includes("ĐÃ HỦY"));
+// TC22 Nhật ký thao tác ghi đăng nhập sai, hủy phiếu thu, bảo lưu
+await ad.goto(B + "/audit");
+c = await ad.locator("main").innerText();
+ok("TC22 Quản lý xem nhật ký thao tác", c.includes("Đăng nhập sai") && c.includes("Hủy phiếu thu") && c.includes("Bảo lưu"));
+await kt.goto(B + "/audit");
+ok("TC22b Kế toán không xem được nhật ký", kt.url().includes("denied=1"));
+// TC23 Nhân viên kinh doanh chỉ thấy khách mình bán, không vào Phiếu thu
+const sl = await login("sale1");
+await sl.goto(B + "/subscriptions");
+const nguoiBan = await sl.$$eval("tbody tr", (rows) => [...new Set(rows.map((r) => r.querySelectorAll("td")[8]?.textContent?.trim()))]);
+await sl.goto(B + "/payments");
+ok("TC23 Sale chỉ thấy đăng ký của mình, không vào Phiếu thu", nguoiBan.length === 1 && nguoiBan[0] === "Bùi Thanh Tùng" && sl.url().includes("denied=1"), nguoiBan.join(","));
+// TC24 Trợ lý ảo trả lời theo quyền
+await sl.goto(B + "/assistant");
+await sl.fill("input[aria-label='Câu hỏi cho trợ lý']", "Doanh thu tháng này");
+await sl.click("button:has-text('Gửi')");
+await sl.locator("[data-role=assistant]").nth(1).waitFor({ timeout: 30000 });
+ok("TC24 Trợ lý từ chối Sale hỏi doanh thu", (await sl.locator("[data-role=assistant]").nth(1).innerText()).includes("không được xem doanh thu"));
 console.log(results.join("\n"));
 const failed = results.filter((r) => !r.startsWith("PASS")).length;
 console.log(`\nKết quả: ${results.length - failed}/${results.length} đạt`);

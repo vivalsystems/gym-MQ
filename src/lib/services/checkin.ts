@@ -8,7 +8,14 @@ import { paidAmount, syncSubscriptionStatuses } from "./subscription";
 export async function findAccessSubscription(memberId: number, at: Date, client: Tx | typeof db = db) {
   const day = startOfDay(at);
   const subs = await client.subscription.findMany({
-    where: { memberId, status: "ACTIVE", startDate: { lte: day }, endDate: { gte: day } },
+    where: {
+      memberId,
+      status: { in: ["ACTIVE", "FROZEN"] },
+      startDate: { lte: day },
+      endDate: { gte: day },
+      // Không tính đăng ký đang bảo lưu vào ngày này (BR-18)
+      freezes: { none: { status: { not: "CANCELLED" }, fromDate: { lte: day }, toDate: { gte: day } } },
+    },
     include: { package: true },
     orderBy: { endDate: "desc" },
   });
@@ -44,6 +51,10 @@ export async function checkIn(keyword: string, at: Date = new Date()): Promise<C
   assertBiz(member.status === "ACTIVE", "Hội viên đã ngừng hoạt động");
 
   const sub = await findAccessSubscription(member.id, at);
+  if (!sub) {
+    const frozen = await db.subscription.findFirst({ where: { memberId: member.id, status: "FROZEN" } });
+    assertBiz(!frozen, `${member.fullName} đang bảo lưu gói ${frozen?.code}. Kết thúc bảo lưu trước khi vào tập.`);
+  }
   assertBiz(sub, `${member.fullName} không có gói tập còn hiệu lực. Vui lòng gia hạn.`);
 
   const open = await db.checkIn.findFirst({

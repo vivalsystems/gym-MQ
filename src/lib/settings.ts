@@ -14,6 +14,11 @@ export const SETTING_KEYS = [
   "ATTENDANCE_BONUS_DEDUCT_PER_LATE",
   "EXPIRY_WARNING_DAYS",
   "GYM_NAME",
+  "GYM_ADDRESS",
+  "GYM_PHONE",
+  "FREEZE_MIN_DAYS",
+  "FREEZE_MAX_DAYS",
+  "FREEZE_MAX_TIMES",
 ] as const;
 export type SettingKey = (typeof SETTING_KEYS)[number];
 

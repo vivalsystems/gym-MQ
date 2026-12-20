@@ -76,7 +76,7 @@ export async function voidPayment(id: number, reason: string) {
       );
     }
     await tx.commission.deleteMany({ where: { paymentId: id } });
-    await tx.payment.update({
+    return tx.payment.update({
       where: { id },
       data: { status: "VOID", voidReason: reason.trim(), voidedAt: new Date() },
     });

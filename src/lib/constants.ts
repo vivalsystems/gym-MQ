@@ -1,6 +1,6 @@
 // Giá trị miền (enum) và nhãn tiếng Việt. Nguồn: GYM-TK-03 mục 3.
 
-export const ROLES = ["ADMIN", "RECEPTIONIST", "TRAINER", "ACCOUNTANT"] as const;
+export const ROLES = ["ADMIN", "RECEPTIONIST", "TRAINER", "ACCOUNTANT", "SALES"] as const;
 export type Role = (typeof ROLES)[number];
 
 /** Số dòng mỗi trang ở các danh sách dài (hội viên, phiếu thu, công nợ). Thiết lập giao diện, không phải tham số nghiệp vụ. */
@@ -11,6 +11,7 @@ export const ROLE_LABEL: Record<Role, string> = {
   RECEPTIONIST: "Lễ tân",
   TRAINER: "Huấn luyện viên",
   ACCOUNTANT: "Kế toán",
+  SALES: "Nhân viên kinh doanh",
 };
 
 export const POSITIONS = ["MANAGER", "RECEPTIONIST", "TRAINER", "SALES", "ACCOUNTANT"] as const;
@@ -30,6 +31,7 @@ export const PACKAGE_TYPE_LABEL: Record<string, string> = {
 
 export const SUB_STATUS_LABEL: Record<string, string> = {
   ACTIVE: "Đang hiệu lực",
+  FROZEN: "Đang bảo lưu",
   EXPIRED: "Hết hạn",
   CANCELLED: "Đã hủy",
 };
@@ -69,3 +71,26 @@ export const COMMISSION_TYPE_LABEL: Record<string, string> = {
 };
 
 export const GENDER_LABEL: Record<string, string> = { M: "Nam", F: "Nữ" };
+
+export const FREEZE_STATUS_LABEL: Record<string, string> = {
+  ACTIVE: "Hiệu lực",
+  ENDED_EARLY: "Kết thúc sớm",
+  CANCELLED: "Đã hủy",
+};
+
+export const AUDIT_ACTION_LABEL: Record<string, string> = {
+  LOGIN: "Đăng nhập",
+  LOGIN_FAIL: "Đăng nhập sai",
+  CREATE: "Tạo mới",
+  UPDATE: "Cập nhật",
+  CANCEL: "Hủy",
+  VOID: "Hủy phiếu thu",
+  FREEZE: "Bảo lưu",
+  UNFREEZE: "Kết thúc bảo lưu",
+  APPROVE: "Duyệt",
+  COMPUTE: "Tính toán",
+  CHECKIN: "Check-in",
+  CHECKOUT: "Check-out",
+  STATUS: "Đổi trạng thái",
+  PRINT: "In chứng từ",
+};

@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { db } from "@/lib/db";
 import { requireRole } from "@/lib/auth";
+import { logAction } from "@/lib/audit-log";
 import { ACTION_ROLES } from "@/lib/permissions";
 import { formObject, run, zMoney, zOptText, zText, type ActionState } from "@/lib/action";
 import { nextCode } from "@/lib/services/codes";
@@ -20,12 +21,13 @@ const schema = z.object({
 
 export async function savePackage(id: number | null, _: ActionState, fd: FormData): Promise<ActionState> {
   const res = await run(async () => {
-    await requireRole(ACTION_ROLES.packageWrite);
+    const s = await requireRole(ACTION_ROLES.packageWrite);
     const d = schema.parse(formObject(fd));
     if (d.type === "PT") assertBiz(d.sessions, "Gói PT phải có số buổi");
     const data = { ...d, sessions: d.type === "PT" ? d.sessions : null, isActive: fd.get("isActive") !== "off" };
     if (id) await db.package.update({ where: { id }, data });
     else await db.$transaction(async (tx) => tx.package.create({ data: { ...data, code: await nextCode(tx, "package") } }));
+    await logAction(s, id ? "UPDATE" : "CREATE", "Package", id, `${id ? "Sửa" : "Thêm"} gói tập ${d.name} (${d.price} đ)`);
     return id ? "Đã cập nhật gói" : "Đã thêm gói";
   });
   revalidatePath("/packages");

@@ -58,6 +58,7 @@ const PERSONA = {
   pt1: { ten: "Hoàng Đức Mạnh", vaiTro: "Huấn luyện viên", user: "pt1" },
   ketoan: { ten: "Lê Minh Châu", vaiTro: "Kế toán", user: "ketoan" },
   admin: { ten: "Nguyễn Văn Quang", vaiTro: "Quản lý", user: "admin" },
+  sale1: { ten: "Bùi Thanh Tùng", vaiTro: "Nhân viên kinh doanh", user: "sale1" },
 };
 
 // ---------------------------------------------------------------------------------------------
@@ -143,7 +144,7 @@ async function thuPhan(page, p, gio, nhan, n) {
   return { ok, tu };
 }
 
-/** Chọn nhân viên tư vấn hưởng hoa hồng sale theo họ tên (nhân viên Sale chưa có tài khoản, lễ tân ghi nhận hộ). */
+/** Chọn nhân viên tư vấn hưởng hoa hồng sale theo họ tên (lễ tân ghi nhận người tư vấn khi lập đăng ký). */
 async function chonSale(page, ten) {
   const v = await page.locator("select[name=saleEmployeeId] option", { hasText: ten }).first().getAttribute("value");
   await page.selectOption("select[name=saleEmployeeId]", v);
@@ -238,6 +239,18 @@ await buoc("07:10", "letan", "Khách mới đăng ký hội viên, gói 3 tháng
   await chup(page, "letan-dang-ky-moi");
   const r = await checkIn(page, code);
   ghi(p, `Check-in hội viên mới ${code}`, r.ok ? "OK" : "LỖI", r.text.split("\n").filter((l) => l.includes("⚠️") || l.includes("Mời")).join("; "));
+});
+
+// 07:20 In phiếu thu cho khách mới (phiếu thu nội bộ A5, có số tiền bằng chữ)
+await buoc("07:20", "letan", "In phiếu thu cho khách mới", async (page, p) => {
+  if (!hvMoi?.subUrl) return ghi(p, "In phiếu thu", "BỎ QUA", "Không có hội viên mới");
+  await page.goto(hvMoi.subUrl);
+  const href = await page.locator("a[href*='/print']").first().getAttribute("href");
+  await page.goto(B + href);
+  const t = await page.locator("article").innerText();
+  const ok = t.includes("PHIẾU THU") && /Một triệu đồng/i.test(t);
+  ghi(p, "In phiếu thu A5 (xem trước khi in)", ok ? "OK" : "LỖI", ok ? "Có số phiếu, số tiền bằng chữ \"Một triệu đồng\", chỗ ký hai bên" : t.slice(0, 120));
+  await chup(page, "letan-in-phieu-thu");
 });
 
 // 07:45 Hội viên tập sáng ra về: lễ tân bấm check-out để giải phóng lượt
@@ -377,6 +390,52 @@ await buoc("14:00", "letan2", "Lễ tân ca chiều nhận ca", async (_, p) => 
   await chup(page, "letan2-sap-het-han");
 });
 
+// 15:00 Nhân viên kinh doanh xem khách của mình, hoa hồng và hỏi trợ lý ảo
+await buoc("15:00", "sale1", "Nhân viên kinh doanh xem khách và hoa hồng của mình", async (_, p) => {
+  const page = await dangNhap("sale1");
+  await page.goto(B + "/subscriptions");
+  const n = await page.locator("tbody tr").count();
+  const sales = await page.$$eval("tbody tr", (rows) => [...new Set(rows.map((r) => r.querySelectorAll("td")[8]?.textContent?.trim()).filter(Boolean))]);
+  const chiCuaMinh = sales.every((x) => x === "Bùi Thanh Tùng");
+  ghi(p, "Xem danh sách đăng ký do mình bán", chiCuaMinh ? "OK" : "LỖI", `${n} đăng ký; người bán: ${sales.join(", ") || "—"}`);
+  await page.goto(B + "/commissions");
+  ghi(p, "Xem hoa hồng của mình", "OK");
+  await chup(page, "sale-hoa-hong");
+  await page.goto(B + "/assistant");
+  await page.fill("input[aria-label='Câu hỏi cho trợ lý']", "Gói nào sắp hết hạn?");
+  await page.click("button:has-text('Gửi')");
+  const tl = page.locator("[data-role=assistant]").nth(1);
+  await tl.waitFor({ timeout: 30000 });
+  ghi(p, "Hỏi trợ lý ảo: Gói nào sắp hết hạn?", "OK", (await tl.innerText()).split("\n")[0]);
+  await chup(page, "sale-tro-ly");
+});
+await thuQuyen("sale1", "/payments", "15:10");
+
+// 16:00 Hội viên xin bảo lưu gói vì đi công tác
+await buoc("16:00", "letan2", "Bảo lưu gói cho hội viên đi công tác", async (page, p) => {
+  await page.goto(B + "/subscriptions?status=ACTIVE");
+  const links = await page.$$eval("tbody tr", (rows) =>
+    rows.filter((r) => /Gói \d+ tháng/.test(r.querySelectorAll("td")[3]?.textContent ?? "")).map((r) => r.querySelector("a")?.getAttribute("href")),
+  );
+  for (const href of links.slice(0, 5)) {
+    await page.goto(B + href);
+    if (!(await page.locator("button:has-text('Bảo lưu')").count())) continue;
+    const ma = ((await noiDung(page)).match(/DK\d+/) ?? [""])[0];
+    const mai = new Date(Date.now() + 31 * 3600_000).toISOString().slice(0, 10);
+    await page.fill("input[name=fromDate]", mai);
+    await page.fill("input[name=days]", "10");
+    await page.fill("input[name=reason]", "Đi công tác nước ngoài");
+    await page.click("button:has-text('Bảo lưu')");
+    const kq = page.locator("text=/Đã bảo lưu|tối đa|Trùng|không/").first();
+    await kq.waitFor({ timeout: 8000 });
+    const txt = await kq.innerText();
+    ghi(p, `Bảo lưu ${ma} 10 ngày từ ${vnDate(mai)}`, txt.startsWith("Đã bảo lưu") ? "OK" : "TỪ CHỐI ĐÚNG", txt);
+    await chup(page, "letan2-bao-luu");
+    return;
+  }
+  ghi(p, "Bảo lưu gói", "BỎ QUA", "Không có đăng ký phù hợp");
+});
+
 // 17:00-20:30 Giờ cao điểm tối
 await buoc("17:00", "letan2", "Đón khách giờ cao điểm tối", async (page, p) => {
   const ds = (await dsHoiVien(page, "active")).filter((h) => !daDung.has(h.code));
@@ -446,6 +505,16 @@ await buoc("21:00", "admin", "Quản lý xem tổng quan cuối ngày", async (_
   await page.goto(B + "/debts");
   ghi(p, "Rà soát công nợ còn lại", "OK", `${await page.locator("tbody tr").count()} khoản`);
 });
+// 21:15 Quản lý rà soát nhật ký thao tác trong ngày
+await buoc("21:15", "admin", "Rà soát nhật ký thao tác trong ngày", async (page, p) => {
+  await page.goto(`${B}/audit?from=${homNay}&to=${homNay}`);
+  const n = await page.locator("tbody tr").count();
+  const t = await noiDung(page);
+  const coDu = ["Đăng nhập", "Tạo mới", "In chứng từ"].every((x) => t.includes(x));
+  ghi(p, "Xem nhật ký thao tác hôm nay", coDu ? "OK" : "LỖI", `${n} dòng (đăng nhập, tạo mới, in phiếu, bảo lưu...)`);
+  await chup(page, "admin-nhat-ky");
+});
+
 await buoc("21:30", "ketoan", "Kế toán chốt sổ thu ngày", async (page, p) => {
   await page.goto(`${B}/payments?from=${homNay}&to=${homNay}`);
   const tong = await page.$$eval("tbody tr", (rows) =>

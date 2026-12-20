@@ -74,7 +74,14 @@ Ký hiệu `[THAM_SO]` là tham số đọc từ bảng `Setting` theo ngày hi�
 
 - **BR-17** Doanh thu báo cáo là **doanh thu thực thu** (cơ sở tiền mặt): Σ Payment.amount theo `paidAt`. Giá trị hợp đồng ký mới (Σ finalAmount theo ngày tạo đăng ký) hiển thị riêng để so sánh.
 
-## 8. Các câu hỏi thiết kế đã chốt
+## 8. Bảo lưu gói, phiếu thu, nhật ký
+
+- **BR-18 Bảo lưu gói.** Kỳ bảo lưu [từ ngày, đến ngày] tính cả hai đầu; khi tạo, ngày kết thúc gói lùi thêm đúng số ngày bảo lưu. Ràng buộc: bắt đầu từ hôm nay trở đi và trong thời hạn gói; mỗi lần ≥ `FREEZE_MIN_DAYS` ngày; tổng số ngày ≤ `FREEZE_MAX_DAYS`; số lần ≤ `FREEZE_MAX_TIMES`; không chồng kỳ khác; không còn buổi PT đã xếp trong kỳ. Trong kỳ bảo lưu, gói ở trạng thái FROZEN: không check-in được, không xếp được buổi PT. Kết thúc sớm: kỳ chưa bắt đầu thì hủy và trả lại toàn bộ số ngày; kỳ đang diễn ra thì chốt đến hôm qua và trả lại số ngày chưa dùng (ngày kết thúc gói lùi lại tương ứng).
+- **BR-19 Nhật ký thao tác.** Mọi thao tác ghi dữ liệu, đăng nhập, đăng nhập sai và in phiếu thu đều ghi một dòng `AuditLog` (người, vai trò, hành động, đối tượng, nội dung, IP). Nhật ký chỉ thêm, không có chức năng sửa/xóa; chỉ quản lý được xem. Lỗi ghi nhật ký không làm hỏng thao tác chính.
+- **BR-20 Phiếu thu in.** Phiếu thu in (SC20) là **chứng từ nội bộ** xác nhận đã nhận tiền, ghi số tiền bằng số và bằng chữ, không thay thế hóa đơn. Việc xuất hóa đơn (nếu phòng gym phải xuất) làm trên phần mềm hóa đơn điện tử riêng, ngoài phạm vi đồ án; chúng tôi chưa đối chiếu mẫu phiếu này với mẫu chứng từ kế toán theo chế độ kế toán doanh nghiệp đang áp dụng.
+- **BR-21 Phạm vi dữ liệu của nhân viên kinh doanh.** Vai trò SALES chỉ xem đăng ký gói do mình bán (theo `saleEmployeeId`), hoa hồng và phiếu lương của mình; không xem phiếu thu, công nợ toàn phòng, báo cáo doanh thu.
+
+## 9. Các câu hỏi thiết kế đã chốt
 
 | # | Vấn đề | Cách xử lý trong GymApp |
 |---|---|---|

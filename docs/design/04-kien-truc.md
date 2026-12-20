@@ -81,23 +81,28 @@ gym-MQ/
 
 Ký hiệu: **F** toàn quyền, **C** tạo + xem, **R** chỉ xem, **O** chỉ dữ liệu của mình, **–** không truy cập.
 
-| Chức năng (route) | ADMIN | RECEPTIONIST | TRAINER | ACCOUNTANT |
-|---|---|---|---|---|
-| Dashboard `/dashboard` | F | R | O | R |
-| Hội viên `/members` | F | F | R | R |
-| Gói tập `/packages` | F | R | R | R |
-| Đăng ký gói `/subscriptions` | F | C | R | R |
-| Phiếu thu `/payments` | F | C | – | F |
-| Công nợ `/debts` | F | R | – | F |
-| Check-in `/checkin` | F | F | – | – |
-| Lịch lớp `/classes` | F | C (đặt chỗ) | O (điểm danh) | – |
-| Buổi PT `/pt` | F | C | O (xác nhận) | – |
-| Nhân viên `/employees` | F | – | – | R |
-| Chấm công `/attendance` | F | – | – | F |
-| Hoa hồng `/commissions` | F | – | O | F |
-| Bảng lương `/payroll` | F (duyệt) | – | O (phiếu lương) | C (lập, tính lại) |
-| Báo cáo `/reports` | F | – | – | F |
-| Tham số `/settings` | F | – | – | R |
+| Chức năng (route) | ADMIN | RECEPTIONIST | TRAINER | ACCOUNTANT | SALES |
+|---|---|---|---|---|---|
+| Dashboard `/dashboard` | F | R | O | R | O |
+| Hội viên `/members` | F | F | R | R | R |
+| Gói tập `/packages` | F | R | R | R | R |
+| Đăng ký gói `/subscriptions` | F | C | R | R | O (khách mình bán) |
+| Bảo lưu gói (trong đăng ký) | F | C | – | – | – |
+| Phiếu thu `/payments`, in phiếu | F | C | – | F | – |
+| Công nợ `/debts` | F | R | – | F | – |
+| Check-in `/checkin` | F | F | – | – | – |
+| Lịch lớp `/classes` | F | C (đặt chỗ) | O (điểm danh) | – | – |
+| Buổi PT `/pt` | F | C | O (xác nhận) | – | – |
+| Nhân viên `/employees` | F | – | – | R | – |
+| Chấm công `/attendance` | F | – | – | F | – |
+| Hoa hồng `/commissions` | F | – | O | F | O |
+| Bảng lương `/payroll` | F (duyệt) | – | O (phiếu lương) | C (lập, tính lại) | O (phiếu lương) |
+| Báo cáo `/reports` | F | – | – | F | – |
+| Tham số `/settings` | F | – | – | R | – |
+| Nhật ký thao tác `/audit` | R | – | – | – | – |
+| Trợ lý ảo `/assistant` | O | O | O | O | O |
+
+Trợ lý ảo (O): chỉ trả lời trong phạm vi dữ liệu vai trò đó được xem, vì mọi câu trả lời đi qua cùng bộ hàm tra cứu có kiểm tra quyền (`src/lib/assistant/tools.ts`).
 
 Cơ chế: `proxy.ts` chặn route theo tiền tố; mỗi Server Action gọi `requireRole([...])` để chặn gọi trực tiếp; dữ liệu loại **O** lọc theo `session.employeeId` ở tầng truy vấn.
 
@@ -124,3 +129,12 @@ Cơ chế: `proxy.ts` chặn route theo tiền tố; mỗi Server Action gọi `
 | SC17 | Bảng lương | `/payroll`, `/payroll/[period]` | lập kỳ, bảng lương, tính lại, duyệt, phiếu lương |
 | SC18 | Báo cáo | `/reports` | doanh thu theo tháng/gói/phương thức, hội viên mới, check-in theo khung giờ |
 | SC19 | Tham số | `/settings` | bảng tham số, thêm giá trị mới có ngày hiệu lực |
+| SC20 | Phiếu thu in | `/payments/[id]/print` | phiếu thu nội bộ khổ A5: số phiếu, người nộp, lý do, số tiền bằng số và bằng chữ, chỗ ký; dấu ĐÃ HỦY nếu phiếu bị hủy; nút In / Lưu PDF |
+| SC21 | Nhật ký thao tác | `/audit` | lọc theo ngày, người, hành động, đối tượng; IP máy thực hiện |
+| SC22 | Trợ lý ảo | `/assistant` + nút chat nổi | hỏi đáp tiếng Việt; chế độ offline theo mẫu câu, chế độ AI (Gemini) khi có khóa API |
+
+## 7. Trợ lý ảo (chatbot)
+
+- **Hai chế độ.** Mặc định chạy **offline**: nhận diện ý định bằng từ khóa tiếng Việt (bỏ dấu), không cần Internet, chắc chắn chạy khi bảo vệ. Khi đặt `GEMINI_API_KEY`, trợ lý dùng **Google Gemini** qua REST API với cơ chế gọi hàm (function calling); lỗi mạng hoặc hết hạn mức thì tự quay về offline. `ASSISTANT_MODE=offline` ép chạy offline.
+- **Không để AI tự truy cập CSDL.** Gemini chỉ được gọi 10 hàm tra cứu chỉ đọc (hội viên, gói tập, lịch lớp, lịch PT, doanh thu, công nợ, gói sắp hết hạn, hoa hồng của tôi, tình hình hôm nay, hướng dẫn thao tác). Mỗi hàm tự kiểm tra vai trò người hỏi, nên AI không thể trả lời vượt quyền.
+- **Nhà cung cấp thay được.** Lớp gọi AI nằm riêng ở `src/lib/assistant/gemini.ts`; đổi model bằng `GEMINI_MODEL`. Gói miễn phí và tên model của Google có thể thay đổi, cần kiểm tra lại trên Google AI Studio trước khi dùng.

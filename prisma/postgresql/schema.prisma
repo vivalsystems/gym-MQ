@@ -18,7 +18,7 @@ datasource db {
 
 // ---------- Hệ thống ----------
 
-/// Tài khoản đăng nhập. role: ADMIN | RECEPTIONIST | TRAINER | ACCOUNTANT
+/// Tài khoản đăng nhập. role: ADMIN | RECEPTIONIST | TRAINER | ACCOUNTANT | SALES
 model User {
   id           Int       @id @default(autoincrement())
   username     String    @unique
@@ -126,7 +126,7 @@ model Package {
 }
 
 /// Hợp đồng/đăng ký gói của hội viên.
-/// status: ACTIVE | EXPIRED | CANCELLED (FROZEN để mở rộng)
+/// status: ACTIVE | FROZEN (đang bảo lưu) | EXPIRED | CANCELLED
 /// Công nợ = finalAmount - tổng Payment; không lưu cột nợ để tránh lệch số.
 model Subscription {
   id             Int       @id @default(autoincrement())
@@ -152,6 +152,24 @@ model Subscription {
   payments   Payment[]
   checkIns   CheckIn[]
   ptSessions PtSession[]
+  freezes    SubscriptionFreeze[]
+}
+
+/// Bảo lưu gói: tạm dừng [fromDate, toDate] (tính cả hai đầu), endDate của đăng ký lùi thêm `days` ngày.
+/// Kết thúc sớm: toDate rút về ngày hôm trước, endDate trừ lại số ngày chưa dùng. status: ACTIVE | ENDED_EARLY | CANCELLED
+model SubscriptionFreeze {
+  id             Int          @id @default(autoincrement())
+  subscriptionId Int
+  subscription   Subscription @relation(fields: [subscriptionId], references: [id])
+  fromDate       DateTime
+  toDate         DateTime
+  days           Int
+  reason         String
+  status         String       @default("ACTIVE")
+  createdById    Int?
+  createdAt      DateTime     @default(now())
+
+  @@index([subscriptionId])
 }
 
 /// Phiếu thu. method: CASH | TRANSFER | CARD. status: VALID | VOID
@@ -299,4 +317,26 @@ model PayrollItem {
   netPay         Int
 
   @@unique([payrollId, employeeId])
+}
+
+// ---------- Nhật ký thao tác ----------
+
+/// Nhật ký thao tác (chỉ ghi thêm, không sửa/xóa qua ứng dụng).
+/// action: LOGIN | LOGIN_FAIL | CREATE | UPDATE | CANCEL | VOID | FREEZE | APPROVE | COMPUTE | CHECKIN | PRINT ...
+/// detail: chuỗi JSON mô tả dữ liệu liên quan (giá trị cũ/mới, số tiền...).
+model AuditLog {
+  id       Int      @id @default(autoincrement())
+  at       DateTime @default(now())
+  userId   Int?
+  username String
+  role     String?
+  action   String
+  entity   String
+  entityId String?
+  summary  String
+  detail   String?
+  ip       String?
+
+  @@index([at])
+  @@index([entity, entityId])
 }
