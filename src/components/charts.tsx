@@ -9,13 +9,14 @@ export function RevenueChart({ data }: { data: { label: string; revenue: number;
   return (
     <ResponsiveContainer width="100%" height={260}>
       <BarChart data={data} margin={{ left: 8, right: 8 }}>
-        <CartesianGrid strokeDasharray="3 3" vertical={false} />
-        <XAxis dataKey="label" fontSize={12} />
-        <YAxis tickFormatter={million} fontSize={12} width={56} />
-        <Tooltip formatter={(v) => `${vnd(Number(v))} đ`} />
-        <Legend />
-        <Bar dataKey="revenue" name="Thực thu" fill="#2563eb" radius={[3, 3, 0, 0]} />
-        <Bar dataKey="contract" name="Giá trị đăng ký mới" fill="#94a3b8" radius={[3, 3, 0, 0]} />
+        <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e2e8f0" />
+        <XAxis dataKey="label" fontSize={12} tickLine={false} axisLine={{ stroke: "#cbd5e1" }} />
+        <YAxis tickFormatter={million} fontSize={12} width={56} tickLine={false} axisLine={false} />
+        <Tooltip formatter={(v) => `${vnd(Number(v))} đ`} cursor={{ fill: "#f1f5f9" }} />
+        {/* Giữ thứ tự chú giải theo thứ tự cột (Thực thu trước). */}
+        <Legend itemSorter={(i) => (i.dataKey === "revenue" ? 0 : 1)} iconType="circle" wrapperStyle={{ fontSize: 13 }} />
+        <Bar dataKey="revenue" name="Thực thu" fill="#2563eb" radius={[4, 4, 0, 0]} />
+        <Bar dataKey="contract" name="Giá trị đăng ký mới" fill="#94a3b8" radius={[4, 4, 0, 0]} />
       </BarChart>
     </ResponsiveContainer>
   );

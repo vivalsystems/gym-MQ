@@ -1,10 +1,32 @@
 @import "tailwindcss";
 
+/*
+ * Token giao diện GymApp. Đổi màu thương hiệu, nền, chữ tại đây, không sửa từng component.
+ * brand-* hiện trỏ về thang blue của Tailwind; muốn đổi tông chỉ cần trỏ sang thang khác (vd. indigo, emerald).
+ */
 @theme {
   --font-sans: "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+
+  --color-brand-50: var(--color-blue-50);
+  --color-brand-100: var(--color-blue-100);
+  --color-brand-200: var(--color-blue-200);
+  --color-brand-500: var(--color-blue-500);
+  --color-brand-600: var(--color-blue-600);
+  --color-brand-700: var(--color-blue-700);
+
+  --color-surface: #ffffff;
+  --color-canvas: #f4f6fa;
+  --color-sidebar: #0f172a;
+  --color-sidebar-hover: #1e293b;
+  --color-ink: #0f172a;
 }
 
 body {
-  background: #f1f5f9;
-  color: #0f172a;
+  background: var(--color-canvas);
+  color: var(--color-ink);
+}
+
+/* Số tiền, mã, ngày trong bảng thẳng cột. */
+table {
+  font-variant-numeric: tabular-nums;
 }

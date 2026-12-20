@@ -3,6 +3,9 @@
 export const ROLES = ["ADMIN", "RECEPTIONIST", "TRAINER", "ACCOUNTANT"] as const;
 export type Role = (typeof ROLES)[number];
 
+/** Số dòng mỗi trang ở các danh sách dài (hội viên, phiếu thu, công nợ). Thiết lập giao diện, không phải tham số nghiệp vụ. */
+export const PAGE_SIZE = 20;
+
 export const ROLE_LABEL: Record<Role, string> = {
   ADMIN: "Quản lý",
   RECEPTIONIST: "Lễ tân",

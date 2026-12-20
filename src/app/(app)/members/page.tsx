@@ -7,7 +7,9 @@ import { addDays, today } from "@/lib/dates";
 import { fmtDate, money } from "@/lib/format";
 import { getNumber } from "@/lib/settings";
 import { paidMap, syncSubscriptionStatuses } from "@/lib/services/subscription";
-import { Badge, Card, Field, FilterBar, LinkButton, PageHeader, Table, inputCls, td } from "@/components/ui";
+import { PAGE_SIZE } from "@/lib/constants";
+import { Icon } from "@/components/icons";
+import { Badge, Card, Field, FilterBar, LinkButton, PageHeader, Pagination, Table, inputCls, pageParam, td } from "@/components/ui";
 
 const FILTERS: Record<string, string> = {
   "": "Tất cả",
@@ -44,10 +46,13 @@ export default async function MembersPage({ searchParams }: PageProps<"/members"
       filter === "active" ? r.active : filter === "expiring" ? r.expiring : filter === "expired" ? !r.active : filter === "debt" ? r.debt > 0 : true,
     );
 
+  const page = Math.min(pageParam(sp.page), Math.max(1, Math.ceil(rows.length / PAGE_SIZE)));
+  const pageRows = rows.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
+
   const canWrite = (ACTION_ROLES.memberWrite as readonly string[]).includes(session.role);
   return (
     <div>
-      <PageHeader title="Hội viên" subtitle={`${rows.length} hội viên`} actions={canWrite && <LinkButton href="/members/new">+ Thêm hội viên</LinkButton>} />
+      <PageHeader title="Hội viên" subtitle={`${rows.length} hội viên`} actions={canWrite && <LinkButton href="/members/new"><Icon name="plus" />Thêm hội viên</LinkButton>} />
       <Card>
         <FilterBar>
           <Field label="Tìm theo tên, SĐT, mã"><input name="q" defaultValue={q} className={inputCls} /></Field>
@@ -58,18 +63,19 @@ export default async function MembersPage({ searchParams }: PageProps<"/members"
           </Field>
         </FilterBar>
         <Table head={["Mã", "Họ tên", "Điện thoại", "Gói hiện tại", "Hết hạn", "Công nợ", "Trạng thái"]} empty={rows.length === 0}>
-          {rows.map(({ m, active, debt, expiring }) => (
-            <tr key={m.id} className="hover:bg-slate-50">
-              <td className={td}>{m.code}</td>
-              <td className={td}><Link href={`/members/${m.id}`} className="font-medium text-blue-700 hover:underline">{m.fullName}</Link></td>
+          {pageRows.map(({ m, active, debt, expiring }) => (
+            <tr key={m.id}>
+              <td className={`${td} text-slate-500`}>{m.code}</td>
+              <td className={`${td} whitespace-nowrap`}><Link href={`/members/${m.id}`} className="font-medium text-brand-700 hover:underline">{m.fullName}</Link></td>
               <td className={td}>{m.phone}</td>
-              <td className={td}>{active?.package.name ?? <span className="text-slate-400">Không có</span>}</td>
-              <td className={td}>{active && fmtDate(active.endDate)} {expiring && <Badge tone="amber">Sắp hết</Badge>}</td>
-              <td className={td}>{debt > 0 ? <span className="text-red-600">{money(debt)}</span> : ""}</td>
+              <td className={`${td} whitespace-nowrap`}>{active?.package.name ?? <span className="text-slate-400">Không có</span>}</td>
+              <td className={`${td} whitespace-nowrap`}>{active && fmtDate(active.endDate)} {expiring && <Badge tone="amber">Sắp hết</Badge>}</td>
+              <td className={td}>{debt > 0 ? <span className="font-medium text-red-600 tabular-nums">{money(debt)}</span> : ""}</td>
               <td className={td}><Badge status={m.status}>{m.status === "ACTIVE" ? "Hoạt động" : "Ngừng"}</Badge></td>
             </tr>
           ))}
         </Table>
+        <Pagination total={rows.length} page={page} pageSize={PAGE_SIZE} basePath="/members" params={sp} />
       </Card>
     </div>
   );

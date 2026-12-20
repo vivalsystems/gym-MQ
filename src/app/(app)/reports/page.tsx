@@ -24,10 +24,10 @@ export default async function ReportsPage({ searchParams }: PageProps<"/reports"
         </>}
       />
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        <Stat label="Doanh thu thực thu" value={money(r.total)} tone="green" />
-        <Stat label="Số phiếu thu" value={r.paymentCount} />
-        <Stat label="Hội viên mới" value={r.newMembers} tone="amber" />
-        <Stat label="Lượt check-in" value={r.checkinCount} />
+        <Stat label="Doanh thu thực thu" value={money(r.total)} tone="green" icon="banknote" />
+        <Stat label="Số phiếu thu" value={r.paymentCount} icon="clipboard-list" />
+        <Stat label="Hội viên mới" value={r.newMembers} tone="amber" icon="trending-up" />
+        <Stat label="Lượt check-in" value={r.checkinCount} icon="user-check" />
       </div>
       <Card title="Doanh thu 12 tháng" className="mt-4">
         <RevenueChart data={rev.map((x) => ({ ...x, label: fmtPeriod(x.period) }))} />

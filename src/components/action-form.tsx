@@ -12,12 +12,14 @@ type Props = {
   variant?: "primary" | "danger" | "secondary";
   confirm?: string;
   inline?: boolean;
+  /** Nút gửi chiếm hết chiều ngang (dùng cho form hẹp như đăng nhập). */
+  block?: boolean;
 };
 
 const BTN = {
-  primary: "bg-blue-600 hover:bg-blue-700 text-white",
-  danger: "bg-red-600 hover:bg-red-700 text-white",
-  secondary: "bg-white hover:bg-slate-50 text-slate-700 border border-slate-300",
+  primary: "bg-brand-600 hover:bg-brand-700 text-white shadow-sm",
+  danger: "bg-red-600 hover:bg-red-700 text-white shadow-sm",
+  secondary: "bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 shadow-sm",
 };
 
 /** Form gọi Server Action, hiển thị lỗi/thành công trả về (React useActionState). */
@@ -30,6 +32,7 @@ export function ActionForm({
   variant = "primary",
   confirm,
   inline = false,
+  block = false,
 }: Props) {
   const [state, formAction, pending] = useActionState(action, {});
   const ref = useRef<HTMLFormElement>(null);
@@ -52,11 +55,11 @@ export function ActionForm({
       }}
     >
       {children}
-      <div className={inline ? "inline-flex items-center gap-2" : "flex items-center gap-3"}>
+      <div className={inline ? "inline-flex items-center gap-2" : block ? "flex flex-col items-stretch gap-2 pt-1" : "flex flex-wrap items-center gap-3"}>
         <button
           type="submit"
           disabled={pending}
-          className={`rounded-md px-3 py-1.5 text-sm font-medium disabled:opacity-50 ${BTN[variant]}`}
+          className={`rounded-lg px-3.5 py-2 text-sm font-medium transition-colors disabled:opacity-50 ${BTN[variant]}`}
         >
           {pending ? "Đang xử lý..." : submitLabel}
         </button>
