@@ -1,0 +1,84 @@
+---
+ma_tai_lieu: GYM-TK-05
+ten: Quy tắc nghiệp vụ và công thức tính
+phien_ban: 1.0
+ngay: 20/12/2026
+---
+
+# GYM-TK-05. Quy tắc nghiệp vụ
+
+Ký hiệu `[THAM_SO]` là tham số đọc từ bảng `Setting` theo ngày hiệu lực (GYM-TK-06). Mọi số tiền làm tròn đến đồng.
+
+## 1. Đăng ký gói và công nợ
+
+- **BR-01** `endDate = startDate + durationDays − 1` (tính theo ngày, gồm cả ngày bắt đầu).
+- **BR-02** Gói PT: `sessionsTotal = Package.sessions`, `sessionsUsed` khởi tạo 0; bắt buộc chọn PT phụ trách.
+- **BR-03** `finalAmount = listPrice − discount`, với `0 ≤ discount ≤ listPrice × [MAX_DISCOUNT_RATE]`.
+- **BR-04** `Đã thu = Σ Payment.amount` (chỉ phiếu VALID); `Công nợ = finalAmount − Đã thu`. Mỗi phiếu thu: `0 < amount ≤ Công nợ hiện tại`.
+- **BR-05** Trạng thái hiệu lực của đăng ký (đồng bộ mỗi khi tải danh sách/check-in):
+  - CANCELLED: do người dùng hủy (chỉ khi chưa có phiếu thu).
+  - EXPIRED: `endDate < hôm nay`, hoặc gói PT có `sessionsUsed ≥ sessionsTotal`.
+  - ACTIVE: còn lại.
+- **BR-06** "Sắp hết hạn": ACTIVE và `endDate − hôm nay ≤ [EXPIRY_WARNING_DAYS]` ngày.
+
+- **BR-04a** Hủy phiếu thu: không xóa, chuyển `status = VOID`, bắt buộc nhập lý do, lưu `voidedAt`. Hoa hồng sale sinh từ phiếu đó bị xóa cùng transaction. Chỉ cho hủy khi bảng lương của kỳ chứa hoa hồng đó chưa APPROVED.
+
+## 2. Check-in
+
+- **BR-07** Hội viên được vào khi có ít nhất một đăng ký ACTIVE với `startDate ≤ hôm nay ≤ endDate` (gói MEMBERSHIP, hoặc gói PT còn buổi, vì gói PT bao gồm quyền vào phòng tập). Ưu tiên đăng ký có `endDate` xa nhất.
+- **BR-08** Không cho check-in lần hai trong ngày khi lượt trước chưa check-out. Còn nợ hoặc sắp hết hạn chỉ cảnh báo, không chặn.
+
+## 3. Lịch lớp và PT
+
+- **BR-09** Một HLV không được có hai buổi (lớp hoặc PT) chồng thời gian.
+- **BR-10** Đặt chỗ lớp: số đặt chỗ BOOKED + ATTENDED < `capacity`; hội viên phải thỏa BR-07 tại ngày của buổi lớp; không đặt trùng.
+- **BR-11** Xác nhận buổi PT DONE: đăng ký ACTIVE và `sessionsUsed < sessionsTotal`; tăng `sessionsUsed` thêm 1; sinh hoa hồng PT:
+
+  `Đơn giá buổi = finalAmount ÷ sessionsTotal`
+  `Hoa hồng PT = Đơn giá buổi × [PT_COMMISSION_RATE]` (tỷ lệ hiệu lực tại ngày buổi tập), kỳ = tháng của buổi tập.
+
+## 4. Hoa hồng sale
+
+- **BR-12** Mỗi phiếu thu của đăng ký có nhân viên sale sinh một bản ghi:
+
+  `Hoa hồng sale = amount × [SALE_COMMISSION_RATE]` (tỷ lệ hiệu lực tại ngày thu), kỳ = tháng của ngày thu.
+
+  Hoa hồng tính trên **tiền thực thu**, không tính trên giá trị hợp đồng, nên phần nợ chưa thu chưa phát sinh hoa hồng.
+
+## 5. Chấm công
+
+- **BR-13** `lateMinutes = max(0, checkIn − [WORK_START_TIME])`. Nếu `lateMinutes > [LATE_GRACE_MINUTES]` thì trạng thái LATE, ngược lại PRESENT. ABSENT và LEAVE nhập tay.
+- **BR-14** Ngày công thực tế = số ngày PRESENT + số ngày LATE. (LEAVE là nghỉ không lương trong phạm vi đơn giản hóa.)
+
+## 6. Lương đơn giản hóa
+
+- **BR-15** Với mỗi nhân viên ACTIVE trong kỳ YYYY-MM, tham số lấy tại ngày cuối kỳ:
+
+  | Khoản | Công thức |
+  |---|---|
+  | Lương theo ngày công | `baseSalary × workDays ÷ [STANDARD_WORK_DAYS]` |
+  | Phụ cấp | `allowance` (cố định theo tháng) |
+  | Hoa hồng sale | Σ Commission SALE của kỳ |
+  | Hoa hồng PT | Σ Commission PT của kỳ |
+  | Phạt đi muộn | `lateCount × [LATE_PENALTY_PER_TIME]` |
+  | **Thực lĩnh** | Lương theo ngày công + Phụ cấp + HH sale + HH PT − Phạt đi muộn |
+
+- **BR-16** Bảng lương DRAFT được tính lại (xóa dòng cũ, tính lại); APPROVED thì khóa.
+- **Giới hạn:** chưa tính BHXH, BHYT, BHTN bắt buộc, thuế TNCN, đối chiếu lương tối thiểu vùng. Các khoản này nằm trong hướng phát triển và khi bổ sung cũng phải đặt tham số trong bảng `Setting`, không hardcode.
+
+## 7. Doanh thu
+
+- **BR-17** Doanh thu báo cáo là **doanh thu thực thu** (cơ sở tiền mặt): Σ Payment.amount theo `paidAt`. Giá trị hợp đồng ký mới (Σ finalAmount theo ngày tạo đăng ký) hiển thị riêng để so sánh.
+
+## 8. Các câu hỏi thiết kế đã chốt
+
+| # | Vấn đề | Cách xử lý trong GymApp |
+|---|---|---|
+| 1 | Hoa hồng sale tính trên thực thu hay giá trị hợp đồng | Thực thu, theo từng phiếu thu; lưu `rate` và `baseAmount` tại thời điểm phát sinh (BR-12) |
+| 2 | Hủy phiếu thu | Chuyển trạng thái VOID, lưu lý do và thời điểm, không xóa (BR-04a) |
+| 3 | Công nợ tính động hay lưu cột | Tính động từ `finalAmount − Σ phiếu thu VALID` (GYM-TK-03 mục 4) |
+| 4 | Bảo lưu gói | Không làm trong MVP; đã dự phòng trạng thái FROZEN, nêu ở hướng phát triển |
+| 5 | Doanh thu thực thu hay phân bổ theo thời gian dùng gói | Thực thu (cơ sở tiền). Phân bổ doanh thu chưa thực hiện (doanh thu nhận trước theo thời gian sử dụng) nêu ở hướng phát triển (BR-17) |
+| 6 | Làm thêm giờ | Không tính trong MVP (lương đơn giản hóa) |
+| 7 | Kiểu dữ liệu tiền | Số nguyên `Int`, đơn vị đồng; VND không có phần lẻ nên không cần Decimal; tỷ lệ lưu `Float`, kết quả làm tròn `Math.round` |
+| 8 | Reset dữ liệu demo | `npm run db:reset` xóa CSDL, chạy lại migration và seed |

@@ -1,0 +1,99 @@
+---
+ma_tai_lieu: GYM-TK-02
+ten: Mô hình use case
+phien_ban: 1.0
+ngay: 20/12/2026
+---
+
+# GYM-TK-02. Mô hình use case
+
+## 1. Danh sách use case
+
+| Mã | Use case | Tác nhân chính | Phân hệ |
+|---|---|---|---|
+| UC01 | Đăng nhập / đăng xuất | Tất cả | M10 |
+| UC02 | Quản lý hội viên | Lễ tân, Quản lý | M01 |
+| UC03 | Quản lý gói tập | Quản lý | M02 |
+| UC04 | Đăng ký gói cho hội viên | Lễ tân, Quản lý | M03 |
+| UC05 | Lập phiếu thu | Lễ tân, Kế toán | M04 |
+| UC06 | Theo dõi công nợ | Kế toán, Quản lý | M04 |
+| UC07 | Check-in hội viên | Lễ tân | M05 |
+| UC08 | Quản lý lịch lớp | Quản lý | M06 |
+| UC09 | Đặt chỗ lớp và điểm danh | Lễ tân, HLV | M06 |
+| UC10 | Đặt lịch và xác nhận buổi PT | Lễ tân, HLV | M06 |
+| UC11 | Quản lý nhân viên và tài khoản | Quản lý | M07 |
+| UC12 | Chấm công | Kế toán, Quản lý | M07 |
+| UC13 | Xem hoa hồng | Kế toán, HLV (của mình) | M08 |
+| UC14 | Lập và duyệt bảng lương | Kế toán (lập), Quản lý (duyệt) | M08 |
+| UC15 | Xem dashboard và báo cáo | Quản lý, Kế toán | M09 |
+| UC16 | Quản lý bảng tham số | Quản lý | M10 |
+
+## 2. Sơ đồ use case tổng quát
+
+```mermaid
+flowchart LR
+  QL([Quản lý]):::actor
+  LT([Lễ tân]):::actor
+  HLV([HLV / PT]):::actor
+  KT([Kế toán]):::actor
+
+  subgraph GymApp
+    UC01((UC01 Đăng nhập))
+    UC02((UC02 Hội viên))
+    UC03((UC03 Gói tập))
+    UC04((UC04 Đăng ký gói))
+    UC05((UC05 Phiếu thu))
+    UC06((UC06 Công nợ))
+    UC07((UC07 Check-in))
+    UC08((UC08 Lịch lớp))
+    UC09((UC09 Đặt chỗ, điểm danh))
+    UC10((UC10 Buổi PT))
+    UC11((UC11 Nhân viên))
+    UC12((UC12 Chấm công))
+    UC13((UC13 Hoa hồng))
+    UC14((UC14 Bảng lương))
+    UC15((UC15 Báo cáo))
+    UC16((UC16 Tham số))
+  end
+
+  LT --- UC01 & UC02 & UC04 & UC05 & UC07 & UC09 & UC10
+  HLV --- UC01 & UC09 & UC10 & UC13
+  KT --- UC01 & UC05 & UC06 & UC12 & UC13 & UC14 & UC15
+  QL --- UC01 & UC02 & UC03 & UC04 & UC06 & UC08 & UC11 & UC12 & UC14 & UC15 & UC16
+  classDef actor fill:#fff,stroke:#333
+```
+
+Quan hệ include: UC04 «include» UC05 (thu tiền ngay khi đăng ký, tùy chọn); UC05 «include» sinh hoa hồng sale; UC10 (xác nhận hoàn thành) «include» sinh hoa hồng PT; UC14 «include» tổng hợp chấm công và hoa hồng.
+
+## 3. Đặc tả use case chính
+
+### UC04. Đăng ký gói cho hội viên
+- **Tác nhân:** Lễ tân, Quản lý. **Tiền điều kiện:** đã đăng nhập; hội viên ACTIVE; gói đang bán.
+- **Luồng chính:**
+  1. Người dùng chọn hội viên, gói tập, ngày bắt đầu (mặc định hôm nay).
+  2. Hệ thống hiển thị giá niêm yết, ngày kết thúc dự kiến, số buổi (gói PT).
+  3. Người dùng nhập giảm giá, chọn nhân viên sale, chọn PT (bắt buộc với gói PT), nhập số tiền thu ngay (có thể 0).
+  4. Hệ thống kiểm tra (BR-03, BR-04), tạo đăng ký mã `DK…`; nếu số tiền thu > 0 thì tạo phiếu thu và hoa hồng sale trong cùng transaction.
+  5. Chuyển đến trang chi tiết đăng ký.
+- **Luồng thay thế:** 4a. Giảm giá vượt mức cho phép → báo lỗi, giữ dữ liệu đã nhập. 4b. Số tiền thu > thành tiền → báo lỗi.
+- **Hậu điều kiện:** đăng ký ACTIVE; công nợ = thành tiền − đã thu.
+
+### UC05. Lập phiếu thu
+- **Tiền điều kiện:** đăng ký không ở trạng thái CANCELLED, còn nợ > 0.
+- **Luồng chính:** chọn đăng ký → nhập số tiền, phương thức, ghi chú → hệ thống kiểm tra số tiền ≤ còn nợ → tạo phiếu thu `PT…` và bản ghi hoa hồng sale (nếu đăng ký có nhân viên sale) trong một transaction.
+- **Hậu điều kiện:** công nợ giảm tương ứng; doanh thu thực thu tăng trong kỳ của ngày thu.
+
+### UC07. Check-in hội viên
+- **Luồng chính:**
+  1. Lễ tân nhập mã hội viên hoặc số điện thoại.
+  2. Hệ thống tìm đăng ký hợp lệ theo BR-07.
+  3. Hệ thống ghi lượt check-in, hiển thị ảnh tóm tắt: tên, gói, ngày hết hạn, số buổi PT còn lại, cảnh báo (còn nợ, còn ≤ N ngày hết hạn).
+- **Luồng thay thế:** 2a. Không có đăng ký hợp lệ → từ chối, gợi ý gia hạn. 2b. Hội viên đang có lượt check-in chưa check-out trong ngày → báo đã check-in.
+
+### UC10. Đặt lịch và xác nhận buổi PT
+- **Luồng chính (đặt lịch):** chọn đăng ký gói PT còn buổi → chọn thời gian, thời lượng → hệ thống kiểm tra HLV không trùng lịch (BR-09) → tạo buổi SCHEDULED.
+- **Luồng chính (xác nhận):** HLV/lễ tân chọn buổi → "Hoàn thành" → hệ thống tăng số buổi đã dùng, sinh hoa hồng PT (BR-11), nếu hết buổi thì đăng ký chuyển EXPIRED. Có thể đánh dấu CANCELLED/NO_SHOW (không trừ buổi).
+
+### UC14. Lập và duyệt bảng lương
+- **Luồng chính:** Kế toán chọn kỳ YYYY-MM → hệ thống lấy tham số hiệu lực tại ngày cuối kỳ, tổng hợp chấm công và hoa hồng từng nhân viên đang làm việc → tạo bảng lương DRAFT. Kế toán có thể "Tính lại". Quản lý bấm "Duyệt" → APPROVED, khóa chỉnh sửa.
+- **Ngoại lệ:** kỳ đã APPROVED → không cho tính lại.

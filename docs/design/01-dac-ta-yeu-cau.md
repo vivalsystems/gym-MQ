@@ -1,0 +1,106 @@
+---
+ma_tai_lieu: GYM-TK-01
+ten: Đặc tả yêu cầu phần mềm (SRS)
+phien_ban: 1.0
+ngay: 20/12/2026
+---
+
+# GYM-TK-01. Đặc tả yêu cầu phần mềm
+
+## 1. Mục tiêu và phạm vi
+
+Hệ thống **GymApp** là ứng dụng web quản lý vận hành cho **một phòng gym** (một chi nhánh), phục vụ nhân viên nội bộ. Hội viên không đăng nhập hệ thống trong phạm vi MVP.
+
+Trong phạm vi:
+
+| Mã | Phân hệ | Mô tả ngắn |
+|---|---|---|
+| M01 | Hội viên | Hồ sơ hội viên, tra cứu, lịch sử gói/thanh toán/check-in |
+| M02 | Gói tập | Danh mục gói thời hạn (MEMBERSHIP) và gói PT theo buổi |
+| M03 | Đăng ký gói | Bán gói cho hội viên, giảm giá, gán sale và PT |
+| M04 | Thu tiền và công nợ | Phiếu thu nhiều lần, theo dõi công nợ từng đăng ký |
+| M05 | Check-in | Ghi nhận lượt vào, kiểm tra quyền tập, cảnh báo nợ/sắp hết hạn |
+| M06 | Lịch lớp và PT | Lịch lớp nhóm, đặt chỗ, điểm danh; lịch PT 1-1, xác nhận buổi |
+| M07 | Nhân sự và chấm công | Hồ sơ nhân viên, chấm công theo ngày, đi muộn |
+| M08 | Hoa hồng và lương | Hoa hồng sale, hoa hồng PT, bảng lương đơn giản hóa theo kỳ |
+| M09 | Báo cáo | Dashboard, doanh thu, công nợ, hội viên, check-in, hoa hồng |
+| M10 | Hệ thống | Đăng nhập, phân quyền theo vai trò, bảng tham số |
+
+Ngoài phạm vi (nêu trong phần hướng phát triển): app cho hội viên, thanh toán online, nhiều chi nhánh, BHXH bắt buộc và thuế TNCN trong bảng lương, tích hợp máy chấm công/cửa từ, hóa đơn điện tử.
+
+## 2. Tác nhân
+
+| Mã | Tác nhân | Vai trò hệ thống | Mô tả |
+|---|---|---|---|
+| A1 | Quản lý | ADMIN | Toàn quyền, cấu hình tham số, duyệt bảng lương |
+| A2 | Lễ tân | RECEPTIONIST | Tiếp đón, check-in, đăng ký gói, thu tiền, đặt lịch |
+| A3 | Huấn luyện viên (PT) | TRAINER | Xem lịch dạy, điểm danh lớp, xác nhận buổi PT, xem hoa hồng của mình |
+| A4 | Kế toán | ACCOUNTANT | Thu tiền, công nợ, chấm công, hoa hồng, lương, báo cáo |
+
+## 3. Yêu cầu chức năng
+
+### M01. Hội viên
+- FR-01.1 Thêm, sửa, ngừng hoạt động hội viên. Mã tự sinh `HV0001`. Số điện thoại là duy nhất.
+- FR-01.2 Tìm kiếm theo mã, tên, số điện thoại; lọc theo trạng thái gói (đang tập, sắp hết hạn, hết hạn, còn nợ).
+- FR-01.3 Trang chi tiết: thông tin cá nhân, các đăng ký gói, phiếu thu, công nợ, lịch sử check-in, buổi PT, lớp đã đặt.
+
+### M02. Gói tập
+- FR-02.1 CRUD gói tập. Loại MEMBERSHIP: có `durationDays`. Loại PT: có `sessions` và `durationDays` (thời hạn sử dụng).
+- FR-02.2 Gói ngừng bán (`isActive = false`) không xuất hiện khi đăng ký mới nhưng vẫn giữ lịch sử.
+
+### M03. Đăng ký gói
+- FR-03.1 Tạo đăng ký: chọn hội viên, gói, ngày bắt đầu, giảm giá, nhân viên sale, PT (bắt buộc với gói PT). Mã `DK000001`.
+- FR-03.2 Tự tính `endDate`, `finalAmount`; tùy chọn thu tiền ngay (tạo phiếu thu đầu tiên).
+- FR-03.3 Hủy đăng ký (CANCELLED) khi chưa phát sinh thu tiền.
+
+### M04. Thu tiền và công nợ
+- FR-04.1 Lập phiếu thu cho một đăng ký, cho phép thu nhiều lần. Mã `PT000001`. Phương thức: tiền mặt, chuyển khoản, thẻ.
+- FR-04.2 Danh sách công nợ: các đăng ký có `finalAmount − tổng đã thu > 0`.
+- FR-04.3 Mỗi phiếu thu tự sinh hoa hồng sale cho nhân viên sale của đăng ký.
+
+### M05. Check-in
+- FR-05.1 Lễ tân nhập mã/số điện thoại hội viên, hệ thống kiểm tra quyền tập và ghi lượt vào.
+- FR-05.2 Hiển thị cảnh báo: còn nợ, sắp hết hạn, hết buổi PT.
+- FR-05.3 Check-out (tùy chọn) và danh sách hội viên đang có mặt.
+
+### M06. Lịch lớp và PT
+- FR-06.1 Quản lý loại lớp; tạo buổi lớp (loại lớp, HLV, phòng, giờ, sức chứa).
+- FR-06.2 Đặt chỗ cho hội viên; HLV/lễ tân điểm danh (ATTENDED/NO_SHOW).
+- FR-06.3 Đặt lịch PT 1-1 từ đăng ký gói PT; xác nhận hoàn thành buổi PT.
+- FR-06.4 Xem lịch theo tuần; HLV chỉ thấy lịch của mình.
+
+### M07. Nhân sự và chấm công
+- FR-07.1 CRUD nhân viên: mã `NV001`, chức vụ, lương cơ bản, phụ cấp, ngày vào làm. Tạo tài khoản đăng nhập cho nhân viên.
+- FR-07.2 Chấm công theo ngày: giờ vào, giờ ra, trạng thái; hệ thống tự tính số phút đi muộn.
+- FR-07.3 Bảng chấm công tháng dạng lưới nhân viên × ngày.
+
+### M08. Hoa hồng và lương
+- FR-08.1 Danh sách hoa hồng theo kỳ, theo nhân viên, theo loại.
+- FR-08.2 Lập bảng lương kỳ YYYY-MM (DRAFT), tính lại được khi còn DRAFT; duyệt (APPROVED) thì khóa.
+- FR-08.3 Xem phiếu lương từng nhân viên; HLV xem phiếu lương/hoa hồng của chính mình.
+
+### M09. Báo cáo
+- FR-09.1 Dashboard: doanh thu thực thu tháng, số hội viên đang tập, check-in hôm nay, tổng công nợ, gói sắp hết hạn, biểu đồ doanh thu 6 tháng.
+- FR-09.2 Báo cáo doanh thu theo tháng, theo gói, theo phương thức thanh toán.
+- FR-09.3 Báo cáo hội viên mới, lượt check-in theo ngày/khung giờ, hoa hồng theo nhân viên.
+
+### M10. Hệ thống
+- FR-10.1 Đăng nhập/đăng xuất; khóa tài khoản.
+- FR-10.2 Phân quyền theo vai trò (ma trận tại GYM-TK-04).
+- FR-10.3 Quản lý bảng tham số có mốc hiệu lực (GYM-TK-06).
+
+## 4. Yêu cầu phi chức năng
+
+| Mã | Yêu cầu |
+|---|---|
+| NFR-01 | Giao diện tiếng Việt, responsive (máy tính, máy tính bảng tại quầy lễ tân) |
+| NFR-02 | Định dạng tiền `1.000.000 đ`, ngày `dd/mm/yyyy`, múi giờ Asia/Ho_Chi_Minh |
+| NFR-03 | Mật khẩu băm bcrypt; phiên đăng nhập JWT trong cookie httpOnly, hết hạn 8 giờ |
+| NFR-04 | Kiểm tra quyền ở cả tầng điều hướng (proxy) và tầng xử lý (server action) |
+| NFR-05 | Dữ liệu đầu vào kiểm tra bằng zod ở phía server |
+| NFR-06 | Thao tác nghiệp vụ nhiều bảng (thu tiền + hoa hồng, xác nhận PT + hoa hồng) chạy trong transaction |
+| NFR-07 | Chạy demo cục bộ bằng một lệnh, CSDL SQLite, có dữ liệu mẫu |
+
+## 5. Quy tắc nghiệp vụ
+
+Xem chi tiết tại GYM-TK-05 (quy tắc tính toán) và GYM-TK-06 (bảng tham số).

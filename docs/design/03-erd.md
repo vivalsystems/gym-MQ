@@ -1,0 +1,89 @@
+---
+ma_tai_lieu: GYM-TK-03
+ten: Thiết kế cơ sở dữ liệu (ERD và từ điển dữ liệu)
+phien_ban: 1.0
+ngay: 20/12/2026
+---
+
+# GYM-TK-03. Thiết kế cơ sở dữ liệu
+
+Nguồn chuẩn: `prisma/schema.prisma` trong repo. Tài liệu này mô tả lại để đưa vào quyển đồ án. Tiền lưu số nguyên (đồng). Enum lưu dạng chuỗi, giá trị hợp lệ kiểm soát ở `src/lib/constants.ts`.
+
+## 1. Sơ đồ quan hệ thực thể
+
+```mermaid
+erDiagram
+  USER |o--o| EMPLOYEE : "tài khoản của"
+  MEMBER ||--o{ SUBSCRIPTION : "đăng ký"
+  PACKAGE ||--o{ SUBSCRIPTION : "thuộc gói"
+  EMPLOYEE |o--o{ SUBSCRIPTION : "sale bán"
+  EMPLOYEE |o--o{ SUBSCRIPTION : "PT phụ trách"
+  SUBSCRIPTION ||--o{ PAYMENT : "được thu"
+  MEMBER ||--o{ PAYMENT : "nộp"
+  EMPLOYEE |o--o{ PAYMENT : "người thu"
+  SUBSCRIPTION ||--o{ CHECKIN : "dùng để vào"
+  MEMBER ||--o{ CHECKIN : "check-in"
+  CLASSTYPE ||--o{ CLASSSESSION : "có buổi"
+  EMPLOYEE ||--o{ CLASSSESSION : "dạy"
+  CLASSSESSION ||--o{ CLASSBOOKING : "có đặt chỗ"
+  MEMBER ||--o{ CLASSBOOKING : "đặt"
+  SUBSCRIPTION ||--o{ PTSESSION : "gồm buổi PT"
+  MEMBER ||--o{ PTSESSION : "tập"
+  EMPLOYEE ||--o{ PTSESSION : "hướng dẫn"
+  EMPLOYEE ||--o{ COMMISSION : "hưởng"
+  PAYMENT |o--o{ COMMISSION : "sinh HH sale"
+  PTSESSION |o--o| COMMISSION : "sinh HH PT"
+  EMPLOYEE ||--o{ ATTENDANCE : "chấm công"
+  PAYROLL ||--o{ PAYROLLITEM : "gồm dòng"
+  EMPLOYEE ||--o{ PAYROLLITEM : "được trả"
+  SETTING {
+    string key
+    string value
+    datetime effectiveFrom
+  }
+```
+
+## 2. Từ điển dữ liệu
+
+| Bảng | Mô tả | Thuộc tính chính | Ràng buộc |
+|---|---|---|---|
+| User | Tài khoản đăng nhập | username, passwordHash, role, isActive, employeeId | username duy nhất; 1 nhân viên tối đa 1 tài khoản |
+| Setting | Tham số nghiệp vụ có hiệu lực | key, value, unit, description, effectiveFrom | duy nhất (key, effectiveFrom) |
+| Employee | Nhân viên | code, fullName, position, baseSalary, allowance, startDate, status | code duy nhất |
+| Attendance | Chấm công ngày | employeeId, workDate, checkIn, checkOut, status, lateMinutes | duy nhất (employeeId, workDate) |
+| Member | Hội viên | code, fullName, phone, birthDate, status, joinedAt | code, phone duy nhất |
+| Package | Gói tập | code, name, type, durationDays, sessions, price, isActive | sessions bắt buộc khi type = PT |
+| Subscription | Đăng ký gói | code, memberId, packageId, startDate, endDate, sessionsTotal, sessionsUsed, listPrice, discount, finalAmount, status, saleEmployeeId, trainerId | finalAmount = listPrice − discount |
+| Payment | Phiếu thu | code, subscriptionId, memberId, amount, method, paidAt, receivedById, status, voidReason, voidedAt | tổng amount phiếu VALID ≤ finalAmount; không xóa, chỉ VOID |
+| CheckIn | Lượt vào | memberId, subscriptionId, checkInAt, checkOutAt | |
+| ClassType | Loại lớp | name, description, color | name duy nhất |
+| ClassSession | Buổi lớp | classTypeId, trainerId, room, startAt, endAt, capacity, status | |
+| ClassBooking | Đặt chỗ lớp | sessionId, memberId, status | duy nhất (sessionId, memberId) |
+| PtSession | Buổi PT | subscriptionId, memberId, trainerId, startAt, durationMin, status | |
+| Commission | Hoa hồng | employeeId, type, period, baseAmount, rate, amount, paymentId, ptSessionId | ptSessionId duy nhất (1 buổi 1 hoa hồng) |
+| Payroll | Bảng lương kỳ | period, standardDays, status, approvedAt | period duy nhất |
+| PayrollItem | Dòng lương | payrollId, employeeId, baseSalary, workDays, salaryByDays, allowance, saleCommission, ptCommission, lateCount, latePenalty, netPay | duy nhất (payrollId, employeeId) |
+
+## 3. Giá trị miền (enum)
+
+| Trường | Giá trị |
+|---|---|
+| User.role | ADMIN, RECEPTIONIST, TRAINER, ACCOUNTANT |
+| Employee.position | MANAGER, RECEPTIONIST, TRAINER, SALES, ACCOUNTANT |
+| Package.type | MEMBERSHIP, PT |
+| Subscription.status | ACTIVE, EXPIRED, CANCELLED |
+| Payment.method | CASH, TRANSFER, CARD |
+| Payment.status | VALID, VOID |
+| ClassSession.status | SCHEDULED, DONE, CANCELLED |
+| ClassBooking.status | BOOKED, ATTENDED, CANCELLED, NO_SHOW |
+| PtSession.status | SCHEDULED, DONE, CANCELLED, NO_SHOW |
+| Attendance.status | PRESENT, LATE, ABSENT, LEAVE |
+| Commission.type | SALE, PT |
+| Payroll.status | DRAFT, APPROVED |
+
+## 4. Quyết định thiết kế
+
+- **Không lưu cột công nợ:** công nợ luôn tính từ `finalAmount − SUM(Payment.amount)`, tránh lệch số khi sửa/xóa phiếu thu.
+- **Lưu snapshot vào PayrollItem và Commission:** lương cơ bản, tỷ lệ hoa hồng tại thời điểm tính được lưu lại, để thay đổi tham số về sau không làm sai lịch sử.
+- **Bảng tham số có mốc hiệu lực** thay cho hằng số trong code (GYM-TK-06).
+- **Mã nghiệp vụ** (`HV0001`, `DK000001`, `PT000001`, `NV001`) tách khỏi khóa chính `id` để hiển thị và in chứng từ.
