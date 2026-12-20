@@ -48,7 +48,7 @@ Phân lớp:
 ## 3. Cấu trúc thư mục
 
 ```
-gym-management-webapp/
+gym-MQ/
 ├─ prisma/
 │  ├─ schema.prisma        # mô hình dữ liệu
 │  ├─ migrations/          # lịch sử migration
