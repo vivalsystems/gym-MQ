@@ -24,7 +24,7 @@ ghi ở [GYM-TK-08a](loi-script-suite.md). Chỉ dữ liệu mẫu tổng hợp,
 | Cổng app | 3400, trên máy (hoặc dải VPN nếu bật) | 3410, chỉ NAS | 3420, chỉ NAS |
 | PostgreSQL | Cụm mặc định 5432 (chung với Suite DEV), DB và role `gymapp_dev` | Cụm riêng 5443, dịch vụ `postgresql-gymapp-test`, DB và role `gymapp_test` | Cụm riêng 5444, dịch vụ `postgresql-gymapp-demo`, DB và role `gymapp_demo` |
 | Mã chạy | Nhánh đang sửa | Nhãn `kt-yyyy.mm.dd` | Nhãn `demo-yyyy.mm.dd` (cùng commit đã kiểm) |
-| Địa chỉ ngoài | Không | `https://mq1-test.vival.vn` | `https://mq-demo.vival.vn` |
+| Địa chỉ ngoài | Không | `https://mq-test.vival.vn` | `https://mq-demo.vival.vn` |
 | Dữ liệu | Dữ liệu mẫu (seed) | Mốc sạch, khôi phục sau mỗi đợt | Mốc demo, khôi phục sau mỗi buổi |
 
 Không trùng Vival Suite: Suite dùng cổng app 3000/3100/3200, PostgreSQL 5433/5434, role `vivalsuite_*`, tác vụ
@@ -139,7 +139,7 @@ B, PowerShell thường (thay tên miền và IP NAS; lần đầu dùng nhãn `
 
 ```powershell
 cd C:\Projects\GymApp
-powershell -ExecutionPolicy Bypass -File .\scripts\may-chu\dung-ban.ps1 -Ban test -Nhan main -TenMien mq1-test.vival.vn -NasIp 192.168.1.10
+powershell -ExecutionPolicy Bypass -File .\scripts\may-chu\dung-ban.ps1 -Ban test -Nhan main -TenMien mq-test.vival.vn -NasIp 192.168.1.10
 powershell -ExecutionPolicy Bypass -File .\scripts\may-chu\dung-ban.ps1 -Ban demo -Nhan main -TenMien mq-demo.vival.vn -NasIp 192.168.1.10
 ```
 
@@ -179,10 +179,10 @@ cần đăng nhập, tự chạy lại) như Suite, không cài thêm công cụ
 
 ## Bước 9. Tên miền phụ, reverse proxy, sao lưu ra NAS
 
-1. **DNS**: bản ghi A `mq1-test`, `mq-demo` trỏ về IP tĩnh (cùng IP của vival.vn).
+1. **DNS**: bản ghi A `mq-test`, `mq-demo` trỏ về IP tĩnh (cùng IP của vival.vn).
 2. **Chứng chỉ** (DSM > Control Panel > Security > Certificate > Add > Let's Encrypt) cho hai tên miền.
 3. **Reverse proxy** (DSM > Control Panel > Login Portal > Advanced > Reverse Proxy > Create):
-   - `mq1-test.vival.vn` HTTPS 443, bật HSTS → HTTP, IP LAN máy chủ, cổng **3410**.
+   - `mq-test.vival.vn` HTTPS 443, bật HSTS → HTTP, IP LAN máy chủ, cổng **3410**.
    - `mq-demo.vival.vn` HTTPS 443, bật HSTS → HTTP, IP LAN máy chủ, cổng **3420**.
    - Custom Header: Create > WebSocket. DSM gửi X-Forwarded-For; `server.mjs` chỉ tin khi kết nối đến từ `TRUSTED_PROXY_IPS`
      (IP NAS trong `.env`), lấy phần tử cuối do NAS thêm vào; nguồn khác thì xóa các header X-Forwarded-* giả.
@@ -207,7 +207,7 @@ vụ nền không dùng được thông tin `cmdkey` (**chưa kiểm**), báo l�
 
 | # | Kiểm | Cách kiểm | Đạt khi |
 | --- | --- | --- | --- |
-| 1 | Tự lên sau khởi động lại | QuanTri khởi động lại, không đăng nhập ai, chờ 3 phút, mở `https://mq1-test.vival.vn` từ điện thoại 4G | Trang đăng nhập hiện |
+| 1 | Tự lên sau khởi động lại | QuanTri khởi động lại, không đăng nhập ai, chờ 3 phút, mở `https://mq-test.vival.vn` từ điện thoại 4G | Trang đăng nhập hiện |
 | 2 | Mật khẩu demo đã đổi | Đăng nhập `admin` / `123456` ở TEST | Bị từ chối |
 | 3 | DEMO | Mở `https://mq-demo.vival.vn` | Trang đăng nhập hiện |
 | 4 | vival.vn, Suite | Mở `https://vival.vn` và tên miền của Suite (nếu đã có) | Như trước |

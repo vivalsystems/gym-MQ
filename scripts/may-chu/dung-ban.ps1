@@ -6,7 +6,7 @@
 # build; chụp mốc sạch. Mật khẩu postgres của cụm hỏi MỘT lần.
 #
 #   cd C:\Projects\GymApp
-#   powershell -ExecutionPolicy Bypass -File .\scripts\may-chu\dung-ban.ps1 -Ban test -Nhan main -TenMien mq1-test.vival.vn -NasIp 192.168.1.10
+#   powershell -ExecutionPolicy Bypass -File .\scripts\may-chu\dung-ban.ps1 -Ban test -Nhan main -TenMien mq-test.vival.vn -NasIp 192.168.1.10
 # -Nhan: nhãn git (kt-yyyy.mm.dd, demo-yyyy.mm.dd) hoặc main. -NasIp: IP LAN của NAS (TRUSTED_PROXY_IPS).
 
 param(
@@ -18,7 +18,7 @@ param(
 $ErrorActionPreference = 'Stop'
 Import-Module (Join-Path $PSScriptRoot 'chung.psm1') -Force
 Assert-KhongQuanTri
-if ($TenMien -notmatch '^[a-z0-9.-]+$') { throw 'TenMien dạng mq1-test.vival.vn' }
+if ($TenMien -notmatch '^[a-z0-9.-]+$') { throw 'TenMien dạng mq-test.vival.vn' }
 if ($NasIp -notmatch '^\d{1,3}(\.\d{1,3}){3}$') { throw 'NasIp dạng 192.168.1.10' }
 $app = Get-App
 $b = Get-Ban $Ban
