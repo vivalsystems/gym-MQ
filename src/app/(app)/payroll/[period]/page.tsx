@@ -40,10 +40,10 @@ export default async function PayrollDetailPage({ params }: PageProps<"/payroll/
         </div>}
       />
       <Card>
-        <Table head={["Mã", "Họ tên", "Chức vụ", "Lương cơ bản", "Ngày công", "Lương theo công", "Phụ cấp", "HH bán gói", "HH PT", "Số lần muộn", "Thưởng CC", "Thực lĩnh"]}>
+        <Table head={["Mã", "Họ tên", "Chức vụ", "Lương cơ bản", "Ngày công", "Lương theo công", "Phụ cấp", "HH bán gói", "HH PT", "Số lần muộn", "Thưởng CC", "Thực lĩnh"]} dense>
           {p.items.map((i) => (
             <tr key={i.id}>
-              <td className={td}>{i.employee.code}</td><td className={td}>{i.employee.fullName}</td><td className={td}>{POSITION_LABEL[i.employee.position]}</td>
+              <td className={td}>{i.employee.code}</td><td className={`${td} whitespace-nowrap`}>{i.employee.fullName}</td><td className={`${td} whitespace-nowrap`}>{POSITION_LABEL[i.employee.position]}</td>
               <td className={tdNum}>{num(i.baseSalary)}</td><td className={tdNum}>{i.workDays}</td><td className={tdNum}>{num(i.salaryByDays)}</td>
               <td className={tdNum}>{num(i.allowance)}</td><td className={tdNum}>{num(i.saleCommission)}</td><td className={tdNum}>{num(i.ptCommission)}</td>
               <td className={tdNum}>{i.lateCount}</td><td className={tdNum}>{num(i.attendanceBonus)}</td>
