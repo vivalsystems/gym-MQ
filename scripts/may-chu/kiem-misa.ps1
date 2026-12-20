@@ -18,12 +18,20 @@ $may = @{
   CongVpn     = @(443, 5555, 1194, 992)
   DvBanQuyen  = 'hasplms'            # khóa bản quyền (cổng 1947), nếu có
   OMisa       = @('C', 'D')          # ổ chứa SQL Server, dữ liệu MISA
-  OTrongToiThieuGB = 5
+  OTrongToiThieuGB = 10             # dưới mức này cảnh báo; dưới 1 GB là lỗi
 }
 
 $kq = New-Object System.Collections.ArrayList
 function Ghi-Kq([string]$muc, [string]$tt, [string]$chiTiet, [string]$goiY = '') {
   [void]$kq.Add([pscustomobject]@{ Muc = $muc; TrangThai = $tt; ChiTiet = $chiTiet; GoiY = $goiY })
+}
+# Đọc nhật ký sự kiện; phân biệt 'không có sự kiện' với 'không đọc được' (thiếu quyền...).
+function Get-SuKien([hashtable]$loc) {
+  try { return @{ Ok = $true; Ds = @(Get-WinEvent -FilterHashtable $loc -ErrorAction Stop) } }
+  catch {
+    if ($_.FullyQualifiedErrorId -like 'NoMatchingEventsFound*') { return @{ Ok = $true; Ds = @() } }
+    return @{ Ok = $false; Ds = @(); Loi = $_.Exception.Message }
+  }
 }
 function Get-DichVu([string]$ten) { return Get-CimInstance Win32_Service -Filter "Name='$ten'" -ErrorAction SilentlyContinue }
 
@@ -34,8 +42,10 @@ $tt = 'ĐẠT'; $gy = ''
 if ($len.TotalMinutes -lt 30) { $tt = 'CẢNH BÁO'; $gy = 'Máy vừa khởi động lại; SQL Server, VPN có thể chưa lên hết, chờ 5 phút rồi kiểm lại.' }
 Ghi-Kq 'Máy chủ' $tt ("Khởi động lúc {0:dd/MM/yyyy HH:mm}, đã chạy {1} ngày {2} giờ" -f $os.LastBootUpTime, $len.Days, $len.Hours) $gy
 $tu = (Get-Date).AddHours(-$SoGioNhatKy)
-$tat = @(Get-WinEvent -FilterHashtable @{ LogName = 'System'; Id = 41, 6008, 1074; StartTime = $tu } -ErrorAction SilentlyContinue)
-if ($tat.Count) {
+$r = Get-SuKien @{ LogName = 'System'; Id = 41, 6008, 1074; StartTime = $tu }
+$tat = $r.Ds
+if (-not $r.Ok) { Ghi-Kq 'Tắt/khởi động lại' 'CẢNH BÁO' "Không đọc được nhật ký System: $($r.Loi)" 'Chạy lại bằng QuanTri để xem.' }
+elseif ($tat.Count) {
   $m = ($tat | Select-Object -First 3 | ForEach-Object { "{0:dd/MM HH:mm} mã {1}" -f $_.TimeCreated, $_.Id }) -join '; '
   Ghi-Kq 'Tắt/khởi động lại' 'CẢNH BÁO' "$($tat.Count) sự kiện trong $SoGioNhatKy giờ: $m" 'Mã 41/6008: tắt đột ngột (mất điện, treo). Mã 1074: có người hoặc Windows Update khởi động lại.'
 } else { Ghi-Kq 'Tắt/khởi động lại' 'ĐẠT' "Không có trong $SoGioNhatKy giờ" }
@@ -96,8 +106,10 @@ if ($dv) {
   if ($dv.State -eq 'Running') { Ghi-Kq 'Khóa bản quyền' 'ĐẠT' "$($may.DvBanQuyen) đang chạy" }
   else { Ghi-Kq 'Khóa bản quyền' 'LỖI' "$($may.DvBanQuyen): $($dv.State)" "Có thể báo lỗi bản quyền. QuanTri: Start-Service $($may.DvBanQuyen)" }
 }
-$loiSql = @(Get-WinEvent -FilterHashtable @{ LogName = 'Application'; ProviderName = $may.DvSql; Level = 1, 2; StartTime = $tu } -ErrorAction SilentlyContinue)
-if ($loiSql.Count) {
+$r = Get-SuKien @{ LogName = 'Application'; ProviderName = $may.DvSql; Level = 1, 2; StartTime = $tu }
+$loiSql = $r.Ds
+if (-not $r.Ok) { Ghi-Kq 'Nhật ký SQL' 'CẢNH BÁO' "Không đọc được nhật ký Application: $($r.Loi)" 'Chạy lại bằng QuanTri để xem.' }
+elseif ($loiSql.Count) {
   $m = ($loiSql | Select-Object -First 3 | ForEach-Object { "{0:dd/MM HH:mm} {1}" -f $_.TimeCreated, (($_.Message -split "`n")[0]).Trim() }) -join ' | '
   Ghi-Kq 'Nhật ký SQL' 'CẢNH BÁO' "$($loiSql.Count) lỗi trong $SoGioNhatKy giờ: $m" 'Đọc thông báo: ổ đầy, tệp log đầy, CSDL nghi hỏng (suspect) cần xử lý theo hướng dẫn MISA.'
 } else { Ghi-Kq 'Nhật ký SQL' 'ĐẠT' "Không có lỗi trong $SoGioNhatKy giờ" }

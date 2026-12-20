@@ -68,7 +68,7 @@ Gửi vào luồng triển khai: ảnh lỗi, kết quả lệnh kiểm mục B,
 
 ## Phòng ngừa
 
-- Giải phóng ổ D (lệnh kiểm cảnh báo khi dưới 5 GB).
+- Giải phóng ổ D (lệnh kiểm cảnh báo khi dưới 10 GB).
 - Cố định cổng TCP của SQL Server trong SQL Server Configuration Manager trước khi bật tường lửa (cần duyệt, làm ngoài giờ).
 - Mọi thay đổi trên LEHONG (tường lửa, GymApp, cập nhật Windows) làm ngoài giờ kế toán, chạy lệnh kiểm mục B trước và
   ngay sau thay đổi, so với bản đã lưu.
