@@ -5,8 +5,10 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
+    "demo": "npm run db:seed && npm run build && npm start",
     "start": "next start",
     "lint": "eslint",
+    "test:logic": "node --import tsx --test tests/unit/*.test.mts",
     "db:migrate": "prisma migrate dev",
     "db:seed": "tsx prisma/seed.ts",
     "db:reset": "prisma migrate reset --force && tsx prisma/seed.ts",

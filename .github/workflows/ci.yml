@@ -1,0 +1,38 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  build-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      DATABASE_URL: file:./dev.db
+      AUTH_SECRET: ci-secret-khong-dung-that-toi-thieu-32-ky-tu
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Cài thư viện
+        run: npm ci
+      - name: Kiểm tra kiểu và lint
+        run: |
+          npx next typegen
+          npx tsc --noEmit
+          npm run lint
+      - name: Kiểm thử tầng nghiệp vụ
+        run: npm run test:logic
+      - name: Build
+        run: npm run build
+      - name: Tạo CSDL demo và dữ liệu mẫu
+        run: npm run setup
+      - name: Kiểm thử end-to-end
+        run: |
+          npm start &
+          npx --yes wait-on http://localhost:3000/login --timeout 60000
+          npm run test:e2e

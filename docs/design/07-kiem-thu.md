@@ -5,7 +5,38 @@ phien_ban: 1.0
 ngay: 20/12/2026
 ---
 
-# GYM-TK-07. Kiểm thử chức năng
+# GYM-TK-07. Kiểm thử
+
+Hai mức kiểm thử, cùng chạy tự động trên GitHub Actions mỗi lần đẩy code (`.github/workflows/ci.yml`):
+
+1. **Kiểm thử tầng nghiệp vụ** (`npm run test:logic`, thư mục `tests/unit/`): gọi trực tiếp các hàm trong `src/lib/services` trên CSDL SQLite tạm tạo mới từ migration; mỗi ca kiểm một quy tắc BR-xx. Mục 1.
+2. **Kiểm thử chức năng end-to-end** (`npm run test:e2e`): điều khiển trình duyệt thao tác như người dùng thật. Mục 2.
+
+## 1. Kiểm thử tầng nghiệp vụ
+
+Công cụ: trình chạy kiểm thử có sẵn của Node.js (`node:test`, `node:assert`), nạp TypeScript qua tsx. **Kết quả lần chạy 20/12/2026: 17/17 đạt.**
+
+| Nhóm | Ca kiểm thử | Quy tắc | Dữ liệu và kết quả mong đợi |
+|---|---|---|---|
+| Ngày giờ | Quy về giờ VN | NFR-02 | 23:30 UTC 31/12/2026 thuộc kỳ 2027-01, ngày 01/01/2027 |
+| Ngày giờ | Kỳ lương qua năm | BR-15 | Kỳ 2026-12: từ 01/12/2026 đến hết 31/12/2026; kỳ sau 2027-01 |
+| Ngày giờ | Đọc ô nhập ngày/giờ | NFR-02 | "2026-12-20T08:15" = 01:15 UTC; tuần chứa CN 20/12 bắt đầu thứ Hai 14/12 |
+| Định dạng | Tiền, ngày, tỷ lệ | NFR-02 | 1.500.000 đ; 05/03/2026; 5% |
+| Đăng ký | Ngày kết thúc, thành tiền | BR-01, BR-03 | Gói 30 ngày từ 01/11/2026 hết hạn 30/11/2026; 600.000 − 60.000 = 540.000 đ |
+| Đăng ký | Giảm giá vượt mức | BR-03 | Giảm 120.001 đ trên 600.000 đ bị từ chối |
+| Đăng ký | Gói PT thiếu HLV | BR-02 | Bị từ chối |
+| Công nợ | Thu nhiều lần, chặn thu vượt | BR-04 | Thu 200.000 rồi 400.000 = hết nợ; thu 400.001 bị từ chối |
+| Hoa hồng | Tỷ lệ theo mốc hiệu lực | BR-12 | Phiếu 30/11/2026: 5%, 15.000 đ, kỳ 2026-11; phiếu 01/12/2026: 6%, 18.000 đ, kỳ 2026-12 |
+| Hoa hồng | Hủy phiếu thu | BR-04a | Lý do < 5 ký tự bị từ chối; phiếu chuyển VOID, giữ lý do, hoa hồng bị gỡ, đã thu về 0 |
+| Check-in | Quyền vào, cảnh báo, chặn lặp | BR-07, BR-08 | Không gói: từ chối; có gói còn nợ 500.000 đ: vào kèm cảnh báo; lần hai: từ chối |
+| Lịch | Trùng lịch HLV | BR-09 | Buổi 18:30–19:30 chồng 18:00–19:00 bị từ chối |
+| Lịch | Lớp đủ chỗ | BR-10 | Sức chứa 1, người thứ hai bị từ chối |
+| PT | Hoàn thành buổi PT | BR-11 | Gói 3 buổi 900.000 đ: mỗi buổi hoa hồng 300.000 × 40% = 120.000 đ; xếp buổi thứ 4 bị từ chối; dùng hết 3 buổi thì EXPIRED |
+| Chấm công | Đi muộn | BR-13 | Vào 08:15: LATE 15 phút; vào 08:05: PRESENT (miễn 10 phút) |
+| Lương | Chặn ngày công, thưởng chuyên cần | BR-14, BR-15 | Tháng 10/2026 làm đủ 27 ngày: lương theo công = 6.000.000 đ (không vượt lương cơ bản); muộn 2 lần: thưởng 200.000 đ; có 1 ngày vắng: thưởng 0 |
+| Lương | Khóa sau khi duyệt | BR-16, BR-04a | Tính lại kỳ đã duyệt bị từ chối; hủy phiếu thu có hoa hồng thuộc kỳ đã duyệt bị từ chối |
+
+## 2. Kiểm thử chức năng end-to-end
 
 Phương pháp: kiểm thử hộp đen end-to-end tự động bằng playwright-core điều khiển Google Chrome, chạy trên bản build production (`npm run build && npm start`) với dữ liệu mẫu vừa seed. Mã nguồn: `tests/e2e.mjs`, lệnh `npm run test:e2e`.
 

@@ -62,7 +62,11 @@ export async function bookingStatusAction(bookingId: number, sessionId: number, 
 }
 
 export async function finishClassAction(sessionId: number, status: "DONE" | "CANCELLED") {
-  await requireRole(ACTION_ROLES.classAttendance);
+  const s = await requireRole(ACTION_ROLES.classAttendance);
+  if (s.role === "TRAINER") {
+    const cls = await db.classSession.findUnique({ where: { id: sessionId } });
+    if (cls?.trainerId !== s.employeeId) throw new Error("Bạn chỉ kết thúc hoặc hủy lớp của mình");
+  }
   await db.classSession.update({ where: { id: sessionId }, data: { status } });
   revalidatePath(`/classes/${sessionId}`);
 }
