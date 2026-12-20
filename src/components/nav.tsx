@@ -11,10 +11,10 @@ function NavLinks({ items }: { items: NavItem[] }) {
   const pathname = usePathname();
   const groups = [...new Set(items.map((i) => i.group))];
   return (
-    <nav className="space-y-4">
+    <nav className="space-y-3">
       {groups.map((g) => (
         <div key={g}>
-          <div className="px-3 pb-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-500">{g}</div>
+          <div className="px-3 pb-1 text-[11px] font-semibold uppercase tracking-wider text-slate-500">{g}</div>
           <div className="space-y-0.5">
             {items
               .filter((i) => i.group === g)
@@ -25,7 +25,7 @@ function NavLinks({ items }: { items: NavItem[] }) {
                     key={i.href}
                     href={i.href}
                     aria-current={active ? "page" : undefined}
-                    className={`flex items-center gap-2.5 rounded-lg px-3 py-1.5 text-sm transition-colors ${
+                    className={`flex items-center gap-2.5 rounded-lg px-3 py-[5px] text-sm transition-colors ${
                       active ? "bg-brand-600 font-medium text-white shadow-sm" : "text-slate-300 hover:bg-sidebar-hover hover:text-white"
                     }`}
                   >

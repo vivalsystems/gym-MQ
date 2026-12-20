@@ -92,10 +92,11 @@ export function Field({ label, children, className = "" }: { label: string; chil
 export const inputCls =
   "w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm shadow-sm transition-colors placeholder:text-slate-400 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/20";
 
-export function Table({ head, children, empty }: { head: React.ReactNode[]; children: React.ReactNode; empty?: boolean }) {
+/** `dense`: bảng nhiều cột (bảng lương…) thu hẹp lề ô và cỡ chữ để vừa một màn hình. */
+export function Table({ head, children, empty, dense = false }: { head: React.ReactNode[]; children: React.ReactNode; empty?: boolean; dense?: boolean }) {
   return (
     <div className="-mx-5 overflow-x-auto">
-      <table className="w-full text-sm">
+      <table className={`w-full ${dense ? "text-[13px] [&_td]:px-2 [&_th]:px-2 [&_th]:whitespace-normal [&_th]:align-bottom" : "text-sm"}`}>
         <thead>
           <tr className="border-y border-slate-200 bg-slate-50 text-left text-xs font-semibold uppercase tracking-wide text-slate-500">
             {head.map((h, i) => (
