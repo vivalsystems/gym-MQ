@@ -1,0 +1,4 @@
+# Script PowerShell cho Windows PowerShell 5.1: luôn CRLF, không phụ thuộc core.autocrlf của máy
+*.ps1 text eol=crlf
+*.psm1 text eol=crlf
+*.psd1 text eol=crlf

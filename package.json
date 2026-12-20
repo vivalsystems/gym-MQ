@@ -7,21 +7,28 @@
     "build": "next build",
     "demo": "npm run db:seed && npm run build && npm start",
     "start": "next start",
+    "start:server": "node server.mjs",
     "lint": "eslint",
     "test:logic": "node --import tsx --test tests/unit/*.test.mts",
     "db:migrate": "prisma migrate dev",
+    "db:deploy": "prisma migrate deploy",
+    "db:pg-schema": "node scripts/prisma-pg.mjs",
+    "db:pg-check": "node scripts/prisma-pg.mjs --check",
     "db:seed": "tsx prisma/seed.ts",
     "db:reset": "prisma migrate reset --force && tsx prisma/seed.ts",
     "postinstall": "prisma generate",
     "setup": "prisma migrate deploy && tsx prisma/seed.ts",
-    "test:e2e": "node tests/e2e.mjs"
+    "test:e2e": "node tests/e2e.mjs",
+    "test:unit": "node --test tests/trusted-proxy.test.mjs",
+    "user:password": "tsx scripts/doi-mat-khau.ts"
   },
   "dependencies": {
-    "@prisma/adapter-better-sqlite3": "^7.10.1",
+    "@prisma/adapter-pg": "^7.10.1",
     "@prisma/client": "^7.10.1",
     "bcryptjs": "^3.0.3",
     "jose": "^6.3.1",
     "next": "16.5.3",
+    "pg": "^8.23.1",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "recharts": "^3.11.3",
@@ -41,5 +48,8 @@
     "tailwindcss": "4.3.3",
     "tsx": "^4.23.16",
     "typescript": "^5"
+  },
+  "optionalDependencies": {
+    "@prisma/adapter-better-sqlite3": "^7.10.1"
   }
 }

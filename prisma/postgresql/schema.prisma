@@ -1,0 +1,302 @@
+// TỆP SINH TỰ ĐỘNG từ prisma/schema.prisma bằng `npm run db:pg-schema`. Không sửa tay.
+// =============================================================
+// GymApp - Mô hình dữ liệu (nguồn chuẩn cho ERD)
+// CSDL demo: SQLite. Đổi sang PostgreSQL: sửa provider + DATABASE_URL.
+// Quy ước: tiền lưu số nguyên (đồng), ngày giờ lưu DateTime.
+// Enum lưu dạng String (SQLite không hỗ trợ enum), giá trị hợp lệ
+// được kiểm soát ở tầng ứng dụng (src/lib/constants.ts + zod).
+// =============================================================
+
+generator client {
+  provider = "prisma-client"
+  output   = "../../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ---------- Hệ thống ----------
+
+/// Tài khoản đăng nhập. role: ADMIN | RECEPTIONIST | TRAINER | ACCOUNTANT
+model User {
+  id           Int       @id @default(autoincrement())
+  username     String    @unique
+  passwordHash String
+  role         String
+  isActive     Boolean   @default(true)
+  employeeId   Int?      @unique
+  employee     Employee? @relation(fields: [employeeId], references: [id])
+  createdAt    DateTime  @default(now())
+}
+
+/// Bảng tham số nghiệp vụ có mốc hiệu lực. Không hardcode trong code.
+/// Giá trị áp dụng cho ngày D = bản ghi cùng key có effectiveFrom <= D lớn nhất.
+model Setting {
+  id            Int      @id @default(autoincrement())
+  key           String
+  value         String
+  unit          String?
+  description   String
+  effectiveFrom DateTime
+
+  @@unique([key, effectiveFrom])
+}
+
+// ---------- Nhân sự ----------
+
+/// position: MANAGER | RECEPTIONIST | TRAINER | SALES | ACCOUNTANT
+/// status: ACTIVE | INACTIVE
+model Employee {
+  id          Int      @id @default(autoincrement())
+  code        String   @unique
+  fullName    String
+  gender      String?
+  phone       String?
+  email       String?
+  position    String
+  baseSalary  Int
+  allowance   Int      @default(0)
+  startDate   DateTime
+  status      String   @default("ACTIVE")
+  createdAt   DateTime @default(now())
+
+  user             User?
+  soldSubs         Subscription[] @relation("SaleEmployee")
+  trainerSubs      Subscription[] @relation("Trainer")
+  receivedPayments Payment[]
+  classSessions    ClassSession[]
+  ptSessions       PtSession[]
+  commissions      Commission[]
+  attendances      Attendance[]
+  payrollItems     PayrollItem[]
+}
+
+/// Chấm công theo ngày. status: PRESENT | LATE | ABSENT | LEAVE
+model Attendance {
+  id          Int       @id @default(autoincrement())
+  employeeId  Int
+  employee    Employee  @relation(fields: [employeeId], references: [id])
+  workDate    DateTime
+  checkIn     DateTime?
+  checkOut    DateTime?
+  status      String
+  lateMinutes Int       @default(0)
+  note        String?
+
+  @@unique([employeeId, workDate])
+}
+
+// ---------- Hội viên & gói tập ----------
+
+/// status: ACTIVE | INACTIVE
+model Member {
+  id        Int       @id @default(autoincrement())
+  code      String    @unique
+  fullName  String
+  gender    String?
+  birthDate DateTime?
+  phone     String    @unique
+  email     String?
+  address   String?
+  note      String?
+  status    String    @default("ACTIVE")
+  joinedAt  DateTime  @default(now())
+
+  subscriptions Subscription[]
+  payments      Payment[]
+  checkIns      CheckIn[]
+  bookings      ClassBooking[]
+  ptSessions    PtSession[]
+}
+
+/// type: MEMBERSHIP (theo thời hạn) | PT (theo số buổi, kèm thời hạn sử dụng)
+model Package {
+  id           Int     @id @default(autoincrement())
+  code         String  @unique
+  name         String
+  type         String
+  durationDays Int
+  sessions     Int?
+  price        Int
+  description  String?
+  isActive     Boolean @default(true)
+
+  subscriptions Subscription[]
+}
+
+/// Hợp đồng/đăng ký gói của hội viên.
+/// status: ACTIVE | EXPIRED | CANCELLED (FROZEN để mở rộng)
+/// Công nợ = finalAmount - tổng Payment; không lưu cột nợ để tránh lệch số.
+model Subscription {
+  id             Int       @id @default(autoincrement())
+  code           String    @unique
+  memberId       Int
+  member         Member    @relation(fields: [memberId], references: [id])
+  packageId      Int
+  package        Package   @relation(fields: [packageId], references: [id])
+  startDate      DateTime
+  endDate        DateTime
+  sessionsTotal  Int?
+  sessionsUsed   Int       @default(0)
+  listPrice      Int
+  discount       Int       @default(0)
+  finalAmount    Int
+  status         String    @default("ACTIVE")
+  saleEmployeeId Int?
+  saleEmployee   Employee? @relation("SaleEmployee", fields: [saleEmployeeId], references: [id])
+  trainerId      Int?
+  trainer        Employee? @relation("Trainer", fields: [trainerId], references: [id])
+  createdAt      DateTime  @default(now())
+
+  payments   Payment[]
+  checkIns   CheckIn[]
+  ptSessions PtSession[]
+}
+
+/// Phiếu thu. method: CASH | TRANSFER | CARD. status: VALID | VOID
+/// Không xóa phiếu thu: hủy bằng status = VOID, lưu lý do và thời điểm.
+model Payment {
+  id             Int          @id @default(autoincrement())
+  code           String       @unique
+  subscriptionId Int
+  subscription   Subscription @relation(fields: [subscriptionId], references: [id])
+  memberId       Int
+  member         Member       @relation(fields: [memberId], references: [id])
+  amount         Int
+  method         String
+  paidAt         DateTime
+  receivedById   Int?
+  receivedBy     Employee?    @relation(fields: [receivedById], references: [id])
+  note           String?
+  status         String       @default("VALID")
+  voidReason     String?
+  voidedAt       DateTime?
+
+  commissions Commission[]
+}
+
+/// Lượt vào phòng tập.
+model CheckIn {
+  id             Int          @id @default(autoincrement())
+  memberId       Int
+  member         Member       @relation(fields: [memberId], references: [id])
+  subscriptionId Int
+  subscription   Subscription @relation(fields: [subscriptionId], references: [id])
+  checkInAt      DateTime
+  checkOutAt     DateTime?
+}
+
+// ---------- Lịch lớp & PT ----------
+
+/// Loại lớp nhóm: Yoga, Zumba, Spinning...
+model ClassType {
+  id          Int     @id @default(autoincrement())
+  name        String  @unique
+  description String?
+  color       String?
+
+  sessions ClassSession[]
+}
+
+/// Một buổi lớp cụ thể. status: SCHEDULED | DONE | CANCELLED
+model ClassSession {
+  id          Int       @id @default(autoincrement())
+  classTypeId Int
+  classType   ClassType @relation(fields: [classTypeId], references: [id])
+  trainerId   Int
+  trainer     Employee  @relation(fields: [trainerId], references: [id])
+  room        String
+  startAt     DateTime
+  endAt       DateTime
+  capacity    Int
+  status      String    @default("SCHEDULED")
+
+  bookings ClassBooking[]
+}
+
+/// status: BOOKED | ATTENDED | CANCELLED | NO_SHOW
+model ClassBooking {
+  id        Int          @id @default(autoincrement())
+  sessionId Int
+  session   ClassSession @relation(fields: [sessionId], references: [id])
+  memberId  Int
+  member    Member       @relation(fields: [memberId], references: [id])
+  status    String       @default("BOOKED")
+  createdAt DateTime     @default(now())
+
+  @@unique([sessionId, memberId])
+}
+
+/// Buổi tập PT 1-1. status: SCHEDULED | DONE | CANCELLED | NO_SHOW
+/// Khi DONE: tăng Subscription.sessionsUsed và sinh Commission loại PT.
+model PtSession {
+  id             Int          @id @default(autoincrement())
+  subscriptionId Int
+  subscription   Subscription @relation(fields: [subscriptionId], references: [id])
+  memberId       Int
+  member         Member       @relation(fields: [memberId], references: [id])
+  trainerId      Int
+  trainer        Employee     @relation(fields: [trainerId], references: [id])
+  startAt        DateTime
+  durationMin    Int          @default(60)
+  status         String       @default("SCHEDULED")
+  note           String?
+
+  commission Commission?
+}
+
+// ---------- Hoa hồng & lương ----------
+
+/// type: SALE (theo tiền thực thu) | PT (theo buổi PT hoàn thành)
+/// period: kỳ lương dạng YYYY-MM
+model Commission {
+  id          Int        @id @default(autoincrement())
+  employeeId  Int
+  employee    Employee   @relation(fields: [employeeId], references: [id])
+  type        String
+  period      String
+  baseAmount  Int
+  rate        Float
+  amount      Int
+  paymentId   Int?
+  payment     Payment?   @relation(fields: [paymentId], references: [id])
+  ptSessionId Int?       @unique
+  ptSession   PtSession? @relation(fields: [ptSessionId], references: [id])
+  createdAt   DateTime   @default(now())
+}
+
+/// Bảng lương theo kỳ. status: DRAFT | APPROVED
+model Payroll {
+  id           Int       @id @default(autoincrement())
+  period       String    @unique
+  standardDays Int
+  status       String    @default("DRAFT")
+  createdAt    DateTime  @default(now())
+  approvedAt   DateTime?
+
+  items PayrollItem[]
+}
+
+/// Lương đơn giản hóa (không tính BHXH, thuế TNCN):
+/// netPay = salaryByDays + allowance + saleCommission + ptCommission + attendanceBonus
+/// Không phạt tiền/cắt lương khi đi muộn (BLLĐ 2019, Điều 127 khoản 2);
+/// đi muộn chỉ làm giảm thưởng chuyên cần theo quy chế thưởng (Điều 104).
+model PayrollItem {
+  id             Int      @id @default(autoincrement())
+  payrollId      Int
+  payroll        Payroll  @relation(fields: [payrollId], references: [id], onDelete: Cascade)
+  employeeId     Int
+  employee       Employee @relation(fields: [employeeId], references: [id])
+  baseSalary     Int
+  workDays       Float
+  salaryByDays   Int
+  allowance      Int
+  saleCommission Int
+  ptCommission   Int
+  lateCount      Int
+  attendanceBonus Int
+  netPay         Int
+
+  @@unique([payrollId, employeeId])
+}

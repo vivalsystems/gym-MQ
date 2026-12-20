@@ -7,7 +7,7 @@
 | Thành phần | Công nghệ |
 |---|---|
 | Framework | Next.js 16 (App Router, Server Components, Server Actions), React 19, TypeScript |
-| CSDL | SQLite qua Prisma ORM 7 (driver adapter better-sqlite3); đổi sang PostgreSQL khi triển khai thật |
+| CSDL | SQLite qua Prisma ORM 7 (driver adapter better-sqlite3) cho bản demo; PostgreSQL (adapter pg) trên máy chủ, chọn theo `DATABASE_URL` |
 | Giao diện | Tailwind CSS 4, component tự viết; biểu đồ recharts |
 | Xác thực | JWT (jose, HS256) trong cookie httpOnly; mật khẩu băm bcrypt |
 | Kiểm tra dữ liệu | zod |
@@ -32,6 +32,12 @@ Bản build chạy nhanh hơn khi demo trước hội đồng:
 npm run build
 npm start
 ```
+
+### Triển khai lên máy chủ (DEV, TEST, DEMO)
+
+Máy chủ Windows 10 dùng PostgreSQL, ba bản tách biệt, reverse proxy trên NAS: xem
+[GYM-TK-08](docs/trien-khai/may-chu-win10.md) và script `scripts/may-chu/`. Chạy bản production sau proxy bằng
+`npm run start:server` (`server.mjs`: chỉ tin X-Forwarded-For từ IP trong `TRUSTED_PROXY_IPS`).
 
 ### Tài khoản demo (mật khẩu `123456`)
 

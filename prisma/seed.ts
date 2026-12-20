@@ -7,6 +7,7 @@
 import "dotenv/config";
 import bcrypt from "bcryptjs";
 import { db } from "../src/lib/db";
+import { isPostgres } from "../src/lib/db-kind";
 import {
   addDays,
   addMonthsPeriod,
@@ -58,8 +59,17 @@ async function clear() {
   await db.user.deleteMany();
   await db.employee.deleteMany();
   await db.setting.deleteMany();
-  // Đặt lại bộ đếm id tự tăng của SQLite để mỗi lần seed id bắt đầu từ 1 (đường dẫn demo ổn định)
-  await db.$executeRawUnsafe("DELETE FROM sqlite_sequence");
+  // Đặt lại bộ đếm id tự tăng để mỗi lần seed id bắt đầu từ 1 (đường dẫn demo ổn định)
+  if (isPostgres) {
+    const seqs = await db.$queryRawUnsafe<{ seq: string }[]>(
+      `SELECT pg_get_serial_sequence(format('%I.%I', table_schema, table_name), column_name) AS seq
+       FROM information_schema.columns
+       WHERE table_schema = current_schema() AND column_default LIKE 'nextval(%'`,
+    );
+    for (const { seq } of seqs) if (seq) await db.$executeRawUnsafe(`SELECT setval('${seq}', 1, false)`);
+  } else {
+    await db.$executeRawUnsafe("DELETE FROM sqlite_sequence");
+  }
 }
 
 async function seedSettings() {

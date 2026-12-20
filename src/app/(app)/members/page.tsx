@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { db } from "@/lib/db";
+import { textContains } from "@/lib/db-kind";
 import { requireSession } from "@/lib/auth";
 import { ACTION_ROLES } from "@/lib/permissions";
 import { addDays, today } from "@/lib/dates";
@@ -26,7 +27,7 @@ export default async function MembersPage({ searchParams }: PageProps<"/members"
   const warn = await getNumber("EXPIRY_WARNING_DAYS");
 
   const members = await db.member.findMany({
-    where: q ? { OR: [{ fullName: { contains: q } }, { phone: { contains: q } }, { code: { contains: q.toUpperCase() } }] } : undefined,
+    where: q ? { OR: [{ fullName: textContains(q) }, { phone: { contains: q } }, { code: { contains: q.toUpperCase() } }] } : undefined,
     include: { subscriptions: { where: { status: { not: "CANCELLED" } }, include: { package: true }, orderBy: { endDate: "desc" } } },
     orderBy: { code: "desc" },
   });

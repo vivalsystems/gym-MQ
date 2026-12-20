@@ -42,7 +42,9 @@ export async function login(username: string, password: string) {
   store.set(SESSION_COOKIE, token, {
     httpOnly: true,
     sameSite: "lax",
-    secure: process.env.NODE_ENV === "production",
+    // Cờ Secure: mặc định bật ở bản production. COOKIE_SECURE=false khi người dùng vào thẳng bằng http qua VPN
+    // (trình duyệt không lưu cookie Secure trên http, trừ localhost); khi có tên miền HTTPS thì để true.
+    secure: process.env.COOKIE_SECURE ? process.env.COOKIE_SECURE === "true" : process.env.NODE_ENV === "production",
     path: "/",
     maxAge: SESSION_HOURS * 3600,
   });
