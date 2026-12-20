@@ -89,7 +89,7 @@ Mở PowerShell **thường** mới ở phiên B, kiểm: `git --version`, `node
 
 ```powershell
 New-Item -ItemType Directory -Force -Path F:\Projects
-git clone https://github.com/vivalsystems/gym-management-webapp.git F:\Projects\GymApp
+git clone https://github.com/vivalsystems/gym-MQ.git F:\Projects\GymApp
 icacls F:\Projects\GymApp /inheritance:r /grant:r "${env:USERNAME}:(OI)(CI)F" "*S-1-5-32-544:(OI)(CI)F" "*S-1-5-18:(OI)(CI)F"
 ```
 

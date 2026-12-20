@@ -7,7 +7,7 @@
 $script:App = @{
   Ten        = 'GymApp'                      # tiền tố tên tác vụ, luật tường lửa
   Goc        = 'C:\GymApp'                   # gốc của TEST, DEMO, pgdata, mốc, sao lưu (ACL riêng, xem dich-vu.ps1 -ChuanBi)
-  Repo       = 'https://github.com/vivalsystems/gym-management-webapp.git'
+  Repo       = 'https://github.com/vivalsystems/gym-MQ.git'
   TaiKhoanDv = 'svcvival'                    # tài khoản dịch vụ dùng chung cho các app trên máy chủ
   TrangKiem  = '/login'                      # trang trả 200 khi app đã lên
 }

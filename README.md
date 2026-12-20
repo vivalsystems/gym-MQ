@@ -18,7 +18,7 @@
 Yêu cầu: Node.js 20 trở lên (khuyến nghị 22), npm.
 
 ```bash
-git clone https://github.com/vivalsystems/gym-management-webapp.git
+git clone https://github.com/vivalsystems/gym-MQ.git
 cd gym-management-webapp
 npm install                # tự chạy prisma generate
 cp .env.example .env       # Windows: copy .env.example .env
