@@ -1,6 +1,6 @@
 ﻿# Dựng bản DEV của GymApp trên máy chủ (docs/trien-khai/may-chu-win10.md bước 5). Chạy bằng tài khoản B, PowerShell
-# THƯỜNG, ở C:\Projects\GymApp (đã git clone):
-#   cd C:\Projects\GymApp
+# THƯỜNG, ở E:\Projects\GymApp (đã git clone):
+#   cd E:\Projects\GymApp
 #   powershell -ExecutionPolicy Bypass -File .\scripts\may-chu\dung-dev.ps1
 #
 # Việc script làm: tạo .env (role gymapp_dev, mật khẩu và khóa phiên mới); tạo role, DB gymapp_dev trên cụm mặc định

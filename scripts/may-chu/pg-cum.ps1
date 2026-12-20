@@ -3,8 +3,8 @@
 # NetworkService, chỉ nghe localhost. Bản DEV dùng cụm mặc định của bộ cài (cổng 5432, dùng chung với Suite, DB và role riêng).
 #
 # PowerShell "Run as administrator" (QuanTri), từng dòng:
-#   powershell -ExecutionPolicy Bypass -File C:\Projects\GymApp\scripts\may-chu\pg-cum.ps1 -Ban test
-#   powershell -ExecutionPolicy Bypass -File C:\Projects\GymApp\scripts\may-chu\pg-cum.ps1 -Ban demo
+#   powershell -ExecutionPolicy Bypass -File E:\Projects\GymApp\scripts\may-chu\pg-cum.ps1 -Ban test
+#   powershell -ExecutionPolicy Bypass -File E:\Projects\GymApp\scripts\may-chu\pg-cum.ps1 -Ban demo
 # initdb hỏi mật khẩu postgres của cụm mới hai lần; lưu vào trình quản lý mật khẩu, không ghi ở đâu khác.
 # Gỡ: -Remove (dừng, gỡ dịch vụ; thư mục dữ liệu giữ lại, tự xóa nếu chắc chắn).
 

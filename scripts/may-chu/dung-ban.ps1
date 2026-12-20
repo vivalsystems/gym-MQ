@@ -5,7 +5,7 @@
 # riêng, không chép từ DEV); npm ci; migrate; nạp dữ liệu mẫu; đặt mật khẩu mới cho mọi tài khoản demo (thay 123456);
 # build; chụp mốc sạch. Mật khẩu postgres của cụm hỏi MỘT lần.
 #
-#   cd C:\Projects\GymApp
+#   cd E:\Projects\GymApp
 #   powershell -ExecutionPolicy Bypass -File .\scripts\may-chu\dung-ban.ps1 -Ban test -Nhan main -TenMien mq-test.vival.vn -NasIp 192.168.1.10
 # -Nhan: nhãn git (kt-yyyy.mm.dd, demo-yyyy.mm.dd) hoặc main. -NasIp: IP LAN của NAS (TRUSTED_PROXY_IPS).
 
