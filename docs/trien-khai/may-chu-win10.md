@@ -19,7 +19,7 @@ ghi ở [GYM-TK-08a](loi-script-suite.md). Chỉ dữ liệu mẫu tổng hợp,
 
 | | DEV | TEST | DEMO |
 | --- | --- | --- | --- |
-| Thư mục | `E:\Projects\GymApp` (chỉ B) | `C:\GymApp\test` | `C:\GymApp\demo` |
+| Thư mục | `F:\Projects\GymApp` (chỉ B) | `C:\GymApp\test` | `C:\GymApp\demo` |
 | Chạy | `npx next dev -p 3400` ở phiên B | Tác vụ "GymApp - Ban TEST", tài khoản `svcvival` | Tác vụ "GymApp - Ban DEMO", tài khoản `svcvival` |
 | Cổng app | 3400, trên máy (hoặc dải VPN nếu bật) | 3410, chỉ NAS | 3420, chỉ NAS |
 | PostgreSQL | Cụm mặc định 5432 (chung với Suite DEV), DB và role `gymapp_dev` | Cụm riêng 5443, dịch vụ `postgresql-gymapp-test`, DB và role `gymapp_test` | Cụm riêng 5444, dịch vụ `postgresql-gymapp-demo`, DB và role `gymapp_demo` |
@@ -57,7 +57,7 @@ Nếu dự án Suite đã làm bước này thì bỏ qua 1–3, chỉ chạy c�
 4. Sau bước 3 (cần mã nguồn), PowerShell "Run as administrator":
 
 ```powershell
-cd E:\Projects\GymApp\scripts\may-chu
+cd F:\Projects\GymApp\scripts\may-chu
 powershell -ExecutionPolicy Bypass -File .\chinh-sach-may.ps1 -NguonDien
 powershell -ExecutionPolicy Bypass -File .\chinh-sach-may.ps1 -CapNhat
 powershell -ExecutionPolicy Bypass -File .\chinh-sach-may.ps1 -TatMay
@@ -88,9 +88,9 @@ Mở PowerShell **thường** mới ở phiên B, kiểm: `git --version`, `node
 ## Bước 3. Mã nguồn vào B
 
 ```powershell
-New-Item -ItemType Directory -Force -Path E:\Projects
-git clone https://github.com/vivalsystems/gym-management-webapp.git E:\Projects\GymApp
-icacls E:\Projects\GymApp /inheritance:r /grant:r "${env:USERNAME}:(OI)(CI)F" "*S-1-5-32-544:(OI)(CI)F" "*S-1-5-18:(OI)(CI)F"
+New-Item -ItemType Directory -Force -Path F:\Projects
+git clone https://github.com/vivalsystems/gym-management-webapp.git F:\Projects\GymApp
+icacls F:\Projects\GymApp /inheritance:r /grant:r "${env:USERNAME}:(OI)(CI)F" "*S-1-5-32-544:(OI)(CI)F" "*S-1-5-18:(OI)(CI)F"
 ```
 
 Dùng token GitHub chi tiết (fine-grained) chỉ cho repo này, hạn 90 ngày. Dòng `icacls` làm thư mục DEV chỉ B, quản trị,
@@ -99,7 +99,7 @@ hệ thống đọc được (SID thay tên nhóm để chạy được trên Wi
 ## Bước 4. Tài khoản dịch vụ và thư mục C:\GymApp (QuanTri)
 
 ```powershell
-cd E:\Projects\GymApp\scripts\may-chu
+cd F:\Projects\GymApp\scripts\may-chu
 powershell -ExecutionPolicy Bypass -File .\dich-vu.ps1 -ChuanBi -TaiKhoanB QM
 ```
 
@@ -117,7 +117,7 @@ Nếu báo "CÓ thể đọc được", chạy lại với `-ChanMisa` (thêm qu
 ## Bước 5. Bản DEV (B, PowerShell thường)
 
 ```powershell
-cd E:\Projects\GymApp
+cd F:\Projects\GymApp
 powershell -ExecutionPolicy Bypass -File .\scripts\may-chu\dung-dev.ps1
 npx next dev -p 3400
 ```
@@ -130,7 +130,7 @@ Mở `http://localhost:3400`, đăng nhập `admin` / `123456` (chỉ DEV giữ 
 QuanTri, "Run as administrator": tạo hai cụm PostgreSQL (mỗi lệnh hỏi đặt mật khẩu postgres của cụm, lưu vào trình quản lý mật khẩu):
 
 ```powershell
-cd E:\Projects\GymApp\scripts\may-chu
+cd F:\Projects\GymApp\scripts\may-chu
 powershell -ExecutionPolicy Bypass -File .\pg-cum.ps1 -Ban test
 powershell -ExecutionPolicy Bypass -File .\pg-cum.ps1 -Ban demo
 ```
@@ -138,7 +138,7 @@ powershell -ExecutionPolicy Bypass -File .\pg-cum.ps1 -Ban demo
 B, PowerShell thường (thay tên miền và IP NAS; lần đầu dùng nhãn `main`):
 
 ```powershell
-cd E:\Projects\GymApp
+cd F:\Projects\GymApp
 powershell -ExecutionPolicy Bypass -File .\scripts\may-chu\dung-ban.ps1 -Ban test -Nhan main -TenMien mq-test.vival.vn -NasIp 192.168.1.10
 powershell -ExecutionPolicy Bypass -File .\scripts\may-chu\dung-ban.ps1 -Ban demo -Nhan main -TenMien mq-demo.vival.vn -NasIp 192.168.1.10
 ```
@@ -153,13 +153,13 @@ Bản TEST/DEMO có sẵn các tài khoản mẫu `admin`, `letan`, `ketoan`, `p
 theo vai trò cần kiểm; tạo tài khoản riêng ở trang Nhân viên nếu cần, rồi chụp lại mốc:
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File E:\Projects\GymApp\scripts\may-chu\moc.ps1 -Ban test -Chup
+powershell -ExecutionPolicy Bypass -File F:\Projects\GymApp\scripts\may-chu\moc.ps1 -Ban test -Chup
 ```
 
 ## Bước 8. Chạy thường trực và tường lửa (QuanTri)
 
 ```powershell
-cd E:\Projects\GymApp\scripts\may-chu
+cd F:\Projects\GymApp\scripts\may-chu
 powershell -ExecutionPolicy Bypass -File .\dich-vu.ps1 -Ban test -Install
 powershell -ExecutionPolicy Bypass -File .\dich-vu.ps1 -Ban demo -Install
 powershell -ExecutionPolicy Bypass -File .\chinh-sach-may.ps1 -TuongLua -NasIp 192.168.1.10
@@ -196,7 +196,7 @@ cần đăng nhập, tự chạy lại) như Suite, không cài thêm công cụ
 5. **Lịch sao lưu** (QuanTri; hỏi tài khoản và mật khẩu Windows của B):
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File E:\Projects\GymApp\scripts\may-chu\dich-vu.ps1 -SaoLuu -Install -Nas \\192.168.1.10\VivalBackup\gymapp
+powershell -ExecutionPolicy Bypass -File F:\Projects\GymApp\scripts\may-chu\dich-vu.ps1 -SaoLuu -Install -Nas \\192.168.1.10\VivalBackup\gymapp
 Start-ScheduledTask -TaskName "GymApp - Sao luu DB hang ngay"
 ```
 
@@ -223,7 +223,7 @@ Gửi kết quả bảng này và các lỗi gặp phải vào luồng; lỗi sc
 ## Nâng bản
 
 ```powershell
-cd E:\Projects\GymApp
+cd F:\Projects\GymApp
 git fetch origin
 git tag kt-2026.12.22 origin/main
 git push origin kt-2026.12.22
@@ -237,7 +237,7 @@ chạy lại, kiểm `/login`. Nhãn đang chạy ở `BAN_DANG_CHAY.txt`.
 ## Sau mỗi đợt kiểm thử, mỗi buổi demo
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File E:\Projects\GymApp\scripts\may-chu\moc.ps1 -Ban test -KhoiPhuc
+powershell -ExecutionPolicy Bypass -File F:\Projects\GymApp\scripts\may-chu\moc.ps1 -Ban test -KhoiPhuc
 ```
 
 Gõ `GHI DE` để xác nhận. Khôi phục xóa mọi bảng của role bản đó (kể cả bảng do migration mới tạo) rồi nạp mốc. Sau khi

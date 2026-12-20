@@ -12,7 +12,7 @@ $script:App = @{
   TrangKiem  = '/login'                      # trang trả 200 khi app đã lên
 }
 $script:CacBan = @{
-  dev  = @{ ThuMuc = 'E:\Projects\GymApp'; CongApp = 3400; CongPg = 5432; Db = 'gymapp_dev';  Role = 'gymapp_dev';  DichVuPg = '' }
+  dev  = @{ ThuMuc = 'F:\Projects\GymApp'; CongApp = 3400; CongPg = 5432; Db = 'gymapp_dev';  Role = 'gymapp_dev';  DichVuPg = '' }
   test = @{ ThuMuc = 'C:\GymApp\test';     CongApp = 3410; CongPg = 5443; Db = 'gymapp_test'; Role = 'gymapp_test'; DichVuPg = 'postgresql-gymapp-test' }
   demo = @{ ThuMuc = 'C:\GymApp\demo';     CongApp = 3420; CongPg = 5444; Db = 'gymapp_demo'; Role = 'gymapp_demo'; DichVuPg = 'postgresql-gymapp-demo' }
 }

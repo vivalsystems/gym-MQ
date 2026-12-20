@@ -1,7 +1,7 @@
 ﻿# Chụp hoặc khôi phục "mốc sạch" dữ liệu của bản TEST, DEMO (docs/trien-khai/may-chu-win10.md bước 7, mục "Sau mỗi đợt").
 # Chạy bằng tài khoản B, PowerShell THƯỜNG.
-#   powershell -ExecutionPolicy Bypass -File E:\Projects\GymApp\scripts\may-chu\moc.ps1 -Ban test -Chup
-#   powershell -ExecutionPolicy Bypass -File E:\Projects\GymApp\scripts\may-chu\moc.ps1 -Ban test -KhoiPhuc
+#   powershell -ExecutionPolicy Bypass -File F:\Projects\GymApp\scripts\may-chu\moc.ps1 -Ban test -Chup
+#   powershell -ExecutionPolicy Bypass -File F:\Projects\GymApp\scripts\may-chu\moc.ps1 -Ban test -KhoiPhuc
 # Mốc lưu ở C:\GymApp\moc\<bản>\moc-yyyyMMdd-HHmmss.dump; -KhoiPhuc dùng mốc mới nhất (hoặc -File chỉ định).
 # Khôi phục GHI ĐÈ toàn bộ dữ liệu của bản đó (kể cả tài khoản, mật khẩu đổi sau mốc).
 

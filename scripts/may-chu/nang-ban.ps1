@@ -3,7 +3,7 @@
 #
 # Quy trình nhãn: commit đã gộp main -> gắn nhãn kt-yyyy.mm.dd -> nâng TEST; tester kiểm đạt -> gắn nhãn
 # demo-yyyy.mm.dd trên CÙNG commit -> nâng DEMO (ngoài giờ có lịch demo).
-#   cd E:\Projects\GymApp
+#   cd F:\Projects\GymApp
 #   powershell -ExecutionPolicy Bypass -File .\scripts\may-chu\nang-ban.ps1 -Ban test -Nhan kt-2026.12.22
 # Dữ liệu giữ nguyên (chỉ chạy migration mới, KHÔNG nạp lại dữ liệu mẫu). Hỏng giữa chừng: xem BAN_TRUOC.txt,
 # chạy lại với nhãn trước; nếu migration của nhãn mới đã chạy thì moc.ps1 -KhoiPhuc trước khi quay về nhãn cũ.
