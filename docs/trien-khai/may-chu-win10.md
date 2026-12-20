@@ -45,7 +45,7 @@ Tài khoản Windows (theo phương án chung của máy chủ):
 | B | Standard | Phát triển: mã nguồn, Claude desktop, git. Luôn đăng nhập, chỉ khóa màn hình (Win+L) |
 | svcvival | Standard, không đăng nhập màn hình | Chạy TEST, DEMO của mọi app khi máy khởi động; không đọc được dữ liệu MISA |
 
-Trong hướng dẫn: `192.168.1.10` là ví dụ IP LAN của NAS, `B` là ví dụ tên đăng nhập của tài khoản B. Thay bằng giá trị thật.
+Trong hướng dẫn: `192.168.1.10` là ví dụ IP LAN của NAS, tài khoản B trên máy chủ LEHONG có tên đăng nhập `QM`, tài khoản quản trị là `Quantri`. Thay bằng giá trị thật.
 
 ## Bước 1. Tài khoản và chính sách máy (QuanTri)
 
@@ -100,7 +100,7 @@ hệ thống đọc được (SID thay tên nhóm để chạy được trên Wi
 
 ```powershell
 cd C:\Projects\GymApp\scripts\may-chu
-powershell -ExecutionPolicy Bypass -File .\dich-vu.ps1 -ChuanBi -TaiKhoanB B
+powershell -ExecutionPolicy Bypass -File .\dich-vu.ps1 -ChuanBi -TaiKhoanB QM
 ```
 
 Tạo `svcvival` nếu chưa có (Suite đã tạo thì dùng chung, không hỏi mật khẩu), tạo `C:\GymApp` **bỏ kế thừa quyền từ C:\**:
