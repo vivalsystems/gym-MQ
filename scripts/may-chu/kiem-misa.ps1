@@ -152,7 +152,7 @@ foreach ($r in $kq) {
 $soLoi = @($kq | Where-Object { $_.TrangThai -eq 'LỖI' }).Count
 $soCb = @($kq | Where-Object { $_.TrangThai -eq 'CẢNH BÁO' }).Count
 $out += ''
-$out += "TỔNG: $soLoi LỖI, $soCb CẢNH BÁO. Phía máy chủ $(if ($soLoi) { 'CÓ VẤN ĐỀ' } else { 'ổn; nếu kế toán vẫn không vào được, kiểm phía máy kế toán (GYM-TK-08b mục B)' })."
+$out += "TỔNG: $soLoi LỖI, $soCb CẢNH BÁO. Phía máy chủ $(if ($soLoi) { 'CÓ VẤN ĐỀ' } else { 'ổn; nếu kế toán vẫn không vào được, kiểm phía máy kế toán (GYM-TK-08b mục C)' })."
 $out | ForEach-Object { Write-Host $_ }
 if ($Ghi) {
   $dir = Join-Path $env:ProgramData 'VivalMayChu\kiem-misa'
