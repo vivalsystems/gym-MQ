@@ -27,6 +27,10 @@ ngay: 20/12/2026
 | UC14 | Lập và duyệt bảng lương | Kế toán (lập), Quản lý (duyệt) | M08 |
 | UC15 | Xem dashboard và báo cáo | Quản lý, Kế toán | M09 |
 | UC16 | Quản lý bảng tham số | Quản lý | M10 |
+| UC17 | Bảo lưu gói | Lễ tân, Quản lý | M03 |
+| UC18 | In phiếu thu | Lễ tân, Kế toán, Quản lý | M04 |
+| UC19 | Xem nhật ký thao tác | Quản lý | M10 |
+| UC20 | Hỏi trợ lý ảo | Tất cả (kể cả Sale) | M10 |
 
 ## 2. Sơ đồ use case tổng quát
 
@@ -36,6 +40,7 @@ flowchart LR
   LT([Lễ tân]):::actor
   HLV([HLV / PT]):::actor
   KT([Kế toán]):::actor
+  SL([Nhân viên kinh doanh]):::actor
 
   subgraph GymApp
     UC01((UC01 Đăng nhập))
@@ -54,12 +59,17 @@ flowchart LR
     UC14((UC14 Bảng lương))
     UC15((UC15 Báo cáo))
     UC16((UC16 Tham số))
+    UC17((UC17 Bảo lưu gói))
+    UC18((UC18 In phiếu thu))
+    UC19((UC19 Nhật ký))
+    UC20((UC20 Trợ lý ảo))
   end
 
-  LT --- UC01 & UC02 & UC04 & UC05 & UC07 & UC09 & UC10
-  HLV --- UC01 & UC09 & UC10 & UC13
-  KT --- UC01 & UC05 & UC06 & UC12 & UC13 & UC14 & UC15
-  QL --- UC01 & UC02 & UC03 & UC04 & UC06 & UC08 & UC11 & UC12 & UC14 & UC15 & UC16
+  LT --- UC01 & UC02 & UC04 & UC05 & UC07 & UC09 & UC10 & UC17 & UC18 & UC20
+  HLV --- UC01 & UC09 & UC10 & UC13 & UC20
+  KT --- UC01 & UC05 & UC06 & UC12 & UC13 & UC14 & UC15 & UC18 & UC20
+  SL --- UC01 & UC13 & UC20
+  QL --- UC01 & UC02 & UC03 & UC04 & UC06 & UC08 & UC11 & UC12 & UC14 & UC15 & UC16 & UC17 & UC18 & UC19 & UC20
   classDef actor fill:#fff,stroke:#333
 ```
 
@@ -97,3 +107,20 @@ Quan hệ include: UC04 «include» UC05 (thu tiền ngay khi đăng ký, tùy c
 ### UC14. Lập và duyệt bảng lương
 - **Luồng chính:** Kế toán chọn kỳ YYYY-MM → hệ thống lấy tham số hiệu lực tại ngày cuối kỳ, tổng hợp chấm công và hoa hồng từng nhân viên đang làm việc → tạo bảng lương DRAFT. Kế toán có thể "Tính lại". Quản lý bấm "Duyệt" → APPROVED, khóa chỉnh sửa.
 - **Ngoại lệ:** kỳ đã APPROVED → không cho tính lại.
+
+### UC17. Bảo lưu gói
+- **Tiền điều kiện:** đăng ký ở trạng thái ACTIVE hoặc FROZEN.
+- **Luồng chính:** Lễ tân mở chi tiết đăng ký → nhập từ ngày, số ngày, lý do → hệ thống kiểm tra BR-18 (ngày bắt đầu, số ngày tối thiểu, tổng số ngày, số lần, không chồng kỳ, không còn buổi PT trong kỳ) → tạo kỳ bảo lưu, lùi ngày kết thúc gói. Trong kỳ, gói chuyển FROZEN.
+- **Luồng thay thế:** hội viên quay lại sớm → "Kết thúc sớm" (kỳ đang diễn ra) hoặc "Hủy kỳ" (kỳ chưa bắt đầu) → trả lại số ngày chưa dùng.
+- **Hậu điều kiện:** check-in và xếp PT bị chặn trong kỳ; ghi nhật ký FREEZE/UNFREEZE.
+
+### UC18. In phiếu thu
+- **Luồng chính:** từ chi tiết đăng ký bấm vào mã phiếu thu → hệ thống hiển thị phiếu A5 (tên, địa chỉ, điện thoại phòng gym lấy từ bảng tham số; số tiền bằng chữ) → bấm "In phiếu / Lưu PDF". Hệ thống ghi nhật ký PRINT.
+- **Ghi chú:** phiếu thu là chứng từ nội bộ, không thay thế hóa đơn (BR-20).
+
+### UC19. Xem nhật ký thao tác
+- **Luồng chính:** Quản lý mở Nhật ký thao tác → lọc theo khoảng ngày, người thực hiện, hành động, đối tượng → xem danh sách có phân trang. Không có chức năng sửa/xóa nhật ký (BR-19).
+
+### UC20. Hỏi trợ lý ảo
+- **Luồng chính:** người dùng mở trang Trợ lý ảo hoặc nút chat nổi → nhập câu hỏi hoặc bấm câu gợi ý → hệ thống xác định ý định, gọi hàm tra cứu tương ứng với vai trò người hỏi → trả lời kèm nhãn chế độ (AI hoặc Offline).
+- **Luồng thay thế:** câu hỏi vượt quyền → trả lời "vai trò của bạn không được xem…"; không hiểu câu hỏi → gợi ý câu hỏi mẫu; AI lỗi kết nối → tự trả lời ở chế độ offline kèm ghi chú.

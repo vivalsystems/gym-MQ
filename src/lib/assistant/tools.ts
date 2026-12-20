@@ -27,11 +27,13 @@ export async function memberLookup(a: Asker, keyword: string): Promise<ToolResul
     take: 5,
   });
   if (members.length === 0) return { text: `Không tìm thấy hội viên nào khớp "${k}".` };
+  // HLV không xem tiền; Sale chỉ xem công nợ của đăng ký do mình bán (BR-21)
   const showMoney = a.role !== "TRAINER";
+  const countsFor = (s: { saleEmployeeId: number | null }) => a.role !== "SALES" || s.saleEmployeeId === a.employeeId;
   const paid = await paidMap(members.flatMap((m) => m.subscriptions.map((s) => s.id)));
   const lines = members.map((m) => {
     const cur = m.subscriptions.find((s) => s.status === "ACTIVE" || s.status === "FROZEN");
-    const debt = m.subscriptions.reduce((x, s) => x + s.finalAmount - (paid.get(s.id) ?? 0), 0);
+    const debt = m.subscriptions.filter(countsFor).reduce((x, s) => x + s.finalAmount - (paid.get(s.id) ?? 0), 0);
     const pkg = cur
       ? `${cur.package.name}, ${SUB_STATUS_LABEL[cur.status].toLowerCase()}, hết hạn ${fmtDate(cur.endDate)}${cur.sessionsTotal ? `, còn ${cur.sessionsTotal - cur.sessionsUsed} buổi PT` : ""}`
       : "không có gói còn hiệu lực";

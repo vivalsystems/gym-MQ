@@ -108,6 +108,21 @@ describe("Trợ lý ảo (offline)", () => {
     assert.match(await answerOffline(pt, "doanh thu tháng này"), /không được xem/);
   });
 
+  test("BR-21: Sale không thấy công nợ của đăng ký người khác bán", async () => {
+    const sale2 = await db.employee.create({
+      data: { code: "NV099", fullName: "Sale C", position: "SALES", baseSalary: 6_000_000, allowance: 0, startDate: today() },
+    });
+    const m = await db.member.create({ data: { code: "HV0099", fullName: "Hội viên Nợ", phone: "0900000099" } });
+    await createSubscription({
+      memberId: m.id, packageId: base.month.id, discount: 0, saleEmployeeId: base.sale.id, trainerId: null,
+      initialPayment: 0, paymentMethod: "CASH", receivedById: null, startDate: today(),
+    });
+    const other = { role: "SALES" as const, employeeId: sale2.id, fullName: "Sale C" };
+    const owner = { role: "SALES" as const, employeeId: base.sale.id, fullName: "Sale A" };
+    assert.doesNotMatch(await answerOffline(other, "tra cứu HV0099"), /còn nợ/);
+    assert.match(await answerOffline(owner, "tra cứu HV0099"), /còn nợ 600\.000/);
+  });
+
   test("Câu hỏi ngoài phạm vi: gợi ý câu hỏi mẫu", async () => {
     assert.match(await answerOffline(admin, "thời tiết hôm nay"), /chưa hiểu/);
   });

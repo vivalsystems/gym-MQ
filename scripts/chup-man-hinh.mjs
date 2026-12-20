@@ -1,0 +1,105 @@
+/**
+ * Chụp ảnh màn hình SC01–SC22 (GYM-TK-04 mục 5) cho quyển đồ án và slide.
+ * Yêu cầu: app đang chạy tại BASE_URL với dữ liệu mẫu vừa nạp (npm run db:seed), máy có Chrome/Chromium.
+ * Chạy:    npm run screenshots        (ảnh ghi vào thư mục SHOT_OUT, mặc định screenshots-output)
+ * Biến môi trường: BASE_URL, CHROME_PATH, SHOT_OUT, SHOT_SCALE (mặc định 2 = ảnh nét để in).
+ * Script chỉ xem trang (không ghi dữ liệu), trừ ảnh SC22 gửi một câu hỏi cho trợ lý ảo.
+ */
+import { chromium } from "playwright-core";
+import { mkdirSync } from "node:fs";
+import path from "node:path";
+
+const B = process.env.BASE_URL ?? "http://localhost:3000";
+const OUT = process.env.SHOT_OUT ?? "screenshots-output";
+const SCALE = Number(process.env.SHOT_SCALE ?? 2);
+mkdirSync(OUT, { recursive: true });
+
+const browser = await chromium.launch(
+  process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH, args: ["--no-sandbox"] } : { channel: "chrome" },
+);
+const done = [];
+
+async function open(user) {
+  const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: SCALE, locale: "vi-VN" });
+  const page = await ctx.newPage();
+  if (!user) return page;
+  await page.goto(B + "/login");
+  await page.fill("input[name=username]", user);
+  await page.fill("input[name=password]", "123456");
+  await page.click("button[type=submit]");
+  await page.waitForURL("**/dashboard**");
+  return page;
+}
+async function shot(page, name, { url, full = false, before } = {}) {
+  if (url) await page.goto(B + url);
+  if (before) await before(page);
+  await page.waitForLoadState("networkidle").catch(() => {});
+  await page.waitForTimeout(400);
+  await page.screenshot({ path: path.join(OUT, `${name}.png`), fullPage: full });
+  done.push(name);
+}
+/** Đường dẫn của liên kết đầu tiên khớp bộ chọn trên trang url. */
+async function firstHref(page, url, selector) {
+  await page.goto(B + url);
+  return page.locator(selector).first().getAttribute("href");
+}
+
+// SC01 Đăng nhập
+const anon = await open(null);
+await shot(anon, "SC01-dang-nhap", { url: "/login" });
+
+const admin = await open("admin");
+await shot(admin, "SC02-dashboard", { url: "/dashboard" });
+await shot(admin, "SC03-danh-sach-hoi-vien", { url: "/members" });
+await shot(admin, "SC04-them-hoi-vien", { url: "/members/new" });
+await shot(admin, "SC05-chi-tiet-hoi-vien", { url: await firstHref(admin, "/members", "tbody a[href^='/members/']"), full: true });
+await shot(admin, "SC06-goi-tap", { url: "/packages" });
+await shot(admin, "SC07-dang-ky-goi-moi", { url: "/subscriptions/new" });
+// SC08: một đăng ký gói PT và một đăng ký đang bảo lưu
+const ptSub = await firstHref(admin, "/subscriptions?status=ACTIVE", "tbody tr:has(td:text-matches('^PT ')) a[href^='/subscriptions/']");
+if (ptSub) await shot(admin, "SC08-chi-tiet-dang-ky-pt", { url: ptSub, full: true });
+const frozen = await firstHref(admin, "/subscriptions?status=FROZEN", "tbody a[href^='/subscriptions/']");
+if (frozen) await shot(admin, "SC08b-bao-luu-goi", { url: frozen, full: true });
+await shot(admin, "SC09-phieu-thu", { url: "/payments" });
+await shot(admin, "SC10-cong-no", { url: "/debts" });
+await shot(admin, "SC11-check-in", { url: "/checkin" });
+await shot(admin, "SC12-lich-lop-tuan", { url: "/classes" });
+const cls = await firstHref(admin, "/classes", "a[href^='/classes/']");
+if (cls) await shot(admin, "SC12b-chi-tiet-buoi-lop", { url: cls });
+await shot(admin, "SC13-lich-pt", { url: "/pt" });
+await shot(admin, "SC14-nhan-vien", { url: "/employees" });
+await shot(admin, "SC15-cham-cong", { url: "/attendance" });
+await shot(admin, "SC16-hoa-hong", { url: "/commissions" });
+await shot(admin, "SC17-bang-luong", { url: "/payroll" });
+const pr = await firstHref(admin, "/payroll", "a[href^='/payroll/']");
+if (pr) await shot(admin, "SC17b-chi-tiet-bang-luong", { url: pr, full: true });
+await shot(admin, "SC18-bao-cao", { url: "/reports", full: true });
+await shot(admin, "SC19-tham-so", { url: "/settings", full: true });
+const print = await firstHref(admin, ptSub ?? "/subscriptions", "a[href*='/print']");
+if (print) await shot(admin, "SC20-phieu-thu-in", { url: print });
+await shot(admin, "SC21-nhat-ky-thao-tac", { url: "/audit" });
+await shot(admin, "SC22-tro-ly-ao", {
+  url: "/assistant",
+  before: async (p) => {
+    await p.fill("input[aria-label='Câu hỏi cho trợ lý']", "Hôm nay thế nào?");
+    await p.click("button:has-text('Gửi')");
+    await p.locator("[data-role=assistant]").nth(1).waitFor({ timeout: 30000 });
+  },
+});
+await shot(admin, "SC22b-nut-chat-noi", {
+  url: "/dashboard",
+  before: async (p) => {
+    await p.click("button[aria-label='Mở trợ lý']");
+    await p.fill("input[aria-label='Câu hỏi cho trợ lý']", "Gói nào sắp hết hạn?");
+    await p.click("button:has-text('Gửi')");
+    await p.locator("[data-role=assistant]").nth(1).waitFor({ timeout: 30000 });
+  },
+});
+
+// Tổng quan theo vai trò
+await shot(await open("letan"), "SC02b-dashboard-le-tan", { url: "/dashboard" });
+await shot(await open("pt1"), "SC02c-dashboard-hlv", { url: "/dashboard" });
+await shot(await open("sale1"), "SC02d-dashboard-sale", { url: "/dashboard" });
+
+await browser.close();
+console.log(`Đã chụp ${done.length} ảnh vào ${OUT}:\n${done.join("\n")}`);

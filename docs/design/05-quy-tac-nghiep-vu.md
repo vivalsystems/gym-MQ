@@ -88,7 +88,7 @@ Ký hiệu `[THAM_SO]` là tham số đọc từ bảng `Setting` theo ngày hi�
 | 1 | Hoa hồng sale tính trên thực thu hay giá trị hợp đồng | Thực thu, theo từng phiếu thu; lưu `rate` và `baseAmount` tại thời điểm phát sinh (BR-12) |
 | 2 | Hủy phiếu thu | Chuyển trạng thái VOID, lưu lý do và thời điểm, không xóa (BR-04a) |
 | 3 | Công nợ tính động hay lưu cột | Tính động từ `finalAmount − Σ phiếu thu VALID` (GYM-TK-03 mục 4) |
-| 4 | Bảo lưu gói | Không làm trong MVP; đã dự phòng trạng thái FROZEN, nêu ở hướng phát triển |
+| 4 | Bảo lưu gói | Có, từ bản mở rộng ngày 20/12/2026: bảng SubscriptionFreeze, trạng thái FROZEN, giới hạn theo tham số (BR-18) |
 | 5 | Doanh thu thực thu hay phân bổ theo thời gian dùng gói | Thực thu (cơ sở tiền). Phân bổ doanh thu chưa thực hiện (doanh thu nhận trước theo thời gian sử dụng) nêu ở hướng phát triển (BR-17) |
 | 6 | Làm thêm giờ | Không tính trong MVP (lương đơn giản hóa) |
 | 7 | Kiểu dữ liệu tiền | Số nguyên `Int`, đơn vị đồng; VND không có phần lẻ nên không cần Decimal; tỷ lệ lưu `Float`, kết quả làm tròn `Math.round` |

@@ -50,3 +50,4 @@ tests/unit/.db/
 
 # kết quả chạy mô phỏng (GYM-MP-02)
 /mo-phong-output
+screenshots-output/
