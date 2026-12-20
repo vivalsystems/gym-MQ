@@ -21,7 +21,8 @@
     "test:e2e": "node tests/e2e.mjs",
     "sim:day": "node scripts/mo-phong/mot-ngay.mjs",
     "test:unit": "node --test tests/trusted-proxy.test.mjs",
-    "user:password": "tsx scripts/doi-mat-khau.ts"
+    "user:password": "tsx scripts/doi-mat-khau.ts",
+    "screenshots": "node scripts/chup-man-hinh.mjs"
   },
   "dependencies": {
     "@prisma/adapter-pg": "^7.10.1",

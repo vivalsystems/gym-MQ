@@ -17,14 +17,14 @@ Trong phạm vi:
 |---|---|---|
 | M01 | Hội viên | Hồ sơ hội viên, tra cứu, lịch sử gói/thanh toán/check-in |
 | M02 | Gói tập | Danh mục gói thời hạn (MEMBERSHIP) và gói PT theo buổi |
-| M03 | Đăng ký gói | Bán gói cho hội viên, giảm giá, gán sale và PT |
-| M04 | Thu tiền và công nợ | Phiếu thu nhiều lần, theo dõi công nợ từng đăng ký |
+| M03 | Đăng ký gói | Bán gói cho hội viên, giảm giá, gán sale và PT, bảo lưu gói |
+| M04 | Thu tiền và công nợ | Phiếu thu nhiều lần, in phiếu thu A5, theo dõi công nợ từng đăng ký |
 | M05 | Check-in | Ghi nhận lượt vào, kiểm tra quyền tập, cảnh báo nợ/sắp hết hạn |
 | M06 | Lịch lớp và PT | Lịch lớp nhóm, đặt chỗ, điểm danh; lịch PT 1-1, xác nhận buổi |
 | M07 | Nhân sự và chấm công | Hồ sơ nhân viên, chấm công theo ngày, đi muộn |
 | M08 | Hoa hồng và lương | Hoa hồng sale, hoa hồng PT, bảng lương đơn giản hóa theo kỳ |
 | M09 | Báo cáo | Dashboard, doanh thu, công nợ, hội viên, check-in, hoa hồng |
-| M10 | Hệ thống | Đăng nhập, phân quyền theo vai trò, bảng tham số |
+| M10 | Hệ thống | Đăng nhập, phân quyền theo vai trò, bảng tham số, nhật ký thao tác, trợ lý ảo |
 
 Ngoài phạm vi (nêu trong phần hướng phát triển): app cho hội viên, thanh toán online, nhiều chi nhánh, BHXH bắt buộc và thuế TNCN trong bảng lương, tích hợp máy chấm công/cửa từ, hóa đơn điện tử.
 
@@ -36,6 +36,7 @@ Ngoài phạm vi (nêu trong phần hướng phát triển): app cho hội viên
 | A2 | Lễ tân | RECEPTIONIST | Tiếp đón, check-in, đăng ký gói, thu tiền, đặt lịch |
 | A3 | Huấn luyện viên (PT) | TRAINER | Xem lịch dạy, điểm danh lớp, xác nhận buổi PT, xem hoa hồng của mình |
 | A4 | Kế toán | ACCOUNTANT | Thu tiền, công nợ, chấm công, hoa hồng, lương, báo cáo |
+| A5 | Nhân viên kinh doanh (Sale) | SALES | Xem khách do mình bán, khách sắp hết hạn để gọi gia hạn, hoa hồng và phiếu lương của mình |
 
 ## 3. Yêu cầu chức năng
 
@@ -52,11 +53,13 @@ Ngoài phạm vi (nêu trong phần hướng phát triển): app cho hội viên
 - FR-03.1 Tạo đăng ký: chọn hội viên, gói, ngày bắt đầu, giảm giá, nhân viên sale, PT (bắt buộc với gói PT). Mã `DK000001`.
 - FR-03.2 Tự tính `endDate`, `finalAmount`; tùy chọn thu tiền ngay (tạo phiếu thu đầu tiên).
 - FR-03.3 Hủy đăng ký (CANCELLED) khi chưa phát sinh thu tiền.
+- FR-03.4 Bảo lưu gói: tạo kỳ bảo lưu (từ ngày, số ngày, lý do), ngày kết thúc gói tự lùi; kết thúc sớm hoặc hủy kỳ bảo lưu, trả lại số ngày chưa dùng (BR-18).
 
 ### M04. Thu tiền và công nợ
 - FR-04.1 Lập phiếu thu cho một đăng ký, cho phép thu nhiều lần. Mã `PT000001`. Phương thức: tiền mặt, chuyển khoản, thẻ.
 - FR-04.2 Danh sách công nợ: các đăng ký có `finalAmount − tổng đã thu > 0`.
 - FR-04.3 Mỗi phiếu thu tự sinh hoa hồng sale cho nhân viên sale của đăng ký.
+- FR-04.4 In phiếu thu nội bộ khổ A5 (hoặc lưu PDF): số tiền bằng số và bằng chữ, chỗ ký; phiếu đã hủy in dấu ĐÃ HỦY (BR-20).
 
 ### M05. Check-in
 - FR-05.1 Lễ tân nhập mã/số điện thoại hội viên, hệ thống kiểm tra quyền tập và ghi lượt vào.
@@ -88,6 +91,9 @@ Ngoài phạm vi (nêu trong phần hướng phát triển): app cho hội viên
 - FR-10.1 Đăng nhập/đăng xuất; khóa tài khoản.
 - FR-10.2 Phân quyền theo vai trò (ma trận tại GYM-TK-04).
 - FR-10.3 Quản lý bảng tham số có mốc hiệu lực (GYM-TK-06).
+- FR-10.4 Nhật ký thao tác: ghi người, thời điểm, hành động, đối tượng, IP của mọi thao tác ghi dữ liệu, đăng nhập, in phiếu; quản lý xem và lọc (BR-19).
+- FR-10.5 Trợ lý ảo: hỏi đáp tiếng Việt về hội viên, lịch, gói tập, công nợ, doanh thu, hoa hồng, cách thao tác; trả lời trong phạm vi quyền của người hỏi; chạy offline, dùng AI (Gemini) khi có khóa API.
+- FR-10.6 Vai trò Nhân viên kinh doanh chỉ xem dữ liệu của mình (BR-21).
 
 ## 4. Yêu cầu phi chức năng
 
