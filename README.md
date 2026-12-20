@@ -1,36 +1,96 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# GymApp – Quản lý phòng Gym bằng webapp
 
-## Getting Started
+Đồ án tốt nghiệp kỹ sư Công nghệ thông tin. Ứng dụng web quản lý vận hành một phòng gym: hội viên, gói tập, đăng ký và thu tiền, công nợ, check-in, lịch lớp nhóm và PT, nhân sự, chấm công, hoa hồng, bảng lương đơn giản hóa, báo cáo.
 
-First, run the development server:
+## Công nghệ
+
+| Thành phần | Công nghệ |
+|---|---|
+| Framework | Next.js 16 (App Router, Server Components, Server Actions), React 19, TypeScript |
+| CSDL | SQLite qua Prisma ORM 7 (driver adapter better-sqlite3); đổi sang PostgreSQL khi triển khai thật |
+| Giao diện | Tailwind CSS 4, component tự viết; biểu đồ recharts |
+| Xác thực | JWT (jose, HS256) trong cookie httpOnly; mật khẩu băm bcrypt |
+| Kiểm tra dữ liệu | zod |
+| Kiểm thử | Kịch bản end-to-end bằng playwright-core |
+
+## Cài đặt và chạy demo
+
+Yêu cầu: Node.js 20 trở lên (khuyến nghị 22), npm.
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+git clone https://github.com/vivalsystems/gym-management-webapp.git
+cd gym-management-webapp
+npm install                # tự chạy prisma generate
+cp .env.example .env       # Windows: copy .env.example .env
+npm run setup              # tạo CSDL dev.db và nạp dữ liệu mẫu ~4 tháng
+npm run dev                # mở http://localhost:3000
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Bản build chạy nhanh hơn khi demo trước hội đồng:
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+```bash
+npm run build
+npm start
+```
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+### Tài khoản demo (mật khẩu `123456`)
 
-## Learn More
+| Tài khoản | Vai trò | Thử gì |
+|---|---|---|
+| `admin` | Quản lý | Toàn bộ chức năng, duyệt bảng lương, sửa tham số |
+| `letan` | Lễ tân | Check-in, thêm hội viên, đăng ký gói, thu tiền, đặt lịch |
+| `ketoan` | Kế toán | Phiếu thu, hủy phiếu, công nợ, chấm công, tính lương, báo cáo |
+| `pt1` | Huấn luyện viên | Lịch dạy của mình, xác nhận buổi PT, hoa hồng và phiếu lương của mình |
 
-To learn more about Next.js, take a look at the following resources:
+### Lệnh dữ liệu
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+| Lệnh | Tác dụng |
+|---|---|
+| `npm run db:seed` | Xóa dữ liệu và nạp lại bộ dữ liệu mẫu (tính lùi từ ngày chạy) |
+| `npm run db:reset` | Xóa CSDL, chạy lại toàn bộ migration và seed |
+| `npm run db:migrate` | Tạo migration mới sau khi sửa `prisma/schema.prisma` |
+| `npx prisma studio` | Xem/sửa dữ liệu trực tiếp trên trình duyệt |
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+Nên chạy `npm run db:seed` ngay trước buổi bảo vệ để dữ liệu "hôm nay", "sắp hết hạn", "check-in hôm nay" khớp với ngày demo.
 
-## Deploy on Vercel
+## Kiểm thử
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+```bash
+npm run build && npm start          # cửa sổ 1
+npm run db:seed && npm run test:e2e # cửa sổ 2, cần Google Chrome
+```
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+19 kịch bản TC01–TC19 trong `tests/e2e.mjs`: đăng nhập, trùng dữ liệu, giảm giá vượt mức, thu vượt công nợ, check-in (không có gói, cảnh báo nợ, check-in lặp), hủy phiếu thu có lưu vết, phân quyền theo vai trò, xác nhận buổi PT, tính và duyệt lương, khóa bảng lương đã duyệt.
+
+Trên Linux không có Chrome cài theo kênh chuẩn: `CHROME_PATH=/duong/dan/chrome npm run test:e2e`.
+
+## Cấu trúc thư mục
+
+```
+prisma/schema.prisma      Mô hình dữ liệu (nguồn chuẩn cho ERD)
+prisma/seed.ts            Dữ liệu mẫu, gọi chính các hàm nghiệp vụ
+docs/design/              Tài liệu thiết kế GYM-TK-01..06
+src/proxy.ts              Chặn truy cập chưa đăng nhập / sai vai trò
+src/app/login/            Đăng nhập
+src/app/(app)/<module>/   Trang (page.tsx) và Server Action (actions.ts) của từng phân hệ
+src/components/           Component giao diện dùng chung
+src/lib/services/         Quy tắc nghiệp vụ: đăng ký, thu tiền, check-in, lịch, chấm công, lương, báo cáo
+src/lib/settings.ts       Đọc tham số nghiệp vụ theo ngày hiệu lực
+src/lib/permissions.ts    Ma trận phân quyền
+tests/e2e.mjs             Kịch bản kiểm thử tự động
+```
+
+## Tài liệu thiết kế
+
+| Mã | Tài liệu |
+|---|---|
+| [GYM-TK-01](docs/design/01-dac-ta-yeu-cau.md) | Đặc tả yêu cầu |
+| [GYM-TK-02](docs/design/02-use-case.md) | Use case |
+| [GYM-TK-03](docs/design/03-erd.md) | ERD và từ điển dữ liệu |
+| [GYM-TK-04](docs/design/04-kien-truc.md) | Kiến trúc, phân quyền, danh mục màn hình |
+| [GYM-TK-05](docs/design/05-quy-tac-nghiep-vu.md) | Quy tắc nghiệp vụ và công thức |
+| [GYM-TK-06](docs/design/06-bang-tham-so.md) | Bảng tham số |
+
+## Giới hạn của MVP
+
+Một chi nhánh; hội viên không đăng nhập; chưa thanh toán online; bảng lương đơn giản hóa (chưa tính BHXH, BHYT, BHTN, thuế TNCN, làm thêm giờ); chưa bảo lưu gói; doanh thu báo cáo theo tiền thực thu, chưa phân bổ theo thời gian sử dụng gói.

@@ -56,12 +56,16 @@ Ký hiệu `[THAM_SO]` là tham số đọc từ bảng `Setting` theo ngày hi�
 
   | Khoản | Công thức |
   |---|---|
-  | Lương theo ngày công | `baseSalary × workDays ÷ [STANDARD_WORK_DAYS]` |
+  | Lương theo ngày công | `baseSalary × min(workDays, [STANDARD_WORK_DAYS]) ÷ [STANDARD_WORK_DAYS]` |
   | Phụ cấp | `allowance` (cố định theo tháng) |
   | Hoa hồng sale | Σ Commission SALE của kỳ |
   | Hoa hồng PT | Σ Commission PT của kỳ |
-  | Phạt đi muộn | `lateCount × [LATE_PENALTY_PER_TIME]` |
-  | **Thực lĩnh** | Lương theo ngày công + Phụ cấp + HH sale + HH PT − Phạt đi muộn |
+  | Thưởng chuyên cần | `max(0, [ATTENDANCE_BONUS] − lateCount × [ATTENDANCE_BONUS_DEDUCT_PER_LATE])`, chỉ áp dụng khi tháng không có ngày ABSENT |
+  | **Thực lĩnh** | Lương theo ngày công + Phụ cấp + HH sale + HH PT + Thưởng chuyên cần |
+
+  Không phạt tiền, không trừ lương khi đi muộn: Bộ luật Lao động số 45/2019/QH14, Điều 127 khoản 2 cấm "phạt tiền, cắt lương thay việc xử lý kỷ luật lao động". Đi muộn chỉ làm giảm **thưởng chuyên cần**, là khoản thưởng do người sử dụng lao động quyết định theo quy chế thưởng (Điều 104).
+
+  Ngày công tính lương bị chặn trên bởi ngày công chuẩn, nên lương theo ngày công không vượt lương cơ bản. Tháng có nhiều ngày làm việc hơn ngày công chuẩn (ví dụ 27 ngày thứ Hai đến thứ Bảy), phần vượt là làm thêm giờ, ngoài phạm vi MVP.
 
 - **BR-16** Bảng lương DRAFT được tính lại (xóa dòng cũ, tính lại); APPROVED thì khóa.
 - **Giới hạn:** chưa tính BHXH, BHYT, BHTN bắt buộc, thuế TNCN, đối chiếu lương tối thiểu vùng. Các khoản này nằm trong hướng phát triển và khi bổ sung cũng phải đặt tham số trong bảng `Setting`, không hardcode.

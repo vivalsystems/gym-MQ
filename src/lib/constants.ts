@@ -1,0 +1,68 @@
+// Giá trị miền (enum) và nhãn tiếng Việt. Nguồn: GYM-TK-03 mục 3.
+
+export const ROLES = ["ADMIN", "RECEPTIONIST", "TRAINER", "ACCOUNTANT"] as const;
+export type Role = (typeof ROLES)[number];
+
+export const ROLE_LABEL: Record<Role, string> = {
+  ADMIN: "Quản lý",
+  RECEPTIONIST: "Lễ tân",
+  TRAINER: "Huấn luyện viên",
+  ACCOUNTANT: "Kế toán",
+};
+
+export const POSITIONS = ["MANAGER", "RECEPTIONIST", "TRAINER", "SALES", "ACCOUNTANT"] as const;
+export const POSITION_LABEL: Record<string, string> = {
+  MANAGER: "Quản lý",
+  RECEPTIONIST: "Lễ tân",
+  TRAINER: "Huấn luyện viên",
+  SALES: "Tư vấn bán hàng",
+  ACCOUNTANT: "Kế toán",
+};
+
+export const PACKAGE_TYPES = ["MEMBERSHIP", "PT"] as const;
+export const PACKAGE_TYPE_LABEL: Record<string, string> = {
+  MEMBERSHIP: "Gói thời hạn",
+  PT: "Gói PT theo buổi",
+};
+
+export const SUB_STATUS_LABEL: Record<string, string> = {
+  ACTIVE: "Đang hiệu lực",
+  EXPIRED: "Hết hạn",
+  CANCELLED: "Đã hủy",
+};
+
+export const PAYMENT_METHODS = ["CASH", "TRANSFER", "CARD"] as const;
+export const PAYMENT_METHOD_LABEL: Record<string, string> = {
+  CASH: "Tiền mặt",
+  TRANSFER: "Chuyển khoản",
+  CARD: "Thẻ",
+};
+
+export const SESSION_STATUS_LABEL: Record<string, string> = {
+  SCHEDULED: "Đã lên lịch",
+  DONE: "Hoàn thành",
+  CANCELLED: "Đã hủy",
+  NO_SHOW: "Vắng mặt",
+};
+
+export const BOOKING_STATUS_LABEL: Record<string, string> = {
+  BOOKED: "Đã đặt",
+  ATTENDED: "Có mặt",
+  CANCELLED: "Đã hủy",
+  NO_SHOW: "Vắng",
+};
+
+export const ATTENDANCE_STATUSES = ["PRESENT", "LATE", "ABSENT", "LEAVE"] as const;
+export const ATTENDANCE_LABEL: Record<string, string> = {
+  PRESENT: "Đúng giờ",
+  LATE: "Đi muộn",
+  ABSENT: "Vắng",
+  LEAVE: "Nghỉ phép",
+};
+
+export const COMMISSION_TYPE_LABEL: Record<string, string> = {
+  SALE: "Hoa hồng bán gói",
+  PT: "Hoa hồng PT",
+};
+
+export const GENDER_LABEL: Record<string, string> = { M: "Nam", F: "Nữ" };

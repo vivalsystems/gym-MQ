@@ -1,0 +1,46 @@
+import type { Role } from "./constants";
+
+// Ma trận phân quyền theo tiền tố route (GYM-TK-04 mục 4).
+// Dùng chung cho proxy.ts (chặn điều hướng) và menu (ẩn mục không có quyền).
+export const ROUTE_ROLES: { prefix: string; roles: Role[] }[] = [
+  { prefix: "/dashboard", roles: ["ADMIN", "RECEPTIONIST", "TRAINER", "ACCOUNTANT"] },
+  { prefix: "/checkin", roles: ["ADMIN", "RECEPTIONIST"] },
+  { prefix: "/members", roles: ["ADMIN", "RECEPTIONIST", "TRAINER", "ACCOUNTANT"] },
+  { prefix: "/packages", roles: ["ADMIN", "RECEPTIONIST", "TRAINER", "ACCOUNTANT"] },
+  { prefix: "/subscriptions", roles: ["ADMIN", "RECEPTIONIST", "TRAINER", "ACCOUNTANT"] },
+  { prefix: "/payments", roles: ["ADMIN", "RECEPTIONIST", "ACCOUNTANT"] },
+  { prefix: "/debts", roles: ["ADMIN", "RECEPTIONIST", "ACCOUNTANT"] },
+  { prefix: "/classes", roles: ["ADMIN", "RECEPTIONIST", "TRAINER"] },
+  { prefix: "/pt", roles: ["ADMIN", "RECEPTIONIST", "TRAINER"] },
+  { prefix: "/employees", roles: ["ADMIN", "ACCOUNTANT"] },
+  { prefix: "/attendance", roles: ["ADMIN", "ACCOUNTANT"] },
+  { prefix: "/commissions", roles: ["ADMIN", "TRAINER", "ACCOUNTANT"] },
+  { prefix: "/payroll", roles: ["ADMIN", "TRAINER", "ACCOUNTANT"] },
+  { prefix: "/reports", roles: ["ADMIN", "ACCOUNTANT"] },
+  { prefix: "/settings", roles: ["ADMIN", "ACCOUNTANT"] },
+];
+
+export function canAccess(role: Role, pathname: string) {
+  const rule = ROUTE_ROLES.find((r) => pathname === r.prefix || pathname.startsWith(r.prefix + "/"));
+  return rule ? rule.roles.includes(role) : true;
+}
+
+// Quyền thao tác (ghi) trong Server Action, chặt hơn quyền xem.
+export const ACTION_ROLES = {
+  memberWrite: ["ADMIN", "RECEPTIONIST"],
+  packageWrite: ["ADMIN"],
+  subscriptionWrite: ["ADMIN", "RECEPTIONIST"],
+  paymentWrite: ["ADMIN", "RECEPTIONIST", "ACCOUNTANT"],
+  paymentVoid: ["ADMIN", "ACCOUNTANT"],
+  checkin: ["ADMIN", "RECEPTIONIST"],
+  classWrite: ["ADMIN"],
+  bookingWrite: ["ADMIN", "RECEPTIONIST"],
+  classAttendance: ["ADMIN", "RECEPTIONIST", "TRAINER"],
+  ptSchedule: ["ADMIN", "RECEPTIONIST"],
+  ptConfirm: ["ADMIN", "RECEPTIONIST", "TRAINER"],
+  employeeWrite: ["ADMIN"],
+  attendanceWrite: ["ADMIN", "ACCOUNTANT"],
+  payrollCompute: ["ADMIN", "ACCOUNTANT"],
+  payrollApprove: ["ADMIN"],
+  settingWrite: ["ADMIN"],
+} satisfies Record<string, Role[]>;

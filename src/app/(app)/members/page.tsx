@@ -1,0 +1,75 @@
+import Link from "next/link";
+import { db } from "@/lib/db";
+import { requireSession } from "@/lib/auth";
+import { ACTION_ROLES } from "@/lib/permissions";
+import { addDays, today } from "@/lib/dates";
+import { fmtDate, money } from "@/lib/format";
+import { getNumber } from "@/lib/settings";
+import { paidMap, syncSubscriptionStatuses } from "@/lib/services/subscription";
+import { Badge, Card, Field, FilterBar, LinkButton, PageHeader, Table, inputCls, td } from "@/components/ui";
+
+const FILTERS: Record<string, string> = {
+  "": "Tất cả",
+  active: "Đang tập",
+  expiring: "Sắp hết hạn",
+  expired: "Không còn gói hiệu lực",
+  debt: "Còn nợ",
+};
+
+export default async function MembersPage({ searchParams }: PageProps<"/members">) {
+  const session = await requireSession();
+  await syncSubscriptionStatuses();
+  const sp = await searchParams;
+  const q = typeof sp.q === "string" ? sp.q.trim() : "";
+  const filter = typeof sp.f === "string" ? sp.f : "";
+  const t = today();
+  const warn = await getNumber("EXPIRY_WARNING_DAYS");
+
+  const members = await db.member.findMany({
+    where: q ? { OR: [{ fullName: { contains: q } }, { phone: { contains: q } }, { code: { contains: q.toUpperCase() } }] } : undefined,
+    include: { subscriptions: { where: { status: { not: "CANCELLED" } }, include: { package: true }, orderBy: { endDate: "desc" } } },
+    orderBy: { code: "desc" },
+  });
+  const paid = await paidMap(members.flatMap((m) => m.subscriptions.map((s) => s.id)));
+
+  const rows = members
+    .map((m) => {
+      const active = m.subscriptions.find((s) => s.status === "ACTIVE" && s.startDate <= t && s.endDate >= t);
+      const debt = m.subscriptions.reduce((sum, s) => sum + s.finalAmount - (paid.get(s.id) ?? 0), 0);
+      const expiring = active && active.endDate <= addDays(t, warn);
+      return { m, active, debt, expiring };
+    })
+    .filter((r) =>
+      filter === "active" ? r.active : filter === "expiring" ? r.expiring : filter === "expired" ? !r.active : filter === "debt" ? r.debt > 0 : true,
+    );
+
+  const canWrite = (ACTION_ROLES.memberWrite as readonly string[]).includes(session.role);
+  return (
+    <div>
+      <PageHeader title="Hội viên" subtitle={`${rows.length} hội viên`} actions={canWrite && <LinkButton href="/members/new">+ Thêm hội viên</LinkButton>} />
+      <Card>
+        <FilterBar>
+          <Field label="Tìm theo tên, SĐT, mã"><input name="q" defaultValue={q} className={inputCls} /></Field>
+          <Field label="Tình trạng">
+            <select name="f" defaultValue={filter} className={inputCls}>
+              {Object.entries(FILTERS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+            </select>
+          </Field>
+        </FilterBar>
+        <Table head={["Mã", "Họ tên", "Điện thoại", "Gói hiện tại", "Hết hạn", "Công nợ", "Trạng thái"]} empty={rows.length === 0}>
+          {rows.map(({ m, active, debt, expiring }) => (
+            <tr key={m.id} className="hover:bg-slate-50">
+              <td className={td}>{m.code}</td>
+              <td className={td}><Link href={`/members/${m.id}`} className="font-medium text-blue-700 hover:underline">{m.fullName}</Link></td>
+              <td className={td}>{m.phone}</td>
+              <td className={td}>{active?.package.name ?? <span className="text-slate-400">Không có</span>}</td>
+              <td className={td}>{active && fmtDate(active.endDate)} {expiring && <Badge tone="amber">Sắp hết</Badge>}</td>
+              <td className={td}>{debt > 0 ? <span className="text-red-600">{money(debt)}</span> : ""}</td>
+              <td className={td}><Badge status={m.status}>{m.status === "ACTIVE" ? "Hoạt động" : "Ngừng"}</Badge></td>
+            </tr>
+          ))}
+        </Table>
+      </Card>
+    </div>
+  );
+}

@@ -19,11 +19,12 @@ Các giá trị dưới đây là **chính sách nội bộ giả định của 
 | STANDARD_WORK_DAYS | 26 | ngày | Ngày công chuẩn tháng | 01/01/2026 |
 | WORK_START_TIME | 08:00 | giờ | Giờ bắt đầu ca hành chính để tính đi muộn | 01/01/2026 |
 | LATE_GRACE_MINUTES | 10 | phút | Số phút đi muộn được miễn | 01/01/2026 |
-| LATE_PENALTY_PER_TIME | 30000 | đồng/lần | Mức phạt mỗi lần đi muộn | 01/01/2026 |
+| ATTENDANCE_BONUS | 300000 | đồng/tháng | Thưởng chuyên cần tối đa (quy chế thưởng nội bộ) | 01/01/2026 |
+| ATTENDANCE_BONUS_DEDUCT_PER_LATE | 50000 | đồng/lần | Mức giảm thưởng chuyên cần mỗi lần đi muộn | 01/01/2026 |
 | EXPIRY_WARNING_DAYS | 7 | ngày | Ngưỡng cảnh báo sắp hết hạn | 01/01/2026 |
 | GYM_NAME | Vival Fitness | | Tên phòng gym hiển thị | 01/01/2026 |
 
-Dữ liệu mẫu có thêm một bản ghi `SALE_COMMISSION_RATE = 0.06` hiệu lực từ 01/12/2026 để minh họa cơ chế mốc hiệu lực trước hội đồng: phiếu thu tháng 11 tính 5%, tháng 12 tính 6%.
+Dữ liệu mẫu có thêm một bản ghi `SALE_COMMISSION_RATE = 0.06` hiệu lực từ ngày 01 của tháng hiện tại (khi chạy seed) để minh họa cơ chế mốc hiệu lực trước hội đồng: phiếu thu tháng trước tính 5%, tháng này tính 6%. Các giá trị "Hiệu lực từ 01/01/2026" ở trên cũng được seed lùi về đầu năm của dữ liệu mẫu.
 
 ## Tham số pháp lý (hướng phát triển)
 

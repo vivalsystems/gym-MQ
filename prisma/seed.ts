@@ -1,0 +1,379 @@
+/**
+ * Dữ liệu mẫu cho demo: khoảng 4 tháng hoạt động tính lùi từ ngày chạy seed.
+ * Dùng chính các hàm nghiệp vụ (đăng ký, thu tiền, xác nhận PT, chấm công, tính lương)
+ * để số liệu hoa hồng, công nợ, bảng lương nhất quán với quy tắc GYM-TK-05.
+ * Chạy: npm run db:seed  (hoặc npm run db:reset để làm sạch và nạp lại)
+ */
+import "dotenv/config";
+import bcrypt from "bcryptjs";
+import { db } from "../src/lib/db";
+import {
+  addDays,
+  addMonthsPeriod,
+  periodOf,
+  today,
+  vnDate,
+  vnParts,
+} from "../src/lib/dates";
+import { createSubscriptionTx } from "../src/lib/services/subscription";
+import { createPayment } from "../src/lib/services/payment";
+import { completePtSession, createPtSession, setPtStatus } from "../src/lib/services/schedule";
+import { saveAttendance } from "../src/lib/services/attendance";
+import { approvePayroll, computePayroll } from "../src/lib/services/payroll";
+
+// PRNG cố định để mỗi lần seed ra cùng một bộ dữ liệu
+let seed = 20261220;
+function rand() {
+  seed = (seed * 1664525 + 1013904223) % 4294967296;
+  return seed / 4294967296;
+}
+const pick = <T,>(arr: T[]) => arr[Math.floor(rand() * arr.length)];
+const chance = (p: number) => rand() < p;
+const at = (day: Date, hour: number, minute = 0) => {
+  const p = vnParts(day);
+  return vnDate(p.year, p.month, p.day, hour, minute);
+};
+/** Không để phát sinh nghiệp vụ ở tương lai */
+const notFuture = (d: Date) => (d > new Date() ? new Date(Date.now() - 30 * 60_000) : d);
+
+const DAYS_BACK = 120;
+const T = today();
+const START = addDays(T, -DAYS_BACK);
+
+async function clear() {
+  // Xóa theo thứ tự phụ thuộc khóa ngoại
+  await db.payrollItem.deleteMany();
+  await db.payroll.deleteMany();
+  await db.commission.deleteMany();
+  await db.ptSession.deleteMany();
+  await db.classBooking.deleteMany();
+  await db.classSession.deleteMany();
+  await db.classType.deleteMany();
+  await db.checkIn.deleteMany();
+  await db.payment.deleteMany();
+  await db.subscription.deleteMany();
+  await db.package.deleteMany();
+  await db.member.deleteMany();
+  await db.attendance.deleteMany();
+  await db.user.deleteMany();
+  await db.employee.deleteMany();
+  await db.setting.deleteMany();
+}
+
+async function seedSettings() {
+  const from = vnDate(vnParts(START).year, 1, 1);
+  const rows: [string, string, string | null, string][] = [
+    ["SALE_COMMISSION_RATE", "0.05", "tỷ lệ", "Hoa hồng sale trên tiền thực thu"],
+    ["PT_COMMISSION_RATE", "0.4", "tỷ lệ", "Hoa hồng PT trên đơn giá buổi"],
+    ["MAX_DISCOUNT_RATE", "0.2", "tỷ lệ", "Giảm giá tối đa trên giá niêm yết"],
+    ["STANDARD_WORK_DAYS", "26", "ngày", "Ngày công chuẩn tháng"],
+    ["WORK_START_TIME", "08:00", "giờ", "Giờ bắt đầu ca để tính đi muộn"],
+    ["LATE_GRACE_MINUTES", "10", "phút", "Số phút đi muộn được miễn"],
+    ["ATTENDANCE_BONUS", "300000", "đồng/tháng", "Thưởng chuyên cần tối đa"],
+    ["ATTENDANCE_BONUS_DEDUCT_PER_LATE", "50000", "đồng/lần", "Mức giảm thưởng chuyên cần mỗi lần đi muộn"],
+    ["EXPIRY_WARNING_DAYS", "7", "ngày", "Ngưỡng cảnh báo sắp hết hạn"],
+    ["GYM_NAME", "Vival Fitness", null, "Tên phòng gym hiển thị"],
+  ];
+  for (const [key, value, unit, description] of rows) {
+    await db.setting.create({ data: { key, value, unit, description, effectiveFrom: from } });
+  }
+  // Minh họa mốc hiệu lực: từ đầu tháng hiện tại hoa hồng sale tăng lên 6%
+  const p = vnParts(T);
+  await db.setting.create({
+    data: {
+      key: "SALE_COMMISSION_RATE",
+      value: "0.06",
+      unit: "tỷ lệ",
+      description: "Hoa hồng sale trên tiền thực thu (điều chỉnh tăng)",
+      effectiveFrom: vnDate(p.year, p.month, 1),
+    },
+  });
+}
+
+async function seedEmployees() {
+  const hash = await bcrypt.hash("123456", 10);
+  const list = [
+    { fullName: "Nguyễn Văn Quang", gender: "M", position: "MANAGER", baseSalary: 15_000_000, allowance: 1_000_000, user: ["admin", "ADMIN"] },
+    { fullName: "Trần Thị Lan", gender: "F", position: "RECEPTIONIST", baseSalary: 6_500_000, allowance: 500_000, user: ["letan", "RECEPTIONIST"] },
+    { fullName: "Phạm Thu Hà", gender: "F", position: "RECEPTIONIST", baseSalary: 6_500_000, allowance: 500_000, user: ["letan2", "RECEPTIONIST"] },
+    { fullName: "Lê Minh Châu", gender: "F", position: "ACCOUNTANT", baseSalary: 9_000_000, allowance: 700_000, user: ["ketoan", "ACCOUNTANT"] },
+    { fullName: "Hoàng Đức Mạnh", gender: "M", position: "TRAINER", baseSalary: 7_000_000, allowance: 500_000, user: ["pt1", "TRAINER"] },
+    { fullName: "Vũ Ngọc Anh", gender: "F", position: "TRAINER", baseSalary: 7_000_000, allowance: 500_000, user: ["pt2", "TRAINER"] },
+    { fullName: "Đỗ Quốc Bảo", gender: "M", position: "TRAINER", baseSalary: 7_000_000, allowance: 500_000, user: ["pt3", "TRAINER"] },
+    { fullName: "Bùi Thanh Tùng", gender: "M", position: "SALES", baseSalary: 6_000_000, allowance: 300_000, user: null },
+    { fullName: "Đặng Mai Phương", gender: "F", position: "SALES", baseSalary: 6_000_000, allowance: 300_000, user: null },
+  ] as const;
+  const out = [];
+  for (const [i, e] of list.entries()) {
+    const emp = await db.employee.create({
+      data: {
+        code: `NV${String(i + 1).padStart(3, "0")}`,
+        fullName: e.fullName,
+        gender: e.gender,
+        phone: `09${String(10000000 + i * 1234567).slice(0, 8)}`,
+        position: e.position,
+        baseSalary: e.baseSalary,
+        allowance: e.allowance,
+        startDate: addDays(START, -400 + i * 20),
+      },
+    });
+    if (e.user) {
+      await db.user.create({ data: { username: e.user[0], passwordHash: hash, role: e.user[1], employeeId: emp.id } });
+    }
+    out.push(emp);
+  }
+  return out;
+}
+
+async function seedPackages() {
+  const rows = [
+    ["Gói 1 tháng", "MEMBERSHIP", 30, null, 600_000],
+    ["Gói 3 tháng", "MEMBERSHIP", 90, null, 1_600_000],
+    ["Gói 6 tháng", "MEMBERSHIP", 180, null, 3_000_000],
+    ["Gói 12 tháng", "MEMBERSHIP", 365, null, 5_400_000],
+    ["PT 12 buổi", "PT", 60, 12, 3_600_000],
+    ["PT 24 buổi", "PT", 120, 24, 6_600_000],
+  ] as const;
+  const out = [];
+  for (const [i, [name, type, durationDays, sessions, price]] of rows.entries()) {
+    out.push(
+      await db.package.create({
+        data: { code: `GOI${String(i + 1).padStart(2, "0")}`, name, type, durationDays, sessions, price },
+      }),
+    );
+  }
+  await db.package.create({
+    data: { code: "GOI07", name: "Gói 1 tháng (khuyến mãi hè)", type: "MEMBERSHIP", durationDays: 30, price: 450_000, isActive: false },
+  });
+  return out;
+}
+
+const HO = ["Nguyễn", "Trần", "Lê", "Phạm", "Hoàng", "Huỳnh", "Phan", "Vũ", "Võ", "Đặng", "Bùi", "Đỗ", "Hồ", "Ngô", "Dương"];
+const DEM_M = ["Văn", "Minh", "Đức", "Quốc", "Thành", "Hữu", "Gia"];
+const DEM_F = ["Thị", "Ngọc", "Thu", "Thanh", "Mai", "Kim", "Bảo"];
+const TEN_M = ["An", "Bình", "Cường", "Dũng", "Hải", "Hiếu", "Khoa", "Long", "Nam", "Phúc", "Sơn", "Tuấn", "Việt", "Huy", "Khánh"];
+const TEN_F = ["Anh", "Chi", "Dung", "Giang", "Hạnh", "Hương", "Linh", "My", "Nhung", "Oanh", "Quỳnh", "Trang", "Uyên", "Vy", "Yến"];
+
+async function main() {
+  console.log("Xóa dữ liệu cũ...");
+  await clear();
+  await seedSettings();
+  const emps = await seedEmployees();
+  const pkgs = await seedPackages();
+  const receptionists = emps.filter((e) => e.position === "RECEPTIONIST");
+  const trainers = emps.filter((e) => e.position === "TRAINER");
+  const sellers = emps.filter((e) => e.position === "SALES" || e.position === "RECEPTIONIST");
+
+  console.log("Hội viên, đăng ký, thu tiền...");
+  const memberships = pkgs.filter((p) => p.type === "MEMBERSHIP");
+  const ptPkgs = pkgs.filter((p) => p.type === "PT");
+  const N = 90;
+  const ptSubs: { id: number; startDate: Date; trainerId: number }[] = [];
+  const pendingDebts: { subId: number; remain: number; payDay: Date }[] = [];
+
+  for (let i = 0; i < N; i++) {
+    const female = chance(0.5);
+    const fullName = `${pick(HO)} ${pick(female ? DEM_F : DEM_M)} ${pick(female ? TEN_F : TEN_M)}`;
+    const joinDay = addDays(START, Math.floor(rand() * DAYS_BACK));
+    const member = await db.member.create({
+      data: {
+        code: `HV${String(i + 1).padStart(4, "0")}`,
+        fullName,
+        gender: female ? "F" : "M",
+        birthDate: vnDate(1975 + Math.floor(rand() * 30), 1 + Math.floor(rand() * 12), 1 + Math.floor(rand() * 28)),
+        phone: `09${String(Math.floor(10000000 + rand() * 89999999))}`.slice(0, 10),
+        email: chance(0.6) ? `hoivien${i + 1}@example.com` : null,
+        address: pick(["Q. Cầu Giấy, Hà Nội", "Q. Đống Đa, Hà Nội", "Q. Thanh Xuân, Hà Nội", "Q. Hai Bà Trưng, Hà Nội"]),
+        joinedAt: notFuture(at(joinDay, 9)),
+      },
+    });
+
+    // Gói đầu tiên; một phần hội viên gia hạn khi hết hạn; khoảng 25% mua thêm PT
+    let start = joinDay;
+    let first = true;
+    while (start <= T) {
+      const pkg = first ? pick([memberships[0], memberships[0], memberships[1], memberships[1], memberships[2], memberships[3]]) : pick(memberships.slice(0, 2));
+      const createdAt = notFuture(at(start, 8 + Math.floor(rand() * 11), Math.floor(rand() * 60)));
+      const discount = chance(0.3) ? Math.round((pkg.price * pick([0.05, 0.1, 0.15])) / 1000) * 1000 : 0;
+      const finalAmount = pkg.price - discount;
+      const partial = chance(0.25);
+      const firstPay = partial ? Math.round(finalAmount / 2 / 1000) * 1000 : finalAmount;
+      const sub = await db.$transaction((tx) =>
+        createSubscriptionTx(tx, {
+          memberId: member.id,
+          packageId: pkg.id,
+          startDate: start,
+          discount,
+          saleEmployeeId: pick(sellers).id,
+          trainerId: null,
+          initialPayment: firstPay,
+          paymentMethod: pick(["CASH", "TRANSFER", "TRANSFER", "CARD"]),
+          receivedById: pick(receptionists).id,
+          createdAt,
+        }),
+      );
+      if (partial) pendingDebts.push({ subId: sub.id, remain: finalAmount - firstPay, payDay: addDays(start, 10 + Math.floor(rand() * 25)) });
+
+      if (first && chance(0.28)) {
+        const ptPkg = pick(ptPkgs);
+        const trainer = pick(trainers);
+        const ptSub = await db.$transaction((tx) =>
+          createSubscriptionTx(tx, {
+            memberId: member.id,
+            packageId: ptPkg.id,
+            startDate: start,
+            discount: 0,
+            saleEmployeeId: trainer.id,
+            trainerId: trainer.id,
+            initialPayment: ptPkg.price,
+            paymentMethod: "TRANSFER",
+            receivedById: pick(receptionists).id,
+            createdAt: notFuture(at(start, 19, 30)),
+          }),
+        );
+        ptSubs.push({ id: ptSub.id, startDate: start, trainerId: trainer.id });
+      }
+      first = false;
+      const next = addDays(sub.endDate, 1 + Math.floor(rand() * 5));
+      if (!chance(0.65)) break; // 35% không gia hạn
+      start = next;
+    }
+  }
+
+  // Thu nốt công nợ (một phần vẫn để nợ để demo)
+  for (const d of pendingDebts) {
+    if (d.payDay < T && chance(0.6)) {
+      await createPayment({ subscriptionId: d.subId, amount: d.remain, method: "CASH", paidAt: at(d.payDay, 18), receivedById: pick(receptionists).id, note: "Thu nốt" });
+    }
+  }
+
+  console.log("Lịch lớp nhóm...");
+  const classTypes = [];
+  for (const [name, color] of [["Yoga", "#16a34a"], ["Zumba", "#db2777"], ["Spinning", "#2563eb"], ["Body Pump", "#ea580c"], ["Boxing", "#7c3aed"]]) {
+    classTypes.push(await db.classType.create({ data: { name, color, description: `Lớp ${name} 60 phút` } }));
+  }
+  // Mẫu lịch tuần: [thứ (1=Thứ 2..6=Thứ 7), giờ, loại lớp, HLV]
+  const weekly: [number, number, number, number][] = [
+    [1, 6, 0, 1], [1, 18, 2, 0], [2, 18, 1, 1], [3, 6, 0, 1], [3, 19, 3, 2],
+    [4, 18, 1, 1], [5, 18, 4, 2], [6, 8, 0, 1], [6, 17, 2, 0],
+  ];
+  const memberIds = (await db.member.findMany({ select: { id: true } })).map((m) => m.id);
+  for (let d = -28; d <= 13; d++) {
+    const day = addDays(T, d);
+    const wd = vnParts(day).weekday;
+    for (const [w, h, ct, tr] of weekly) {
+      if (w !== wd) continue;
+      const startAt = at(day, h);
+      const past = d < 0;
+      const s = await db.classSession.create({
+        data: {
+          classTypeId: classTypes[ct].id,
+          trainerId: trainers[tr].id,
+          room: ct === 2 ? "Phòng Spinning" : "Phòng Group X",
+          startAt,
+          endAt: new Date(startAt.getTime() + 60 * 60_000),
+          capacity: 20,
+          status: past ? "DONE" : "SCHEDULED",
+        },
+      });
+      const n = 6 + Math.floor(rand() * 12);
+      const picked = new Set<number>();
+      while (picked.size < n) picked.add(pick(memberIds));
+      for (const memberId of picked) {
+        await db.classBooking.create({
+          data: { sessionId: s.id, memberId, status: past ? (chance(0.85) ? "ATTENDED" : "NO_SHOW") : "BOOKED" },
+        });
+      }
+    }
+  }
+
+  console.log("Buổi PT...");
+  // Mỗi HLV có các khung giờ PT cố định, tránh trùng lớp nhóm
+  const ptSlots = [7, 9, 10, 15, 16, 20];
+  for (const s of ptSubs) {
+    const sub = await db.subscription.findUniqueOrThrow({ where: { id: s.id } });
+    let day = addDays(s.startDate, 1);
+    let count = 0;
+    while (count < (sub.sessionsTotal ?? 0) && day <= addDays(T, 7) && day <= sub.endDate) {
+      const wd = vnParts(day).weekday;
+      if (wd !== 0 && chance(0.4)) {
+        const startAt = at(day, pick(ptSlots));
+        try {
+          const pt = await createPtSession({ subscriptionId: s.id, startAt, durationMin: 60 });
+          count++;
+          if (startAt < new Date()) {
+            if (chance(0.92)) await completePtSession(pt.id);
+            else await setPtStatus(pt.id, chance(0.5) ? "NO_SHOW" : "CANCELLED");
+          }
+        } catch {
+          // Trùng lịch HLV: bỏ qua khung giờ này
+        }
+      }
+      day = addDays(day, 1);
+    }
+  }
+
+  console.log("Check-in...");
+  const subsAll = await db.subscription.findMany({ where: { status: { not: "CANCELLED" } }, include: { package: true } });
+  const checkins: { memberId: number; subscriptionId: number; checkInAt: Date; checkOutAt: Date | null }[] = [];
+  for (let d = DAYS_BACK; d >= 0; d--) {
+    const day = addDays(T, -d);
+    const seen = new Set<number>();
+    for (const s of subsAll) {
+      if (s.package.type !== "MEMBERSHIP" || s.startDate > day || s.endDate < day || seen.has(s.memberId)) continue;
+      if (!chance(0.32)) continue;
+      seen.add(s.memberId);
+      const hour = pick([6, 6, 7, 7, 8, 9, 11, 12, 16, 17, 17, 18, 18, 18, 19, 19, 20, 21]);
+      const inAt = at(day, hour, Math.floor(rand() * 60));
+      if (inAt > new Date()) continue;
+      const outAt = new Date(inAt.getTime() + (60 + Math.floor(rand() * 60)) * 60_000);
+      checkins.push({ memberId: s.memberId, subscriptionId: s.id, checkInAt: inAt, checkOutAt: d === 0 && chance(0.5) ? null : outAt });
+    }
+  }
+  await db.checkIn.createMany({ data: checkins });
+
+  console.log("Chấm công nhân viên...");
+  for (let d = DAYS_BACK; d >= 1; d--) {
+    const day = addDays(T, -d);
+    if (vnParts(day).weekday === 0) continue; // nghỉ Chủ nhật
+    for (const e of emps) {
+      const r = rand();
+      if (r < 0.015) {
+        await saveAttendance({ employeeId: e.id, workDate: day, status: "ABSENT", checkIn: null, checkOut: null });
+      } else if (r < 0.04) {
+        await saveAttendance({ employeeId: e.id, workDate: day, status: "LEAVE", checkIn: null, checkOut: null, note: "Nghỉ việc riêng" });
+      } else {
+        const late = chance(0.07);
+        const inAt = at(day, late ? 8 : 7, late ? 15 + Math.floor(rand() * 30) : 40 + Math.floor(rand() * 25));
+        await saveAttendance({ employeeId: e.id, workDate: day, status: "PRESENT", checkIn: inAt, checkOut: at(day, 17, Math.floor(rand() * 30)) });
+      }
+    }
+  }
+
+  console.log("Bảng lương các kỳ trước...");
+  const current = periodOf(T);
+  for (const k of [-3, -2, -1]) {
+    const period = addMonthsPeriod(current, k);
+    if (period < periodOf(START)) continue;
+    await computePayroll(period);
+    if (k <= -2) await approvePayroll(period);
+  }
+
+  const counts = {
+    members: await db.member.count(),
+    subscriptions: await db.subscription.count(),
+    payments: await db.payment.count(),
+    checkins: await db.checkIn.count(),
+    ptSessions: await db.ptSession.count(),
+    commissions: await db.commission.count(),
+  };
+  console.log("Hoàn tất:", counts);
+  console.log("Tài khoản demo (mật khẩu 123456): admin, letan, ketoan, pt1");
+}
+
+main()
+  .catch((e) => {
+    console.error(e);
+    process.exit(1);
+  })
+  .finally(() => db.$disconnect());

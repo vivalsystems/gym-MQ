@@ -1,0 +1,82 @@
+import Link from "next/link";
+import { db } from "@/lib/db";
+import { requireSession } from "@/lib/auth";
+import { addDays, parseDateInput, toDateInput, today } from "@/lib/dates";
+import { fmtDate, fmtTime } from "@/lib/format";
+import { SESSION_STATUS_LABEL } from "@/lib/constants";
+import { ActionForm } from "@/components/action-form";
+import { Badge, Card, Field, FilterBar, PageHeader, Table, inputCls, td } from "@/components/ui";
+import { ptStatusAction } from "./actions";
+
+export default async function PtPage({ searchParams }: PageProps<"/pt">) {
+  const session = await requireSession();
+  const sp = await searchParams;
+  const fromS = typeof sp.from === "string" && sp.from ? sp.from : toDateInput(addDays(today(), -1));
+  const days = 7;
+  const from = parseDateInput(fromS);
+  const isTrainer = session.role === "TRAINER";
+  const trainerId = isTrainer ? (session.employeeId ?? -1) : typeof sp.trainer === "string" && sp.trainer ? Number(sp.trainer) : undefined;
+  const [list, trainers, ptSubs] = await Promise.all([
+    db.ptSession.findMany({
+      where: { startAt: { gte: from, lt: addDays(from, days) }, trainerId },
+      include: { member: true, trainer: true, subscription: true },
+      orderBy: { startAt: "asc" },
+    }),
+    db.employee.findMany({ where: { position: "TRAINER" } }),
+    db.subscription.findMany({
+      where: { status: "ACTIVE", package: { type: "PT" }, trainerId },
+      include: { member: true, trainer: true },
+      orderBy: { endDate: "asc" },
+    }),
+  ]);
+  return (
+    <div>
+      <PageHeader title="Lịch PT 1-1" subtitle={`${fmtDate(from)} – ${fmtDate(addDays(from, days - 1))}. Xác nhận "Hoàn thành" sẽ trừ buổi và sinh hoa hồng PT.`} />
+      <Card>
+        <FilterBar>
+          <Field label="Từ ngày"><input type="date" name="from" defaultValue={fromS} className={inputCls} /></Field>
+          {!isTrainer && (
+            <Field label="HLV">
+              <select name="trainer" defaultValue={typeof sp.trainer === "string" ? sp.trainer : ""} className={inputCls}>
+                <option value="">Tất cả</option>
+                {trainers.map((t) => <option key={t.id} value={t.id}>{t.fullName}</option>)}
+              </select>
+            </Field>
+          )}
+        </FilterBar>
+        <Table head={["Ngày", "Giờ", "Hội viên", "HLV", "Buổi", "Trạng thái", "Thao tác"]} empty={list.length === 0}>
+          {list.map((p) => (
+            <tr key={p.id}>
+              <td className={td}>{fmtDate(p.startAt)}</td>
+              <td className={td}>{fmtTime(p.startAt)} ({p.durationMin}′)</td>
+              <td className={td}><Link href={`/subscriptions/${p.subscriptionId}`} className="text-blue-700 hover:underline">{p.member.fullName}</Link></td>
+              <td className={td}>{p.trainer.fullName}</td>
+              <td className={td}>{p.subscription.sessionsUsed}/{p.subscription.sessionsTotal}</td>
+              <td className={td}><Badge status={p.status}>{SESSION_STATUS_LABEL[p.status]}</Badge></td>
+              <td className={td}>
+                {p.status === "SCHEDULED" && (
+                  <div className="flex gap-1">
+                    <ActionForm action={ptStatusAction.bind(null, p.id, "DONE")} submitLabel="Hoàn thành" inline>{null}</ActionForm>
+                    <ActionForm action={ptStatusAction.bind(null, p.id, "NO_SHOW")} submitLabel="Vắng" variant="secondary" inline>{null}</ActionForm>
+                    <ActionForm action={ptStatusAction.bind(null, p.id, "CANCELLED")} submitLabel="Hủy" variant="secondary" inline>{null}</ActionForm>
+                  </div>
+                )}
+              </td>
+            </tr>
+          ))}
+        </Table>
+      </Card>
+      <Card title="Gói PT đang hiệu lực (đặt lịch tại trang chi tiết đăng ký)" className="mt-4">
+        <Table head={["Đăng ký", "Hội viên", "HLV", "Đã dùng", "Hết hạn"]} empty={ptSubs.length === 0}>
+          {ptSubs.map((s) => (
+            <tr key={s.id}>
+              <td className={td}><Link href={`/subscriptions/${s.id}`} className="text-blue-700 hover:underline">{s.code}</Link></td>
+              <td className={td}>{s.member.fullName}</td><td className={td}>{s.trainer?.fullName}</td>
+              <td className={td}>{s.sessionsUsed}/{s.sessionsTotal}</td><td className={td}>{fmtDate(s.endDate)}</td>
+            </tr>
+          ))}
+        </Table>
+      </Card>
+    </div>
+  );
+}

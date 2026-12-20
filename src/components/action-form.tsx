@@ -1,0 +1,68 @@
+"use client";
+
+import { startTransition, useActionState, useEffect, useRef } from "react";
+import type { ActionState } from "@/lib/action";
+
+type Props = {
+  action: (prev: ActionState, fd: FormData) => Promise<ActionState>;
+  children: React.ReactNode;
+  submitLabel?: string;
+  className?: string;
+  resetOnSuccess?: boolean;
+  variant?: "primary" | "danger" | "secondary";
+  confirm?: string;
+  inline?: boolean;
+};
+
+const BTN = {
+  primary: "bg-blue-600 hover:bg-blue-700 text-white",
+  danger: "bg-red-600 hover:bg-red-700 text-white",
+  secondary: "bg-white hover:bg-slate-50 text-slate-700 border border-slate-300",
+};
+
+/** Form gọi Server Action, hiển thị lỗi/thành công trả về (React useActionState). */
+export function ActionForm({
+  action,
+  children,
+  submitLabel = "Lưu",
+  className = "",
+  resetOnSuccess = false,
+  variant = "primary",
+  confirm,
+  inline = false,
+}: Props) {
+  const [state, formAction, pending] = useActionState(action, {});
+  const ref = useRef<HTMLFormElement>(null);
+  useEffect(() => {
+    if (resetOnSuccess && state.ok) ref.current?.reset();
+  }, [state, resetOnSuccess]);
+
+  return (
+    <form
+      ref={ref}
+      action={formAction}
+      className={inline ? `inline-flex items-center gap-2 ${className}` : `space-y-3 ${className}`}
+      onSubmit={(e) => {
+        // Tự gọi action thay vì để React submit mặc định: React 19 tự reset form sau mỗi lần submit,
+        // làm mất dữ liệu người dùng đã nhập khi có lỗi kiểm tra. Ở đây chỉ reset khi thành công.
+        e.preventDefault();
+        if (confirm && !window.confirm(confirm)) return;
+        const fd = new FormData(e.currentTarget);
+        startTransition(() => formAction(fd));
+      }}
+    >
+      {children}
+      <div className={inline ? "inline-flex items-center gap-2" : "flex items-center gap-3"}>
+        <button
+          type="submit"
+          disabled={pending}
+          className={`rounded-md px-3 py-1.5 text-sm font-medium disabled:opacity-50 ${BTN[variant]}`}
+        >
+          {pending ? "Đang xử lý..." : submitLabel}
+        </button>
+        {state.error && <span className="text-sm text-red-600">{state.error}</span>}
+        {state.ok && <span className="text-sm text-green-700">{state.ok}</span>}
+      </div>
+    </form>
+  );
+}

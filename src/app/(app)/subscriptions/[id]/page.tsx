@@ -1,0 +1,126 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { db } from "@/lib/db";
+import { requireSession } from "@/lib/auth";
+import { ACTION_ROLES } from "@/lib/permissions";
+import { fmtDate, fmtDateTime, money } from "@/lib/format";
+import { toDateTimeInput } from "@/lib/dates";
+import { PAYMENT_METHOD_LABEL, SESSION_STATUS_LABEL, SUB_STATUS_LABEL } from "@/lib/constants";
+import { paidAmount, syncSubscriptionStatuses } from "@/lib/services/subscription";
+import { ActionForm } from "@/components/action-form";
+import { Badge, Card, Field, PageHeader, Table, inputCls, td, tdNum } from "@/components/ui";
+import { addPaymentAction, cancelSubscriptionAction, schedulePtAction, voidPaymentAction } from "../actions";
+
+const has = (roles: readonly string[], r: string) => roles.includes(r);
+
+export default async function SubscriptionDetailPage({ params }: PageProps<"/subscriptions/[id]">) {
+  const session = await requireSession();
+  await syncSubscriptionStatuses();
+  const { id } = await params;
+  const s = await db.subscription.findUnique({
+    where: { id: Number(id) },
+    include: {
+      member: true, package: true, saleEmployee: true, trainer: true,
+      payments: { include: { receivedBy: true, commissions: true }, orderBy: { paidAt: "asc" } },
+      ptSessions: { orderBy: { startAt: "asc" } },
+    },
+  });
+  if (!s) notFound();
+  const paid = await paidAmount(s.id);
+  const debt = s.finalAmount - paid;
+  const path = `/subscriptions/${s.id}`;
+  const scheduled = s.ptSessions.filter((p) => p.status === "SCHEDULED").length;
+
+  return (
+    <div>
+      <PageHeader title={`Đăng ký ${s.code}`} subtitle={`Lập ngày ${fmtDateTime(s.createdAt)}`} />
+      <div className="grid gap-4 lg:grid-cols-3">
+        <Card title="Thông tin đăng ký">
+          <dl className="grid grid-cols-2 gap-y-1.5 text-sm">
+            <dt className="text-slate-500">Hội viên</dt><dd><Link className="text-blue-700 hover:underline" href={`/members/${s.memberId}`}>{s.member.fullName}</Link></dd>
+            <dt className="text-slate-500">Gói</dt><dd>{s.package.name}</dd>
+            <dt className="text-slate-500">Hiệu lực</dt><dd>{fmtDate(s.startDate)} – {fmtDate(s.endDate)}</dd>
+            {s.sessionsTotal && (<><dt className="text-slate-500">Buổi PT đã dùng</dt><dd>{s.sessionsUsed}/{s.sessionsTotal}</dd></>)}
+            {s.trainer && (<><dt className="text-slate-500">HLV</dt><dd>{s.trainer.fullName}</dd></>)}
+            <dt className="text-slate-500">Nhân viên tư vấn</dt><dd>{s.saleEmployee?.fullName ?? "—"}</dd>
+            <dt className="text-slate-500">Giá niêm yết</dt><dd>{money(s.listPrice)}</dd>
+            <dt className="text-slate-500">Giảm giá</dt><dd>{money(s.discount)}</dd>
+            <dt className="text-slate-500">Thành tiền</dt><dd className="font-medium">{money(s.finalAmount)}</dd>
+            <dt className="text-slate-500">Đã thu</dt><dd>{money(paid)}</dd>
+            <dt className="text-slate-500">Còn nợ</dt><dd className={debt > 0 ? "font-medium text-red-600" : ""}>{money(debt)}</dd>
+            <dt className="text-slate-500">Trạng thái</dt><dd><Badge status={s.status}>{SUB_STATUS_LABEL[s.status]}</Badge></dd>
+          </dl>
+          {s.status !== "CANCELLED" && paid === 0 && has(ACTION_ROLES.subscriptionWrite, session.role) && (
+            <div className="mt-3 border-t pt-3">
+              <ActionForm action={cancelSubscriptionAction.bind(null, s.id)} submitLabel="Hủy đăng ký" variant="danger" confirm="Hủy đăng ký này?" inline>{null}</ActionForm>
+            </div>
+          )}
+        </Card>
+
+        <Card title="Phiếu thu" className="lg:col-span-2">
+          <Table head={["Mã", "Thời gian", "Số tiền", "Phương thức", "Người thu", "Hoa hồng sale", ""]} empty={s.payments.length === 0}>
+            {s.payments.map((p) => (
+              <tr key={p.id} className={p.status === "VOID" ? "text-slate-400" : ""}>
+                <td className={td}>{p.code}</td>
+                <td className={td}>{fmtDateTime(p.paidAt)}</td>
+                <td className={`${tdNum} ${p.status === "VOID" ? "line-through" : ""}`}>{money(p.amount)}</td>
+                <td className={td}>{PAYMENT_METHOD_LABEL[p.method]}</td>
+                <td className={td}>{p.receivedBy?.fullName}</td>
+                <td className={tdNum}>{p.commissions.map((c) => money(c.amount)).join(", ")}</td>
+                <td className={td}>
+                  {p.status === "VOID" ? (
+                    <span title={p.voidReason ?? ""}><Badge status="VOID">Đã hủy</Badge> <span className="text-xs">{p.voidReason}</span></span>
+                  ) : (
+                    has(ACTION_ROLES.paymentVoid, session.role) && (
+                      <details>
+                        <summary className="cursor-pointer text-xs text-red-600">Hủy phiếu</summary>
+                        <ActionForm action={voidPaymentAction.bind(null, p.id, path)} submitLabel="Xác nhận hủy" variant="danger" className="mt-1">
+                          <input name="reason" placeholder="Lý do hủy" className={inputCls} />
+                        </ActionForm>
+                      </details>
+                    )
+                  )}
+                </td>
+              </tr>
+            ))}
+          </Table>
+          {debt > 0 && s.status !== "CANCELLED" && has(ACTION_ROLES.paymentWrite, session.role) && (
+            <div className="mt-4 border-t pt-3">
+              <h3 className="mb-2 text-sm font-semibold">Lập phiếu thu</h3>
+              <ActionForm action={addPaymentAction.bind(null, s.id)} submitLabel="Thu tiền" resetOnSuccess>
+                <div className="grid gap-3 md:grid-cols-3">
+                  <Field label="Số tiền (đồng)"><input name="amount" type="number" step={1000} defaultValue={debt} className={inputCls} /></Field>
+                  <Field label="Phương thức">
+                    <select name="method" className={inputCls}><option value="CASH">Tiền mặt</option><option value="TRANSFER">Chuyển khoản</option><option value="CARD">Thẻ</option></select>
+                  </Field>
+                  <Field label="Ghi chú"><input name="note" className={inputCls} /></Field>
+                </div>
+              </ActionForm>
+            </div>
+          )}
+        </Card>
+
+        {s.package.type === "PT" && (
+          <Card title="Buổi PT" className="lg:col-span-3">
+            <Table head={["#", "Thời gian", "Thời lượng", "Trạng thái"]} empty={s.ptSessions.length === 0}>
+              {s.ptSessions.map((p, i) => (
+                <tr key={p.id}>
+                  <td className={td}>{i + 1}</td><td className={td}>{fmtDateTime(p.startAt)}</td><td className={td}>{p.durationMin} phút</td>
+                  <td className={td}><Badge status={p.status}>{SESSION_STATUS_LABEL[p.status]}</Badge></td>
+                </tr>
+              ))}
+            </Table>
+            {s.status === "ACTIVE" && s.sessionsUsed + scheduled < (s.sessionsTotal ?? 0) && has(ACTION_ROLES.ptSchedule, session.role) && (
+              <div className="mt-3 border-t pt-3">
+                <ActionForm action={schedulePtAction.bind(null, s.id)} submitLabel="Xếp lịch PT" inline>
+                  <input type="datetime-local" name="startAt" defaultValue={toDateTimeInput(new Date())} className={inputCls} />
+                  <select name="durationMin" className={inputCls} defaultValue="60"><option value="60">60 phút</option><option value="90">90 phút</option></select>
+                </ActionForm>
+              </div>
+            )}
+          </Card>
+        )}
+      </div>
+    </div>
+  );
+}

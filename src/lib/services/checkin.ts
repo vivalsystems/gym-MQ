@@ -1,0 +1,80 @@
+import { db, type Tx } from "../db";
+import { addDays, diffDays, startOfDay } from "../dates";
+import { getNumber } from "../settings";
+import { assertBiz } from "./errors";
+import { paidAmount, syncSubscriptionStatuses } from "./subscription";
+
+/** BR-07: đăng ký cho phép vào phòng tập tại ngày `at`, ưu tiên hạn xa nhất. */
+export async function findAccessSubscription(memberId: number, at: Date, client: Tx | typeof db = db) {
+  const day = startOfDay(at);
+  const subs = await client.subscription.findMany({
+    where: { memberId, status: "ACTIVE", startDate: { lte: day }, endDate: { gte: day } },
+    include: { package: true },
+    orderBy: { endDate: "desc" },
+  });
+  return (
+    subs.find(
+      (s) => s.package.type === "MEMBERSHIP" || (s.sessionsTotal ?? 0) > s.sessionsUsed,
+    ) ?? null
+  );
+}
+
+export async function findMemberByKeyword(keyword: string) {
+  const k = keyword.trim();
+  return db.member.findFirst({
+    where: { OR: [{ code: k.toUpperCase() }, { phone: k }] },
+  });
+}
+
+export type CheckInResult = {
+  checkInId: number;
+  memberName: string;
+  memberCode: string;
+  packageName: string;
+  endDate: Date;
+  ptRemaining: number | null;
+  warnings: string[];
+};
+
+/** UC07: check-in theo mã hội viên hoặc số điện thoại. BR-07, BR-08 */
+export async function checkIn(keyword: string, at: Date = new Date()): Promise<CheckInResult> {
+  await syncSubscriptionStatuses();
+  const member = await findMemberByKeyword(keyword);
+  assertBiz(member, "Không tìm thấy hội viên với mã/số điện thoại này");
+  assertBiz(member.status === "ACTIVE", "Hội viên đã ngừng hoạt động");
+
+  const sub = await findAccessSubscription(member.id, at);
+  assertBiz(sub, `${member.fullName} không có gói tập còn hiệu lực. Vui lòng gia hạn.`);
+
+  const open = await db.checkIn.findFirst({
+    where: { memberId: member.id, checkOutAt: null, checkInAt: { gte: startOfDay(at), lt: addDays(startOfDay(at), 1) } },
+  });
+  assertBiz(!open, `${member.fullName} đã check-in lúc trước và chưa check-out`);
+
+  const ci = await db.checkIn.create({
+    data: { memberId: member.id, subscriptionId: sub.id, checkInAt: at },
+  });
+
+  const warnings: string[] = [];
+  const debt = sub.finalAmount - (await paidAmount(sub.id));
+  if (debt > 0) warnings.push(`Còn nợ ${debt.toLocaleString("vi-VN")} đ`);
+  const warnDays = await getNumber("EXPIRY_WARNING_DAYS", at);
+  const left = diffDays(at, sub.endDate);
+  if (left <= warnDays) warnings.push(`Gói còn ${left} ngày là hết hạn`);
+  const ptRemaining = sub.sessionsTotal ? sub.sessionsTotal - sub.sessionsUsed : null;
+  if (ptRemaining !== null && ptRemaining <= 2) warnings.push(`Còn ${ptRemaining} buổi PT`);
+
+  return {
+    checkInId: ci.id,
+    memberName: member.fullName,
+    memberCode: member.code,
+    packageName: sub.package.name,
+    endDate: sub.endDate,
+    ptRemaining,
+    warnings,
+  };
+}
+
+export async function checkOut(checkInId: number, at: Date = new Date()) {
+  await db.checkIn.update({ where: { id: checkInId }, data: { checkOutAt: at } });
+}

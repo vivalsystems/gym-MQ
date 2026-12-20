@@ -1,0 +1,30 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { z } from "zod";
+import { db } from "@/lib/db";
+import { requireRole } from "@/lib/auth";
+import { ACTION_ROLES } from "@/lib/permissions";
+import { SETTING_KEYS } from "@/lib/settings";
+import { formObject, run, zDate, zText, type ActionState } from "@/lib/action";
+import { parseDateInput } from "@/lib/dates";
+import { assertBiz } from "@/lib/services/errors";
+
+const schema = z.object({ key: z.enum(SETTING_KEYS), value: zText("giá trị"), effectiveFrom: zDate("ngày hiệu lực") });
+
+/** Thêm giá trị mới cho tham số kèm ngày hiệu lực (không sửa giá trị cũ). */
+export async function addSettingAction(_: ActionState, fd: FormData): Promise<ActionState> {
+  const res = await run(async () => {
+    await requireRole(ACTION_ROLES.settingWrite);
+    const d = schema.parse(formObject(fd));
+    if (d.key === "WORK_START_TIME") assertBiz(/^\d{2}:\d{2}$/.test(d.value), "Giờ có dạng HH:MM");
+    else if (d.key !== "GYM_NAME") assertBiz(!Number.isNaN(Number(d.value)), "Giá trị phải là số (tỷ lệ dùng dấu chấm, ví dụ 0.05)");
+    const prev = await db.setting.findFirst({ where: { key: d.key }, orderBy: { effectiveFrom: "desc" } });
+    await db.setting.create({
+      data: { key: d.key, value: d.value, unit: prev?.unit, description: prev?.description ?? d.key, effectiveFrom: parseDateInput(d.effectiveFrom) },
+    });
+    return "Đã thêm giá trị tham số";
+  });
+  revalidatePath("/settings");
+  return res;
+}

@@ -1,0 +1,137 @@
+/**
+ * Kịch bản kiểm thử chức năng tự động (end-to-end) GymApp - TC01..TC19.
+ * Yêu cầu: app đang chạy tại BASE_URL (mặc định http://localhost:3000) với dữ liệu mẫu vừa seed,
+ * máy có Google Chrome. Chạy: npm run test:e2e
+ * Biến môi trường: BASE_URL, CHROME_PATH (đường dẫn chrome nếu không dùng channel "chrome").
+ */
+import { chromium } from "playwright-core";
+const B = process.env.BASE_URL ?? "http://localhost:3000";
+const b = await chromium.launch(
+  process.env.CHROME_PATH
+    ? { executablePath: process.env.CHROME_PATH, args: ["--no-sandbox"] }
+    : { channel: "chrome" },
+);
+const results = [];
+const ok = (name, cond, extra = "") => results.push(`${cond ? "PASS" : "FAIL"} ${name} ${extra}`);
+async function login(user) {
+  const ctx = await b.newContext({ viewport: { width: 1440, height: 900 } });
+  const p = await ctx.newPage();
+  p.on("pageerror", (e) => results.push("PAGEERROR " + e.message));
+  await p.goto(B + "/login");
+  await p.fill("input[name=username]", user);
+  await p.fill("input[name=password]", "123456");
+  await p.click("button[type=submit]");
+  await p.waitForURL("**/dashboard**");
+  return p;
+}
+// TC01 sai mật khẩu
+{
+  const p = await (await b.newContext()).newPage();
+  await p.goto(B + "/login"); await p.fill("input[name=username]", "admin"); await p.fill("input[name=password]", "sai");
+  await p.click("button[type=submit]"); await p.waitForTimeout(800);
+  ok("TC01 Đăng nhập sai mật khẩu bị từ chối", (await p.content()).includes("Sai tên đăng nhập"));
+}
+const lt = await login("letan");
+// TC02 Thêm hội viên
+await lt.goto(B + "/members/new");
+const phone = "09" + String(Date.now()).slice(-8);
+await lt.fill("input[name=fullName]", "Nguyễn Kiểm Thử");
+await lt.fill("input[name=phone]", phone);
+await lt.click("button[type=submit]");
+await lt.waitForURL(/\/members\/\d+$/);
+const memberId = lt.url().split("/").pop();
+ok("TC02 Thêm hội viên mới", (await lt.locator("h1").textContent()).includes("Nguyễn Kiểm Thử"), lt.url());
+// TC03 Trùng SĐT
+await lt.goto(B + "/members/new");
+await lt.fill("input[name=fullName]", "Trùng Số"); await lt.fill("input[name=phone]", phone);
+await lt.click("button[type=submit]"); await lt.waitForTimeout(800);
+ok("TC03 Từ chối trùng số điện thoại", (await lt.content()).includes("Dữ liệu bị trùng"));
+// TC04 Check-in khi chưa có gói
+await lt.goto(B + "/checkin");
+await lt.fill("input[name=keyword]", phone); await lt.click("text=Check-in >> nth=-1"); await lt.waitForTimeout(800);
+ok("TC04 Từ chối check-in khi không có gói", (await lt.content()).includes("không có gói tập còn hiệu lực"));
+// TC05 Giảm giá vượt mức
+await lt.goto(B + "/subscriptions/new?memberId=" + memberId);
+await lt.selectOption("select[name=packageId]", { label: "Gói 1 tháng - 600.000 đ" });
+await lt.fill("input[name=discount]", "200000");
+await lt.click("button[type=submit]"); await lt.waitForTimeout(800);
+ok("TC05 Chặn giảm giá vượt 20%", (await lt.content()).includes("Giảm giá tối đa"));
+// TC06 Đăng ký gói, thu trước 300.000
+await lt.fill("input[name=discount]", "0");
+await lt.selectOption("select[name=saleEmployeeId]", { index: 1 });
+await lt.fill("input[name=initialPayment]", "300000");
+await lt.click("button[type=submit]");
+await lt.waitForURL(/\/subscriptions\/\d+$/);
+const subUrl = lt.url();
+const txt = await lt.content();
+ok("TC06 Đăng ký gói + thu tiền lần 1, còn nợ 300.000", txt.includes("300.000 đ") && txt.includes("PT0"), subUrl);
+// TC07 Thu vượt công nợ
+await lt.fill("input[name=amount]", "400000"); await lt.click("text=Thu tiền"); await lt.waitForTimeout(800);
+ok("TC07 Chặn thu vượt công nợ", (await lt.content()).includes("vượt công nợ"));
+// TC08 Check-in thành công, cảnh báo nợ
+await lt.goto(B + "/checkin");
+await lt.fill("input[name=keyword]", phone); await lt.click("text=Check-in >> nth=-1"); await lt.waitForTimeout(800);
+let c = await lt.content();
+ok("TC08 Check-in thành công kèm cảnh báo còn nợ", c.includes("Mời vào") && c.includes("Còn nợ 300.000"));
+// TC09 Check-in lặp
+await lt.fill("input[name=keyword]", phone); await lt.click("text=Check-in >> nth=-1"); await lt.waitForTimeout(800);
+ok("TC09 Chặn check-in hai lần khi chưa check-out", (await lt.content()).includes("chưa check-out"));
+// TC10 Thu nốt
+await lt.goto(subUrl);
+await lt.fill("input[name=amount]", "300000"); await lt.click("text=Thu tiền"); await lt.waitForTimeout(1000);
+await lt.reload();
+c = await lt.content();
+ok("TC10 Thu nốt công nợ, còn nợ 0", c.includes("Còn nợ") && /Còn nợ<\/dt><dd[^>]*>0 đ/.test(c));
+// TC11 Lễ tân vào /payroll bị chặn
+await lt.goto(B + "/payroll");
+ok("TC11 Lễ tân không truy cập được Bảng lương", lt.url().includes("/dashboard?denied=1"));
+
+// TC12 Kế toán hủy phiếu thu (kỳ chưa duyệt)
+const kt = await login("ketoan");
+await kt.goto(subUrl);
+await kt.locator("summary", { hasText: "Hủy phiếu" }).first().click();
+await kt.fill("input[name=reason]", "Thu nhầm số tiền");
+await kt.click("text=Xác nhận hủy"); await kt.waitForTimeout(1000); await kt.reload();
+c = await kt.content();
+ok("TC12 Hủy phiếu thu có lưu vết, công nợ tăng lại", c.includes("Đã hủy") && c.includes("Thu nhầm số tiền") && c.includes("300.000 đ"));
+// TC13 Tính lương kỳ hiện tại
+await kt.goto(B + "/payroll");
+await kt.click("text=Tính lương"); await kt.waitForTimeout(1500);
+ok("TC13 Kế toán tính bảng lương kỳ hiện tại", (await kt.content()).includes("Đã tính bảng lương"));
+// TC14 PT xác nhận buổi
+const pt = await login("pt1");
+await pt.goto(B + "/pt");
+const before = await pt.locator("button", { hasText: "Hoàn thành" }).count();
+if (before > 0) {
+  // buổi đầu tiên đang SCHEDULED
+  await pt.locator("button", { hasText: "Hoàn thành" }).first().click(); await pt.waitForTimeout(1000);
+  ok("TC14 HLV xác nhận buổi PT hoàn thành", (await pt.content()).includes("Đã cập nhật") || (await pt.locator("button", { hasText: "Hoàn thành" }).count()) < before);
+} else ok("TC14 HLV xác nhận buổi PT hoàn thành", false, "không có buổi");
+await pt.goto(B + "/reports");
+ok("TC15 HLV không truy cập được Báo cáo", pt.url().includes("denied=1"));
+await pt.goto(B + "/commissions");
+ok("TC16 HLV chỉ thấy hoa hồng của mình", !(await pt.content()).includes("Vũ Ngọc Anh"));
+// TC17 Admin duyệt bảng lương rồi kế toán không tính lại được
+const ad = await login("admin");
+const period = new Date(Date.now() + 7 * 3600000).toISOString().slice(0, 7);
+await ad.goto(B + "/payroll/" + period);
+ad.on("dialog", (d) => d.accept());
+await ad.click("text=Duyệt bảng lương"); await ad.waitForTimeout(1200); await ad.reload();
+ok("TC17 Quản lý duyệt bảng lương", (await ad.content()).includes("Đã duyệt"));
+await kt.goto(B + "/payroll");
+await kt.click("text=Tính lương"); await kt.waitForTimeout(1200);
+ok("TC18 Không tính lại bảng lương đã duyệt", (await kt.content()).includes("đã duyệt"));
+// TC19 Hủy phiếu thu thuộc kỳ đã duyệt
+await kt.goto(subUrl);
+const hasVoid = await kt.locator("summary", { hasText: "Hủy phiếu" }).count();
+if (hasVoid) {
+  await kt.locator("summary", { hasText: "Hủy phiếu" }).first().click();
+  await kt.fill("input[name=reason]", "Thử hủy sau khi duyệt");
+  await kt.click("text=Xác nhận hủy"); await kt.waitForTimeout(1000);
+  ok("TC19 Chặn hủy phiếu thu khi kỳ lương đã duyệt", (await kt.content()).includes("đã duyệt, không thể hủy"));
+}
+console.log(results.join("\n"));
+const failed = results.filter((r) => !r.startsWith("PASS")).length;
+console.log(`\nKết quả: ${results.length - failed}/${results.length} đạt`);
+await b.close();
+process.exit(failed ? 1 : 0);

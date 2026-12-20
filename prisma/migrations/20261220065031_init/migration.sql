@@ -217,7 +217,7 @@ CREATE TABLE "PayrollItem" (
     "saleCommission" INTEGER NOT NULL,
     "ptCommission" INTEGER NOT NULL,
     "lateCount" INTEGER NOT NULL,
-    "latePenalty" INTEGER NOT NULL,
+    "attendanceBonus" INTEGER NOT NULL,
     "netPay" INTEGER NOT NULL,
     CONSTRAINT "PayrollItem_payrollId_fkey" FOREIGN KEY ("payrollId") REFERENCES "Payroll" ("id") ON DELETE CASCADE ON UPDATE CASCADE,
     CONSTRAINT "PayrollItem_employeeId_fkey" FOREIGN KEY ("employeeId") REFERENCES "Employee" ("id") ON DELETE RESTRICT ON UPDATE CASCADE

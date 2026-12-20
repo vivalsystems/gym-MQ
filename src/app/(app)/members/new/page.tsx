@@ -1,0 +1,15 @@
+import { ActionForm } from "@/components/action-form";
+import { Card, PageHeader } from "@/components/ui";
+import { MemberFields } from "../member-form";
+import { createMember } from "../actions";
+
+export default function NewMemberPage() {
+  return (
+    <div className="max-w-3xl">
+      <PageHeader title="Thêm hội viên" subtitle="Mã hội viên được sinh tự động" />
+      <Card>
+        <ActionForm action={createMember} submitLabel="Thêm hội viên"><MemberFields /></ActionForm>
+      </Card>
+    </div>
+  );
+}

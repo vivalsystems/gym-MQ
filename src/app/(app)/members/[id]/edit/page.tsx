@@ -1,0 +1,20 @@
+import { notFound } from "next/navigation";
+import { db } from "@/lib/db";
+import { ActionForm } from "@/components/action-form";
+import { Card, PageHeader } from "@/components/ui";
+import { MemberFields } from "../../member-form";
+import { updateMember } from "../../actions";
+
+export default async function EditMemberPage({ params }: PageProps<"/members/[id]/edit">) {
+  const { id } = await params;
+  const m = await db.member.findUnique({ where: { id: Number(id) } });
+  if (!m) notFound();
+  return (
+    <div className="max-w-3xl">
+      <PageHeader title={`Sửa hội viên ${m.code}`} />
+      <Card>
+        <ActionForm action={updateMember.bind(null, m.id)}><MemberFields m={m} /></ActionForm>
+      </Card>
+    </div>
+  );
+}

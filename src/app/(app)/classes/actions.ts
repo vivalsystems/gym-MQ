@@ -1,0 +1,68 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { z } from "zod";
+import { db } from "@/lib/db";
+import { requireRole } from "@/lib/auth";
+import { ACTION_ROLES } from "@/lib/permissions";
+import { formObject, run, zDate, zId, zText, type ActionState } from "@/lib/action";
+import { parseDateTimeInput } from "@/lib/dates";
+import { assertBiz } from "@/lib/services/errors";
+import { bookClass, createClassSession, setBookingStatus } from "@/lib/services/schedule";
+
+const schema = z.object({
+  classTypeId: zId("loại lớp"),
+  trainerId: zId("huấn luyện viên"),
+  room: zText("phòng"),
+  date: zDate("ngày"),
+  start: z.string().regex(/^\d{2}:\d{2}$/, "Nhập giờ bắt đầu"),
+  durationMin: z.coerce.number().int().positive(),
+  capacity: z.coerce.number().int().positive("Sức chứa phải lớn hơn 0"),
+});
+
+export async function createClassAction(_: ActionState, fd: FormData): Promise<ActionState> {
+  const res = await run(async () => {
+    await requireRole(ACTION_ROLES.classWrite);
+    const d = schema.parse(formObject(fd));
+    const startAt = parseDateTimeInput(`${d.date}T${d.start}`);
+    await createClassSession({
+      classTypeId: d.classTypeId,
+      trainerId: d.trainerId,
+      room: d.room,
+      startAt,
+      endAt: new Date(startAt.getTime() + d.durationMin * 60_000),
+      capacity: d.capacity,
+    });
+    return "Đã tạo buổi lớp";
+  });
+  revalidatePath("/classes");
+  return res;
+}
+
+export async function bookClassAction(sessionId: number, _: ActionState, fd: FormData): Promise<ActionState> {
+  const res = await run(async () => {
+    await requireRole(ACTION_ROLES.bookingWrite);
+    const memberId = Number(fd.get("memberId"));
+    assertBiz(memberId > 0, "Chọn hội viên");
+    await bookClass(sessionId, memberId);
+    return "Đã đặt chỗ";
+  });
+  revalidatePath(`/classes/${sessionId}`);
+  return res;
+}
+
+export async function bookingStatusAction(bookingId: number, sessionId: number, status: "ATTENDED" | "NO_SHOW" | "CANCELLED") {
+  const s = await requireRole(ACTION_ROLES.classAttendance);
+  if (s.role === "TRAINER") {
+    const cls = await db.classSession.findUnique({ where: { id: sessionId } });
+    if (cls?.trainerId !== s.employeeId) throw new Error("Bạn chỉ điểm danh lớp của mình");
+  }
+  await setBookingStatus(bookingId, status);
+  revalidatePath(`/classes/${sessionId}`);
+}
+
+export async function finishClassAction(sessionId: number, status: "DONE" | "CANCELLED") {
+  await requireRole(ACTION_ROLES.classAttendance);
+  await db.classSession.update({ where: { id: sessionId }, data: { status } });
+  revalidatePath(`/classes/${sessionId}`);
+}

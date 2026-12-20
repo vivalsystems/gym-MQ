@@ -1,0 +1,55 @@
+import "server-only";
+import { cookies } from "next/headers";
+import { redirect } from "next/navigation";
+import bcrypt from "bcryptjs";
+import { db } from "./db";
+import type { Role } from "./constants";
+import { SESSION_COOKIE, SESSION_HOURS, signSession, verifySession, type SessionPayload } from "./session";
+
+export async function getSession() {
+  const store = await cookies();
+  return verifySession(store.get(SESSION_COOKIE)?.value);
+}
+
+/** Dùng trong trang: chưa đăng nhập thì chuyển về /login. */
+export async function requireSession() {
+  const s = await getSession();
+  if (!s) redirect("/login");
+  return s;
+}
+
+/** Dùng trong Server Action: kiểm tra vai trò, ném lỗi nếu không đủ quyền. */
+export async function requireRole(roles: readonly Role[]): Promise<SessionPayload> {
+  const s = await getSession();
+  if (!s) throw new Error("Phiên đăng nhập đã hết hạn, vui lòng đăng nhập lại");
+  if (!roles.includes(s.role)) throw new Error("Bạn không có quyền thực hiện thao tác này");
+  return s;
+}
+
+export async function login(username: string, password: string) {
+  const user = await db.user.findUnique({ where: { username }, include: { employee: true } });
+  if (!user || !user.isActive) return false;
+  const ok = await bcrypt.compare(password, user.passwordHash);
+  if (!ok) return false;
+  const token = await signSession({
+    userId: user.id,
+    username: user.username,
+    role: user.role as Role,
+    employeeId: user.employeeId,
+    fullName: user.employee?.fullName ?? user.username,
+  });
+  const store = await cookies();
+  store.set(SESSION_COOKIE, token, {
+    httpOnly: true,
+    sameSite: "lax",
+    secure: process.env.NODE_ENV === "production",
+    path: "/",
+    maxAge: SESSION_HOURS * 3600,
+  });
+  return true;
+}
+
+export async function logout() {
+  const store = await cookies();
+  store.delete(SESSION_COOKIE);
+}

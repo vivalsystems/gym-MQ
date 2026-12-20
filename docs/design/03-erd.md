@@ -62,7 +62,7 @@ erDiagram
 | PtSession | Buổi PT | subscriptionId, memberId, trainerId, startAt, durationMin, status | |
 | Commission | Hoa hồng | employeeId, type, period, baseAmount, rate, amount, paymentId, ptSessionId | ptSessionId duy nhất (1 buổi 1 hoa hồng) |
 | Payroll | Bảng lương kỳ | period, standardDays, status, approvedAt | period duy nhất |
-| PayrollItem | Dòng lương | payrollId, employeeId, baseSalary, workDays, salaryByDays, allowance, saleCommission, ptCommission, lateCount, latePenalty, netPay | duy nhất (payrollId, employeeId) |
+| PayrollItem | Dòng lương | payrollId, employeeId, baseSalary, workDays, salaryByDays, allowance, saleCommission, ptCommission, lateCount, attendanceBonus, netPay | duy nhất (payrollId, employeeId) |
 
 ## 3. Giá trị miền (enum)
 

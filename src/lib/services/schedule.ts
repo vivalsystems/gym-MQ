@@ -1,0 +1,134 @@
+import { db, type Tx } from "../db";
+import { periodOf } from "../dates";
+import { getNumber } from "../settings";
+import { findAccessSubscription } from "./checkin";
+import { assertBiz } from "./errors";
+
+/** BR-09: HLV có buổi lớp/PT khác chồng thời gian [start, end) hay không. */
+export async function trainerBusy(
+  tx: Tx | typeof db,
+  trainerId: number,
+  start: Date,
+  end: Date,
+  exclude?: { classId?: number; ptId?: number },
+) {
+  const cls = await tx.classSession.findFirst({
+    where: {
+      trainerId,
+      status: { not: "CANCELLED" },
+      startAt: { lt: end },
+      endAt: { gt: start },
+      id: exclude?.classId ? { not: exclude.classId } : undefined,
+    },
+  });
+  if (cls) return true;
+  // Buổi PT không lưu endAt: lấy các buổi bắt đầu trong khoảng [start - 4h, end) rồi so sánh.
+  const pts = await tx.ptSession.findMany({
+    where: {
+      trainerId,
+      status: { in: ["SCHEDULED", "DONE"] },
+      startAt: { gte: new Date(start.getTime() - 4 * 3600_000), lt: end },
+      id: exclude?.ptId ? { not: exclude.ptId } : undefined,
+    },
+  });
+  return pts.some((p) => new Date(p.startAt.getTime() + p.durationMin * 60_000) > start);
+}
+
+export async function createClassSession(input: {
+  classTypeId: number;
+  trainerId: number;
+  room: string;
+  startAt: Date;
+  endAt: Date;
+  capacity: number;
+}) {
+  assertBiz(input.endAt > input.startAt, "Giờ kết thúc phải sau giờ bắt đầu");
+  assertBiz(input.capacity > 0, "Sức chứa phải lớn hơn 0");
+  assertBiz(!(await trainerBusy(db, input.trainerId, input.startAt, input.endAt)), "HLV đã có lịch trùng thời gian");
+  return db.classSession.create({ data: input });
+}
+
+/** BR-10: đặt chỗ lớp. */
+export async function bookClass(sessionId: number, memberId: number) {
+  return db.$transaction(async (tx) => {
+    const s = await tx.classSession.findUnique({ where: { id: sessionId } });
+    assertBiz(s && s.status === "SCHEDULED", "Buổi lớp không còn nhận đặt chỗ");
+    const count = await tx.classBooking.count({
+      where: { sessionId, status: { in: ["BOOKED", "ATTENDED"] } },
+    });
+    assertBiz(count < s.capacity, "Lớp đã đủ chỗ");
+    const sub = await findAccessSubscription(memberId, s.startAt, tx);
+    assertBiz(sub, "Hội viên không có gói còn hiệu lực vào ngày diễn ra lớp");
+    const existed = await tx.classBooking.findUnique({ where: { sessionId_memberId: { sessionId, memberId } } });
+    if (existed) {
+      assertBiz(existed.status === "CANCELLED", "Hội viên đã đặt chỗ lớp này");
+      return tx.classBooking.update({ where: { id: existed.id }, data: { status: "BOOKED" } });
+    }
+    return tx.classBooking.create({ data: { sessionId, memberId } });
+  });
+}
+
+export async function setBookingStatus(bookingId: number, status: "ATTENDED" | "NO_SHOW" | "CANCELLED") {
+  return db.classBooking.update({ where: { id: bookingId }, data: { status } });
+}
+
+export async function createPtSession(input: { subscriptionId: number; startAt: Date; durationMin: number }) {
+  return db.$transaction(async (tx) => {
+    const sub = await tx.subscription.findUnique({ where: { id: input.subscriptionId }, include: { package: true } });
+    assertBiz(sub && sub.package.type === "PT" && sub.trainerId, "Đăng ký không phải gói PT");
+    assertBiz(sub.status === "ACTIVE", "Gói PT không còn hiệu lực");
+    const scheduled = await tx.ptSession.count({ where: { subscriptionId: sub.id, status: "SCHEDULED" } });
+    assertBiz(sub.sessionsUsed + scheduled < (sub.sessionsTotal ?? 0), "Đã xếp lịch hết số buổi còn lại của gói");
+    assertBiz(input.startAt <= sub.endDate, "Thời gian vượt quá hạn sử dụng của gói");
+    const end = new Date(input.startAt.getTime() + input.durationMin * 60_000);
+    assertBiz(!(await trainerBusy(tx, sub.trainerId, input.startAt, end)), "HLV đã có lịch trùng thời gian");
+    return tx.ptSession.create({
+      data: {
+        subscriptionId: sub.id,
+        memberId: sub.memberId,
+        trainerId: sub.trainerId,
+        startAt: input.startAt,
+        durationMin: input.durationMin,
+      },
+    });
+  });
+}
+
+/** BR-11: xác nhận buổi PT hoàn thành -> trừ buổi + sinh hoa hồng PT. */
+export async function completePtSession(id: number) {
+  return db.$transaction(async (tx) => {
+    const pt = await tx.ptSession.findUnique({ where: { id }, include: { subscription: true } });
+    assertBiz(pt, "Không tìm thấy buổi PT");
+    assertBiz(pt.status === "SCHEDULED", "Buổi PT đã được xử lý");
+    const sub = pt.subscription;
+    const total = sub.sessionsTotal ?? 0;
+    assertBiz(sub.status === "ACTIVE" && sub.sessionsUsed < total, "Gói PT đã hết buổi hoặc hết hạn");
+
+    const used = sub.sessionsUsed + 1;
+    await tx.subscription.update({
+      where: { id: sub.id },
+      data: { sessionsUsed: used, status: used >= total ? "EXPIRED" : "ACTIVE" },
+    });
+    await tx.ptSession.update({ where: { id }, data: { status: "DONE" } });
+
+    const unitPrice = Math.round(sub.finalAmount / total);
+    const rate = await getNumber("PT_COMMISSION_RATE", pt.startAt, tx);
+    await tx.commission.create({
+      data: {
+        employeeId: pt.trainerId,
+        type: "PT",
+        period: periodOf(pt.startAt),
+        baseAmount: unitPrice,
+        rate,
+        amount: Math.round(unitPrice * rate),
+        ptSessionId: pt.id,
+      },
+    });
+  });
+}
+
+export async function setPtStatus(id: number, status: "CANCELLED" | "NO_SHOW") {
+  const pt = await db.ptSession.findUnique({ where: { id } });
+  assertBiz(pt && pt.status === "SCHEDULED", "Chỉ cập nhật được buổi đang ở trạng thái đã lên lịch");
+  return db.ptSession.update({ where: { id }, data: { status } });
+}

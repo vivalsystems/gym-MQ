@@ -14,7 +14,7 @@ ngay: 20/12/2026
 | Ngôn ngữ | TypeScript | 5.x |
 | Framework full-stack | Next.js (App Router, React Server Components, Server Actions) | 16.5.3 |
 | UI | React | 19.3 |
-| CSS | Tailwind CSS | 4.3 |
+| CSS | Tailwind CSS (component giao diện tự viết, không dùng thư viện UI) | 4.3 |
 | ORM | Prisma ORM (driver adapter better-sqlite3) | 7.10.1 |
 | CSDL | SQLite (demo); PostgreSQL (triển khai thật) | |
 | Xác thực | JWT (thư viện jose, HS256) trong cookie httpOnly; băm mật khẩu bcryptjs | jose 6.3, bcryptjs 3.0 |

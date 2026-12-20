@@ -1,0 +1,40 @@
+import { z } from "zod";
+import { BusinessError } from "./services/errors";
+
+// Kết quả trả về của mọi Server Action dùng với <ActionForm>.
+export type ActionState = { error?: string | null; ok?: string | null; at?: number };
+export const initialState: ActionState = {};
+
+/** Chạy một thao tác, chuyển lỗi nghiệp vụ / lỗi dữ liệu thành thông báo hiển thị được. */
+export async function run(fn: () => Promise<string | void>): Promise<ActionState> {
+  try {
+    const ok = await fn();
+    return { ok: ok ?? "Đã lưu", at: Date.now() };
+  } catch (e) {
+    if (e instanceof z.ZodError) return { error: e.issues.map((i) => i.message).join("; "), at: Date.now() };
+    if (e instanceof BusinessError) return { error: e.message, at: Date.now() };
+    if (e instanceof Error && /quyền|đăng nhập/.test(e.message)) return { error: e.message, at: Date.now() };
+    // Lỗi trùng khóa duy nhất của Prisma
+    if (typeof e === "object" && e && "code" in e && (e as { code: string }).code === "P2002") {
+      return { error: "Dữ liệu bị trùng (mã, số điện thoại hoặc tên đăng nhập đã tồn tại)", at: Date.now() };
+    }
+    console.error(e);
+    return { error: "Có lỗi hệ thống, vui lòng thử lại", at: Date.now() };
+  }
+}
+
+// Bộ chuyển đổi dữ liệu form dùng chung với zod
+export const zMoney = (label: string) =>
+  z.coerce
+    .number({ message: `${label} phải là số` })
+    .int(`${label} phải là số nguyên`)
+    .min(0, `${label} không được âm`);
+export const zId = (label: string) => z.coerce.number({ message: `Chưa chọn ${label}` }).int().positive(`Chưa chọn ${label}`);
+export const zOptId = z.preprocess((v) => (v === "" || v == null ? null : Number(v)), z.number().int().positive().nullable());
+export const zText = (label: string, min = 1) => z.string().trim().min(min, `Nhập ${label}`);
+export const zOptText = z.preprocess((v) => (typeof v === "string" && v.trim() !== "" ? v.trim() : null), z.string().nullable());
+export const zDate = (label: string) => z.string().regex(/^\d{4}-\d{2}-\d{2}$/, `Nhập ${label}`);
+
+export function formObject(fd: FormData) {
+  return Object.fromEntries(fd.entries());
+}

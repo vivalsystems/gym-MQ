@@ -278,7 +278,9 @@ model Payroll {
 }
 
 /// Lương đơn giản hóa (không tính BHXH, thuế TNCN):
-/// netPay = salaryByDays + allowance + saleCommission + ptCommission - latePenalty
+/// netPay = salaryByDays + allowance + saleCommission + ptCommission + attendanceBonus
+/// Không phạt tiền/cắt lương khi đi muộn (BLLĐ 2019, Điều 127 khoản 2);
+/// đi muộn chỉ làm giảm thưởng chuyên cần theo quy chế thưởng (Điều 104).
 model PayrollItem {
   id             Int      @id @default(autoincrement())
   payrollId      Int
@@ -292,7 +294,7 @@ model PayrollItem {
   saleCommission Int
   ptCommission   Int
   lateCount      Int
-  latePenalty    Int
+  attendanceBonus Int
   netPay         Int
 
   @@unique([payrollId, employeeId])
