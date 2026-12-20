@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { db } from "@/lib/db";
 import { requireRole } from "@/lib/auth";
+import { logAction } from "@/lib/audit-log";
 import { ACTION_ROLES } from "@/lib/permissions";
 import { run, type ActionState } from "@/lib/action";
 import { completePtSession, setPtStatus } from "@/lib/services/schedule";
@@ -17,6 +18,7 @@ export async function ptStatusAction(id: number, status: "DONE" | "CANCELLED" | 
     }
     if (status === "DONE") await completePtSession(id);
     else await setPtStatus(id, status);
+    await logAction(s, "STATUS", "PtSession", id, `Buổi PT #${id}: ${status}`);
     return "Đã cập nhật";
   });
   revalidatePath("/pt");

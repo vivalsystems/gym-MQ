@@ -4,12 +4,12 @@ import { db } from "@/lib/db";
 import { requireSession } from "@/lib/auth";
 import { ACTION_ROLES } from "@/lib/permissions";
 import { fmtDate, fmtDateTime, money } from "@/lib/format";
-import { toDateTimeInput } from "@/lib/dates";
-import { PAYMENT_METHOD_LABEL, SESSION_STATUS_LABEL, SUB_STATUS_LABEL } from "@/lib/constants";
+import { toDateInput, toDateTimeInput, today } from "@/lib/dates";
+import { FREEZE_STATUS_LABEL, PAYMENT_METHOD_LABEL, SESSION_STATUS_LABEL, SUB_STATUS_LABEL } from "@/lib/constants";
 import { paidAmount, syncSubscriptionStatuses } from "@/lib/services/subscription";
 import { ActionForm } from "@/components/action-form";
 import { Badge, Card, Field, PageHeader, Table, inputCls, td, tdNum } from "@/components/ui";
-import { addPaymentAction, cancelSubscriptionAction, schedulePtAction, voidPaymentAction } from "../actions";
+import { addPaymentAction, cancelSubscriptionAction, createFreezeAction, endFreezeAction, schedulePtAction, voidPaymentAction } from "../actions";
 
 const has = (roles: readonly string[], r: string) => roles.includes(r);
 
@@ -23,9 +23,12 @@ export default async function SubscriptionDetailPage({ params }: PageProps<"/sub
       member: true, package: true, saleEmployee: true, trainer: true,
       payments: { include: { receivedBy: true, commissions: true }, orderBy: { paidAt: "asc" } },
       ptSessions: { orderBy: { startAt: "asc" } },
+      freezes: { orderBy: { fromDate: "asc" } },
     },
   });
   if (!s) notFound();
+  // Nhân viên kinh doanh chỉ xem đăng ký do mình bán
+  if (session.role === "SALES" && s.saleEmployeeId !== session.employeeId) notFound();
   const paid = await paidAmount(s.id);
   const debt = s.finalAmount - paid;
   const path = `/subscriptions/${s.id}`;
@@ -61,7 +64,11 @@ export default async function SubscriptionDetailPage({ params }: PageProps<"/sub
           <Table head={["Mã", "Thời gian", "Số tiền", "Phương thức", "Người thu", "Hoa hồng sale", ""]} empty={s.payments.length === 0}>
             {s.payments.map((p) => (
               <tr key={p.id} className={p.status === "VOID" ? "text-slate-400" : ""}>
-                <td className={td}>{p.code}</td>
+                <td className={td}>
+                  {has(ACTION_ROLES.paymentPrint, session.role) ? (
+                    <Link href={`/payments/${p.id}/print`} target="_blank" className="text-blue-700 hover:underline" title="In phiếu thu">{p.code}</Link>
+                  ) : p.code}
+                </td>
                 <td className={td}>{fmtDateTime(p.paidAt)}</td>
                 <td className={`${tdNum} ${p.status === "VOID" ? "line-through" : ""}`}>{money(p.amount)}</td>
                 <td className={td}>{PAYMENT_METHOD_LABEL[p.method]}</td>
@@ -99,6 +106,40 @@ export default async function SubscriptionDetailPage({ params }: PageProps<"/sub
             </div>
           )}
         </Card>
+
+        {(s.freezes.length > 0 || has(ACTION_ROLES.freezeWrite, session.role)) && (
+          <Card title="Bảo lưu gói" className="lg:col-span-3">
+            <Table head={["Từ ngày", "Đến ngày", "Số ngày", "Lý do", "Trạng thái", ""]} empty={s.freezes.length === 0}>
+              {s.freezes.map((f) => (
+                <tr key={f.id} className={f.status === "CANCELLED" ? "text-slate-400" : ""}>
+                  <td className={td}>{fmtDate(f.fromDate)}</td>
+                  <td className={td}>{fmtDate(f.toDate)}</td>
+                  <td className={tdNum}>{f.days}</td>
+                  <td className={td}>{f.reason}</td>
+                  <td className={td}><Badge status={f.status === "ACTIVE" ? (f.toDate < today() ? "DONE" : "SCHEDULED") : f.status}>{f.status === "ACTIVE" && f.toDate < today() ? "Đã hết kỳ" : FREEZE_STATUS_LABEL[f.status]}</Badge></td>
+                  <td className={td}>
+                    {f.status === "ACTIVE" && f.toDate >= today() && has(ACTION_ROLES.freezeWrite, session.role) && (
+                      <ActionForm action={endFreezeAction.bind(null, f.id, s.id)} submitLabel={f.fromDate > today() ? "Hủy kỳ" : "Kết thúc sớm"} variant="danger" confirm="Kết thúc kỳ bảo lưu này? Số ngày chưa dùng được trả lại." inline>{null}</ActionForm>
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </Table>
+            {(s.status === "ACTIVE" || s.status === "FROZEN") && has(ACTION_ROLES.freezeWrite, session.role) && (
+              <div className="mt-3 border-t pt-3">
+                <h3 className="mb-2 text-sm font-semibold">Đăng ký bảo lưu</h3>
+                <ActionForm action={createFreezeAction.bind(null, s.id)} submitLabel="Bảo lưu" resetOnSuccess>
+                  <div className="grid gap-3 md:grid-cols-3">
+                    <Field label="Từ ngày"><input type="date" name="fromDate" defaultValue={toDateInput(today())} className={inputCls} /></Field>
+                    <Field label="Số ngày"><input type="number" name="days" min={1} defaultValue={7} className={inputCls} /></Field>
+                    <Field label="Lý do"><input name="reason" placeholder="Ví dụ: đi công tác, ốm" className={inputCls} /></Field>
+                  </div>
+                </ActionForm>
+                <p className="mt-2 text-xs text-slate-500">Ngày kết thúc gói tự lùi đúng số ngày bảo lưu. Giới hạn số ngày và số lần theo tham số hệ thống.</p>
+              </div>
+            )}
+          </Card>
+        )}
 
         {s.package.type === "PT" && (
           <Card title="Buổi PT" className="lg:col-span-3">

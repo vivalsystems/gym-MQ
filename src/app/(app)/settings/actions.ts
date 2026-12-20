@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { db } from "@/lib/db";
 import { requireRole } from "@/lib/auth";
+import { logAction } from "@/lib/audit-log";
 import { ACTION_ROLES } from "@/lib/permissions";
 import { SETTING_KEYS } from "@/lib/settings";
 import { formObject, run, zDate, zText, type ActionState } from "@/lib/action";
@@ -15,7 +16,7 @@ const schema = z.object({ key: z.enum(SETTING_KEYS), value: zText("giá trị"),
 /** Thêm giá trị mới cho tham số kèm ngày hiệu lực (không sửa giá trị cũ). */
 export async function addSettingAction(_: ActionState, fd: FormData): Promise<ActionState> {
   const res = await run(async () => {
-    await requireRole(ACTION_ROLES.settingWrite);
+    const s = await requireRole(ACTION_ROLES.settingWrite);
     const d = schema.parse(formObject(fd));
     if (d.key === "WORK_START_TIME") assertBiz(/^\d{2}:\d{2}$/.test(d.value), "Giờ có dạng HH:MM");
     else if (d.key !== "GYM_NAME") assertBiz(!Number.isNaN(Number(d.value)), "Giá trị phải là số (tỷ lệ dùng dấu chấm, ví dụ 0.05)");
@@ -23,6 +24,7 @@ export async function addSettingAction(_: ActionState, fd: FormData): Promise<Ac
     await db.setting.create({
       data: { key: d.key, value: d.value, unit: prev?.unit, description: prev?.description ?? d.key, effectiveFrom: parseDateInput(d.effectiveFrom) },
     });
+    await logAction(s, "UPDATE", "Setting", d.key, `Tham số ${d.key} = ${d.value} từ ${d.effectiveFrom}`, { previous: prev?.value ?? null });
     return "Đã thêm giá trị tham số";
   });
   revalidatePath("/settings");

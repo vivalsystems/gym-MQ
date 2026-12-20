@@ -9,7 +9,7 @@ export default async function CommissionsPage({ searchParams }: PageProps<"/comm
   const session = await requireSession();
   const sp = await searchParams;
   const period = typeof sp.period === "string" && /^\d{4}-\d{2}$/.test(sp.period) ? sp.period : periodOf(today());
-  const onlyMine = session.role === "TRAINER";
+  const onlyMine = session.role === "TRAINER" || session.role === "SALES";
   const list = await db.commission.findMany({
     where: { period, employeeId: onlyMine ? (session.employeeId ?? -1) : undefined },
     include: { employee: true, payment: { include: { member: true } }, ptSession: { include: { member: true } } },

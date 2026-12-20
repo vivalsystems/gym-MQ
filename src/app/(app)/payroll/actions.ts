@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { requireRole } from "@/lib/auth";
+import { logAction } from "@/lib/audit-log";
 import { ACTION_ROLES } from "@/lib/permissions";
 import { run, type ActionState } from "@/lib/action";
 import { approvePayroll, computePayroll } from "@/lib/services/payroll";
@@ -9,8 +10,9 @@ import { approvePayroll, computePayroll } from "@/lib/services/payroll";
 export async function computePayrollAction(fixedPeriod: string | null, _: ActionState, fd: FormData): Promise<ActionState> {
   const period = fixedPeriod ?? String(fd.get("period") ?? "");
   const res = await run(async () => {
-    await requireRole(ACTION_ROLES.payrollCompute);
+    const s = await requireRole(ACTION_ROLES.payrollCompute);
     await computePayroll(period);
+    await logAction(s, "COMPUTE", "Payroll", period, `Tính bảng lương kỳ ${period}`);
     return `Đã tính bảng lương kỳ ${period}`;
   });
   revalidatePath("/payroll");
@@ -19,8 +21,9 @@ export async function computePayrollAction(fixedPeriod: string | null, _: Action
 
 export async function approvePayrollAction(period: string, _: ActionState): Promise<ActionState> {
   const res = await run(async () => {
-    await requireRole(ACTION_ROLES.payrollApprove);
+    const s = await requireRole(ACTION_ROLES.payrollApprove);
     await approvePayroll(period);
+    await logAction(s, "APPROVE", "Payroll", period, `Duyệt bảng lương kỳ ${period}`);
     return "Đã duyệt bảng lương";
   });
   revalidatePath("/payroll");

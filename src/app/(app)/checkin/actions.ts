@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { requireRole } from "@/lib/auth";
+import { logAction } from "@/lib/audit-log";
 import { ACTION_ROLES } from "@/lib/permissions";
 import { BusinessError } from "@/lib/services/errors";
 import { checkIn, checkOut, type CheckInResult } from "@/lib/services/checkin";
@@ -10,10 +11,11 @@ export type CheckInState = { error?: string; result?: CheckInResult; at?: number
 
 export async function checkInAction(_: CheckInState, fd: FormData): Promise<CheckInState> {
   try {
-    await requireRole(ACTION_ROLES.checkin);
+    const s = await requireRole(ACTION_ROLES.checkin);
     const keyword = String(fd.get("keyword") ?? "");
     if (!keyword.trim()) return { error: "Nhập mã hội viên hoặc số điện thoại", at: Date.now() };
     const result = await checkIn(keyword);
+    await logAction(s, "CHECKIN", "CheckIn", result.memberCode, `Check-in hội viên ${result.memberCode}`);
     revalidatePath("/checkin");
     return { result, at: Date.now() };
   } catch (e) {
@@ -23,7 +25,8 @@ export async function checkInAction(_: CheckInState, fd: FormData): Promise<Chec
 }
 
 export async function checkOutAction(id: number) {
-  await requireRole(ACTION_ROLES.checkin);
+  const s = await requireRole(ACTION_ROLES.checkin);
   await checkOut(id);
+  await logAction(s, "CHECKOUT", "CheckIn", id, `Check-out lượt #${id}`);
   revalidatePath("/checkin");
 }
