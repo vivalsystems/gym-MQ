@@ -199,7 +199,7 @@ await buoc("06:40", "letan", "Hội viên hết hạn đến tập, gia hạn t�
   const r1 = await checkIn(page, hv.code);
   ghi(p, `Check-in ${hv.code} ${hv.ten}`, r1.ok ? "LỖI" : "TỪ CHỐI ĐÚNG", r1.ok ? "Hết hạn mà vẫn vào được" : r1.text);
   await page.goto(B + hv.href);
-  await page.click("text=+ Đăng ký gói");
+  await page.click("a[href^='/subscriptions/new']");
   await page.selectOption("select[name=packageId]", { label: "Gói 1 tháng - 600.000 đ" });
   await chonSale(page, "Bùi Thanh Tùng");
   await page.fill("input[name=initialPayment]", "600000");
@@ -224,7 +224,7 @@ await buoc("07:10", "letan", "Khách mới đăng ký hội viên, gói 3 tháng
   const code = ((await noiDung(page)).match(/HV\d+/) ?? ["?"])[0];
   hvMoi = { code, ten: "Ngô Thị Mô Phỏng", href: new URL(page.url()).pathname, sdt };
   ghi(p, `Tạo hội viên mới ${code} (SĐT ${sdt})`, "OK");
-  await page.click("text=+ Đăng ký gói");
+  await page.click("a[href^='/subscriptions/new']");
   await page.selectOption("select[name=packageId]", { label: "Gói 3 tháng - 1.600.000 đ" });
   await chonSale(page, "Đặng Mai Phương");
   await page.fill("input[name=initialPayment]", "1000000");
@@ -405,9 +405,11 @@ await buoc("18:15", "letan2", "Hội viên mới quay lại thanh toán nốt c�
 });
 await buoc("18:30", "letan2", "Thu công nợ hội viên cũ khi đến tập", async (page, p) => {
   await page.goto(B + "/debts");
-  const link = page.locator("a", { hasText: "Thu tiền" }).first();
+  // Dòng công nợ đầu tiên; mở trang đăng ký của dòng đó để lập phiếu thu
+  const link = page.locator("tbody tr a[href^='/subscriptions/']").first();
   if (!(await link.count())) return ghi(p, "Thu công nợ", "BỎ QUA", "Không có công nợ");
-  const hang = (await link.locator("xpath=ancestor::tr").innerText()).split("\t").slice(0, 2).join(" ");
+  const o = (await link.locator("xpath=ancestor::tr").innerText()).split("\t").map((x) => x.trim()).filter(Boolean);
+  const hang = o.slice(0, 2).join(" ");
   await link.click();
   await page.waitForURL(/\/subscriptions\/\d+$/);
   const soTien = Number(await page.inputValue("input[name=amount]"));
@@ -452,7 +454,8 @@ await buoc("21:30", "ketoan", "Kế toán chốt sổ thu ngày", async (page, p
       .reduce((a, b) => a + b, 0),
   );
   const n = await page.locator("tbody tr").count();
-  ghi(p, `Chốt sổ thu ngày ${vnDate(homNay)}`, "OK", `${n} phiếu, tổng thu ${tien(tong)}`);
+  // Danh sách có phân trang 20 dòng: nếu đủ 20 thì có thể còn trang sau, ghi rõ để không hiểu nhầm là tổng cả ngày
+  ghi(p, `Chốt sổ thu ngày ${vnDate(homNay)}`, "OK", `${n} phiếu, tổng thu ${tien(tong)}${n >= 20 ? " (chỉ trang đầu, cần xem các trang sau)" : ""}`);
   await chup(page, "ketoan-chot-so");
 });
 

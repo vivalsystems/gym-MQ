@@ -34,7 +34,7 @@ ngay_chay: 20/12/2026
 | 06:40 | Trần Thị Lan (Lễ tân ca sáng) | Check-in HV0078 Bùi Văn Sơn | TỪ CHỐI ĐÚNG | ⛔ Bùi Văn Sơn không có gói tập còn hiệu lực. Vui lòng gia hạn. |  |
 | 06:40 | Trần Thị Lan (Lễ tân ca sáng) | Gia hạn Gói 1 tháng cho HV0078, thu đủ 600.000 đồng tiền mặt, sale Bùi Thanh Tùng | OK | Đăng ký DK000143 | `03-letan-gia-han.png` |
 | 06:40 | Trần Thị Lan (Lễ tân ca sáng) | Check-in lại HV0078 sau gia hạn | OK | Mời vào |  |
-| 07:10 | Trần Thị Lan (Lễ tân ca sáng) | Tạo hội viên mới HV0091 (SĐT 0970704769) | OK |  |  |
+| 07:10 | Trần Thị Lan (Lễ tân ca sáng) | Tạo hội viên mới HV0091 (SĐT 0970936086) | OK |  |  |
 | 07:10 | Trần Thị Lan (Lễ tân ca sáng) | Đăng ký Gói 3 tháng 1.600.000 đồng, thu trước 1.000.000 đồng chuyển khoản | OK | Còn nợ 600.000 đồng; DK000144 | `04-letan-dang-ky-moi.png` |
 | 07:10 | Trần Thị Lan (Lễ tân ca sáng) | Check-in hội viên mới HV0091 | OK | ✅ Mời vào: Ngô Thị Mô Phỏng (HV0091); ⚠️ Còn nợ 600.000 đ |  |
 | 07:45 | Trần Thị Lan (Lễ tân ca sáng) | Check-out hội viên tập sáng ra về | OK | 8/8 lượt check-out; Đang có mặt (15) | `05-letan-check-out.png` |
