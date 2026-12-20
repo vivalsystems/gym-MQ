@@ -1,5 +1,5 @@
 import { db, type Tx } from "../db";
-import { periodOf } from "../dates";
+import { periodOf, startOfDay } from "../dates";
 import { getNumber } from "../settings";
 import { findAccessSubscription } from "./checkin";
 import { assertBiz } from "./errors";
@@ -80,6 +80,11 @@ export async function createPtSession(input: { subscriptionId: number; startAt: 
     const scheduled = await tx.ptSession.count({ where: { subscriptionId: sub.id, status: "SCHEDULED" } });
     assertBiz(sub.sessionsUsed + scheduled < (sub.sessionsTotal ?? 0), "Đã xếp lịch hết số buổi còn lại của gói");
     assertBiz(input.startAt <= sub.endDate, "Thời gian vượt quá hạn sử dụng của gói");
+    const ptDay = startOfDay(input.startAt);
+    const frozen = await tx.subscriptionFreeze.findFirst({
+      where: { subscriptionId: sub.id, status: { not: "CANCELLED" }, fromDate: { lte: ptDay }, toDate: { gte: ptDay } },
+    });
+    assertBiz(!frozen, "Ngày tập rơi vào thời gian bảo lưu của gói");
     const end = new Date(input.startAt.getTime() + input.durationMin * 60_000);
     assertBiz(!(await trainerBusy(tx, sub.trainerId, input.startAt, end)), "HLV đã có lịch trùng thời gian");
     return tx.ptSession.create({

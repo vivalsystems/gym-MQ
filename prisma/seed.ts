@@ -16,7 +16,7 @@ import {
   vnDate,
   vnParts,
 } from "../src/lib/dates";
-import { createSubscriptionTx } from "../src/lib/services/subscription";
+import { createSubscriptionTx, syncSubscriptionStatuses } from "../src/lib/services/subscription";
 import { createPayment } from "../src/lib/services/payment";
 import { completePtSession, createPtSession, setPtStatus } from "../src/lib/services/schedule";
 import { saveAttendance } from "../src/lib/services/attendance";
@@ -52,7 +52,9 @@ async function clear() {
   await db.classType.deleteMany();
   await db.checkIn.deleteMany();
   await db.payment.deleteMany();
+  await db.subscriptionFreeze.deleteMany();
   await db.subscription.deleteMany();
+  await db.auditLog.deleteMany();
   await db.package.deleteMany();
   await db.member.deleteMany();
   await db.attendance.deleteMany();
@@ -78,6 +80,11 @@ async function seedSettings() {
     ["SALE_COMMISSION_RATE", "0.05", "tỷ lệ", "Hoa hồng sale trên tiền thực thu"],
     ["PT_COMMISSION_RATE", "0.4", "tỷ lệ", "Hoa hồng PT trên đơn giá buổi"],
     ["MAX_DISCOUNT_RATE", "0.2", "tỷ lệ", "Giảm giá tối đa trên giá niêm yết"],
+    ["FREEZE_MIN_DAYS", "7", "ngày", "Số ngày bảo lưu tối thiểu mỗi lần"],
+    ["FREEZE_MAX_DAYS", "30", "ngày", "Tổng số ngày bảo lưu tối đa của một gói"],
+    ["FREEZE_MAX_TIMES", "2", "lần", "Số lần bảo lưu tối đa của một gói"],
+    ["GYM_ADDRESS", "123 Nguyễn Trãi, Thanh Xuân, Hà Nội", null, "Địa chỉ in trên phiếu thu"],
+    ["GYM_PHONE", "024 3999 8888", null, "Điện thoại in trên phiếu thu"],
     ["STANDARD_WORK_DAYS", "26", "ngày", "Ngày công chuẩn tháng"],
     ["WORK_START_TIME", "08:00", "giờ", "Giờ bắt đầu ca để tính đi muộn"],
     ["LATE_GRACE_MINUTES", "10", "phút", "Số phút đi muộn được miễn"],
@@ -112,8 +119,8 @@ async function seedEmployees() {
     { fullName: "Hoàng Đức Mạnh", gender: "M", position: "TRAINER", baseSalary: 7_000_000, allowance: 500_000, user: ["pt1", "TRAINER"] },
     { fullName: "Vũ Ngọc Anh", gender: "F", position: "TRAINER", baseSalary: 7_000_000, allowance: 500_000, user: ["pt2", "TRAINER"] },
     { fullName: "Đỗ Quốc Bảo", gender: "M", position: "TRAINER", baseSalary: 7_000_000, allowance: 500_000, user: ["pt3", "TRAINER"] },
-    { fullName: "Bùi Thanh Tùng", gender: "M", position: "SALES", baseSalary: 6_000_000, allowance: 300_000, user: null },
-    { fullName: "Đặng Mai Phương", gender: "F", position: "SALES", baseSalary: 6_000_000, allowance: 300_000, user: null },
+    { fullName: "Bùi Thanh Tùng", gender: "M", position: "SALES", baseSalary: 6_000_000, allowance: 300_000, user: ["sale1", "SALES"] },
+    { fullName: "Đặng Mai Phương", gender: "F", position: "SALES", baseSalary: 6_000_000, allowance: 300_000, user: ["sale2", "SALES"] },
   ] as const;
   const out = [];
   for (const [i, e] of list.entries()) {
@@ -371,6 +378,9 @@ async function main() {
     if (k <= -2) await approvePayroll(period);
   }
 
+  console.log("Bảo lưu gói và nhật ký mẫu...");
+  await seedFreezesAndAudit();
+
   const counts = {
     members: await db.member.count(),
     subscriptions: await db.subscription.count(),
@@ -380,7 +390,54 @@ async function main() {
     commissions: await db.commission.count(),
   };
   console.log("Hoàn tất:", counts);
-  console.log("Tài khoản demo (mật khẩu 123456): admin, letan, ketoan, pt1");
+  console.log("Tài khoản demo (mật khẩu 123456): admin, letan, ketoan, pt1, sale1");
+}
+
+/** Bảo lưu mẫu: 1 gói đang bảo lưu, 1 gói đã bảo lưu xong; nhật ký thao tác mẫu. */
+async function seedFreezesAndAudit() {
+  const actives = await db.subscription.findMany({
+    where: { status: "ACTIVE", package: { type: "MEMBERSHIP" }, startDate: { lte: addDays(T, -20) }, endDate: { gte: addDays(T, 40) } },
+    orderBy: { id: "asc" },
+    take: 2,
+  });
+  const admin = await db.user.findUnique({ where: { username: "letan" } });
+  const plans = [
+    { from: addDays(T, -3), days: 14, reason: "Đi công tác nước ngoài", status: "ACTIVE" },
+    { from: addDays(T, -15), days: 7, reason: "Ốm, có giấy khám bệnh", status: "ACTIVE" },
+  ];
+  for (const [i, sub] of actives.entries()) {
+    const pl = plans[i];
+    // Không để buổi tập trùng kỳ bảo lưu
+    const toDate = addDays(pl.from, pl.days - 1);
+    await db.checkIn.deleteMany({ where: { subscriptionId: sub.id, checkInAt: { gte: pl.from, lt: addDays(toDate, 1) } } });
+    await db.subscriptionFreeze.create({
+      data: { subscriptionId: sub.id, fromDate: pl.from, toDate, days: pl.days, reason: pl.reason, status: pl.status, createdById: admin?.id ?? null, createdAt: pl.from },
+    });
+    await db.subscription.update({ where: { id: sub.id }, data: { endDate: addDays(sub.endDate, pl.days) } });
+  }
+  await syncSubscriptionStatuses();
+
+  const users = await db.user.findMany({ include: { employee: true } });
+  const u = (name: string) => users.find((x) => x.username === name)!;
+  const rows: { user: string; action: string; entity: string; summary: string; ago: number }[] = [
+    { user: "admin", action: "LOGIN", entity: "User", summary: "Đăng nhập thành công", ago: 300 },
+    { user: "letan", action: "LOGIN", entity: "User", summary: "Đăng nhập thành công", ago: 240 },
+    { user: "letan", action: "CREATE", entity: "Member", summary: "Thêm hội viên mới", ago: 200 },
+    { user: "letan", action: "CREATE", entity: "Payment", summary: "Lập phiếu thu", ago: 190 },
+    { user: "letan", action: "PRINT", entity: "Payment", summary: "In phiếu thu", ago: 189 },
+    { user: "ketoan", action: "LOGIN", entity: "User", summary: "Đăng nhập thành công", ago: 120 },
+    { user: "ketoan", action: "COMPUTE", entity: "Payroll", summary: "Tính lương kỳ trước", ago: 100 },
+    { user: "sale1", action: "LOGIN", entity: "User", summary: "Đăng nhập thành công", ago: 60 },
+  ];
+  for (const r of rows) {
+    const x = u(r.user);
+    await db.auditLog.create({
+      data: { at: new Date(Date.now() - r.ago * 60_000), userId: x.id, username: x.username, role: x.role, action: r.action, entity: r.entity, summary: r.summary, ip: "127.0.0.1" },
+    });
+  }
+  await db.auditLog.create({
+    data: { at: new Date(Date.now() - 250 * 60_000), username: "letan", action: "LOGIN_FAIL", entity: "User", summary: "Sai mật khẩu", ip: "127.0.0.1" },
+  });
 }
 
 main()

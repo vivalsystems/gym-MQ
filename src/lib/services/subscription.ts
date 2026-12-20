@@ -24,11 +24,25 @@ export async function paidMap(ids: number[], client: Tx | typeof db = db) {
   return new Map(rows.map((r) => [r.subscriptionId, r._sum.amount ?? 0]));
 }
 
-/** BR-05: đăng ký ACTIVE quá ngày kết thúc -> EXPIRED. Gọi trước khi đọc danh sách. */
+/**
+ * BR-05, BR-18: đồng bộ trạng thái theo ngày hôm nay. Gọi trước khi đọc danh sách.
+ * - ACTIVE/FROZEN quá ngày kết thúc -> EXPIRED
+ * - ACTIVE có kỳ bảo lưu bao trùm hôm nay -> FROZEN; FROZEN không còn kỳ bảo lưu bao trùm -> ACTIVE
+ */
 export async function syncSubscriptionStatuses(client: Tx | typeof db = db) {
+  const t = today();
   await client.subscription.updateMany({
-    where: { status: "ACTIVE", endDate: { lt: today() } },
+    where: { status: { in: ["ACTIVE", "FROZEN"] }, endDate: { lt: t } },
     data: { status: "EXPIRED" },
+  });
+  const covering = { status: { not: "CANCELLED" }, fromDate: { lte: t }, toDate: { gte: t } };
+  await client.subscription.updateMany({
+    where: { status: "ACTIVE", freezes: { some: covering } },
+    data: { status: "FROZEN" },
+  });
+  await client.subscription.updateMany({
+    where: { status: "FROZEN", freezes: { none: covering } },
+    data: { status: "ACTIVE" },
   });
 }
 

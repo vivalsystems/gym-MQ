@@ -3,21 +3,23 @@ import type { Role } from "./constants";
 // Ma trận phân quyền theo tiền tố route (GYM-TK-04 mục 4).
 // Dùng chung cho proxy.ts (chặn điều hướng) và menu (ẩn mục không có quyền).
 export const ROUTE_ROLES: { prefix: string; roles: Role[] }[] = [
-  { prefix: "/dashboard", roles: ["ADMIN", "RECEPTIONIST", "TRAINER", "ACCOUNTANT"] },
+  { prefix: "/dashboard", roles: ["ADMIN", "RECEPTIONIST", "TRAINER", "ACCOUNTANT", "SALES"] },
   { prefix: "/checkin", roles: ["ADMIN", "RECEPTIONIST"] },
-  { prefix: "/members", roles: ["ADMIN", "RECEPTIONIST", "TRAINER", "ACCOUNTANT"] },
-  { prefix: "/packages", roles: ["ADMIN", "RECEPTIONIST", "TRAINER", "ACCOUNTANT"] },
-  { prefix: "/subscriptions", roles: ["ADMIN", "RECEPTIONIST", "TRAINER", "ACCOUNTANT"] },
+  { prefix: "/members", roles: ["ADMIN", "RECEPTIONIST", "TRAINER", "ACCOUNTANT", "SALES"] },
+  { prefix: "/packages", roles: ["ADMIN", "RECEPTIONIST", "TRAINER", "ACCOUNTANT", "SALES"] },
+  { prefix: "/subscriptions", roles: ["ADMIN", "RECEPTIONIST", "TRAINER", "ACCOUNTANT", "SALES"] },
   { prefix: "/payments", roles: ["ADMIN", "RECEPTIONIST", "ACCOUNTANT"] },
   { prefix: "/debts", roles: ["ADMIN", "RECEPTIONIST", "ACCOUNTANT"] },
   { prefix: "/classes", roles: ["ADMIN", "RECEPTIONIST", "TRAINER"] },
   { prefix: "/pt", roles: ["ADMIN", "RECEPTIONIST", "TRAINER"] },
   { prefix: "/employees", roles: ["ADMIN", "ACCOUNTANT"] },
   { prefix: "/attendance", roles: ["ADMIN", "ACCOUNTANT"] },
-  { prefix: "/commissions", roles: ["ADMIN", "TRAINER", "ACCOUNTANT"] },
-  { prefix: "/payroll", roles: ["ADMIN", "TRAINER", "ACCOUNTANT"] },
+  { prefix: "/commissions", roles: ["ADMIN", "TRAINER", "ACCOUNTANT", "SALES"] },
+  { prefix: "/payroll", roles: ["ADMIN", "TRAINER", "ACCOUNTANT", "SALES"] },
   { prefix: "/reports", roles: ["ADMIN", "ACCOUNTANT"] },
   { prefix: "/settings", roles: ["ADMIN", "ACCOUNTANT"] },
+  { prefix: "/audit", roles: ["ADMIN"] },
+  { prefix: "/assistant", roles: ["ADMIN", "RECEPTIONIST", "TRAINER", "ACCOUNTANT", "SALES"] },
 ];
 
 export function canAccess(role: Role, pathname: string) {
@@ -32,6 +34,8 @@ export const ACTION_ROLES = {
   subscriptionWrite: ["ADMIN", "RECEPTIONIST"],
   paymentWrite: ["ADMIN", "RECEPTIONIST", "ACCOUNTANT"],
   paymentVoid: ["ADMIN", "ACCOUNTANT"],
+  paymentPrint: ["ADMIN", "RECEPTIONIST", "ACCOUNTANT"],
+  freezeWrite: ["ADMIN", "RECEPTIONIST"],
   checkin: ["ADMIN", "RECEPTIONIST"],
   classWrite: ["ADMIN"],
   bookingWrite: ["ADMIN", "RECEPTIONIST"],

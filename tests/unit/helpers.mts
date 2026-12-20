@@ -36,6 +36,9 @@ export async function seedBasics(db: Db) {
     ["ATTENDANCE_BONUS_DEDUCT_PER_LATE", "50000"],
     ["EXPIRY_WARNING_DAYS", "7"],
     ["GYM_NAME", "Test Gym"],
+    ["FREEZE_MIN_DAYS", "7"],
+    ["FREEZE_MAX_DAYS", "30"],
+    ["FREEZE_MAX_TIMES", "2"],
   ];
   for (const [key, value] of rows) {
     await db.setting.create({ data: { key, value, description: key, effectiveFrom: from } });
