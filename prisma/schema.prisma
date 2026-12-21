@@ -134,6 +134,11 @@ model Subscription {
   member         Member    @relation(fields: [memberId], references: [id])
   packageId      Int
   package        Package   @relation(fields: [packageId], references: [id])
+  /// Bản chụp gói tại thời điểm bán (ADR-008): sửa tên/loại/số ngày của gói sau này không làm sai hợp đồng đã ký.
+  /// Giá đã được chụp ở listPrice/discount/finalAmount, số buổi PT ở sessionsTotal.
+  packageName    String
+  packageType    String
+  durationDays   Int
   startDate      DateTime
   endDate        DateTime
   sessionsTotal  Int?
@@ -154,6 +159,9 @@ model Subscription {
   checkIns   CheckIn[]
   ptSessions PtSession[]
   freezes    SubscriptionFreeze[]
+
+  /// Đích của khóa ngoại kép (ADR-008): phiếu thu, lượt check-in, buổi PT tham chiếu (id, memberId)
+  @@unique([id, memberId])
 }
 
 /// Bảo lưu gói: tạm dừng [fromDate, toDate] (tính cả hai đầu), endDate của đăng ký lùi thêm `days` ngày.
@@ -179,7 +187,9 @@ model Payment {
   id             Int          @id @default(autoincrement())
   code           String       @unique
   subscriptionId Int
-  subscription   Subscription @relation(fields: [subscriptionId], references: [id])
+  /// Khóa ngoại kép (subscriptionId, memberId) -> Subscription(id, memberId): CSDL bảo đảm phiếu thu
+  /// ghi cho đúng hội viên của đăng ký, không chỉ dựa vào code (ADR-008).
+  subscription   Subscription @relation(fields: [subscriptionId, memberId], references: [id, memberId])
   memberId       Int
   member         Member       @relation(fields: [memberId], references: [id])
   amount         Int
@@ -206,7 +216,8 @@ model CheckIn {
   memberId       Int
   member         Member       @relation(fields: [memberId], references: [id])
   subscriptionId Int
-  subscription   Subscription @relation(fields: [subscriptionId], references: [id])
+  /// Khóa ngoại kép: lượt vào dùng đúng gói của chính hội viên đó (ADR-008)
+  subscription   Subscription @relation(fields: [subscriptionId, memberId], references: [id, memberId])
   checkInAt      DateTime
   checkOutAt     DateTime?
   openDay        String?
@@ -260,7 +271,8 @@ model ClassBooking {
 model PtSession {
   id             Int          @id @default(autoincrement())
   subscriptionId Int
-  subscription   Subscription @relation(fields: [subscriptionId], references: [id])
+  /// Khóa ngoại kép: buổi PT thuộc đúng hội viên của gói PT (ADR-008)
+  subscription   Subscription @relation(fields: [subscriptionId, memberId], references: [id, memberId])
   memberId       Int
   member         Member       @relation(fields: [memberId], references: [id])
   trainerId      Int

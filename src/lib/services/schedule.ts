@@ -89,7 +89,7 @@ export async function createPtSession(input: { subscriptionId: number; startAt: 
     // BR-23: khóa đăng ký (không xếp quá số buổi còn lại); HLV khóa bên dưới (không trùng giờ)
     await lockRow(tx, "subscription", input.subscriptionId);
     const sub = await tx.subscription.findUnique({ where: { id: input.subscriptionId }, include: { package: true } });
-    assertBiz(sub && sub.package.type === "PT" && sub.trainerId, "Đăng ký không phải gói PT");
+    assertBiz(sub && sub.packageType === "PT" && sub.trainerId, "Đăng ký không phải gói PT");
     assertBiz(sub.status === "ACTIVE", "Gói PT không còn hiệu lực");
     const scheduled = await tx.ptSession.count({ where: { subscriptionId: sub.id, status: "SCHEDULED" } });
     assertBiz(sub.sessionsUsed + scheduled < (sub.sessionsTotal ?? 0), "Đã xếp lịch hết số buổi còn lại của gói");

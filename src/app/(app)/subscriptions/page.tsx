@@ -51,7 +51,7 @@ export default async function SubscriptionsPage({ searchParams }: PageProps<"/su
                 <td className={td}><Link href={`/subscriptions/${s.id}`} className="text-blue-700 hover:underline">{s.code}</Link></td>
                 <td className={td}>{fmtDate(s.createdAt)}</td>
                 <td className={td}>{s.member.fullName}</td>
-                <td className={td}>{s.package.name}</td>
+                <td className={td}>{s.packageName}</td>
                 <td className={td}>{fmtDate(s.startDate)} – {fmtDate(s.endDate)}</td>
                 <td className={tdNum}>{money(s.finalAmount)}</td>
                 <td className={tdNum}>{money(p)}</td>

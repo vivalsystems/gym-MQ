@@ -27,22 +27,27 @@ export async function computePayroll(period: string) {
       orderBy: { code: "asc" },
     });
 
-    for (const e of employees) {
-      const att = await tx.attendance.groupBy({
-        by: ["status"],
-        where: { employeeId: e.id, workDate: { gte: from, lt: to } },
+    // Gom số liệu cả kỳ bằng 2 truy vấn groupBy theo nhân viên, không truy vấn lặp cho từng người (chống N+1, ADR-009).
+    // Số truy vấn cố định dù phòng gym có 10 hay 200 nhân viên.
+    const ids = employees.map((e) => e.id);
+    const [attRows, comRows] = await Promise.all([
+      tx.attendance.groupBy({
+        by: ["employeeId", "status"],
+        where: { employeeId: { in: ids }, workDate: { gte: from, lt: to } },
         _count: { _all: true },
-      });
-      const cnt = (s: string) => att.find((a) => a.status === s)?._count._all ?? 0;
+      }),
+      tx.commission.groupBy({
+        by: ["employeeId", "type"],
+        where: { employeeId: { in: ids }, period },
+        _sum: { amount: true },
+      }),
+    ]);
+
+    const items = employees.map((e) => {
+      const cnt = (st: string) => attRows.find((a) => a.employeeId === e.id && a.status === st)?._count._all ?? 0;
+      const sumCom = (t: string) => comRows.find((c) => c.employeeId === e.id && c.type === t)?._sum.amount ?? 0;
       const lateCount = cnt("LATE");
       const workDays = cnt("PRESENT") + lateCount;
-
-      const com = await tx.commission.groupBy({
-        by: ["type"],
-        where: { employeeId: e.id, period },
-        _sum: { amount: true },
-      });
-      const sumCom = (t: string) => com.find((c) => c.type === t)?._sum.amount ?? 0;
 
       // Ngày công tính lương không vượt ngày công chuẩn; ngày làm vượt là làm thêm, ngoài phạm vi MVP
       const paidDays = Math.min(workDays, standardDays);
@@ -51,23 +56,21 @@ export async function computePayroll(period: string) {
         workDays === 0 || cnt("ABSENT") > 0 ? 0 : Math.max(0, bonusMax - lateCount * bonusDeduct);
       const saleCommission = sumCom("SALE");
       const ptCommission = sumCom("PT");
-
-      await tx.payrollItem.create({
-        data: {
-          payrollId: payroll.id,
-          employeeId: e.id,
-          baseSalary: e.baseSalary,
-          workDays,
-          salaryByDays,
-          allowance: e.allowance,
-          saleCommission,
-          ptCommission,
-          lateCount,
-          attendanceBonus,
-          netPay: salaryByDays + e.allowance + saleCommission + ptCommission + attendanceBonus,
-        },
-      });
-    }
+      return {
+        payrollId: payroll.id,
+        employeeId: e.id,
+        baseSalary: e.baseSalary,
+        workDays,
+        salaryByDays,
+        allowance: e.allowance,
+        saleCommission,
+        ptCommission,
+        lateCount,
+        attendanceBonus,
+        netPay: salaryByDays + e.allowance + saleCommission + ptCommission + attendanceBonus,
+      };
+    });
+    if (items.length) await tx.payrollItem.createMany({ data: items });
     return payroll;
   });
 }

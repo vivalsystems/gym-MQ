@@ -62,7 +62,7 @@ export default async function PaymentPrintPage({ params }: PageProps<"/payments/
           <dt>Số điện thoại:</dt><dd>{p.member.phone}</dd>
           <dt>Lý do nộp:</dt>
           <dd>
-            Thanh toán gói “{p.subscription.package.name}”, hiệu lực {fmtDate(p.subscription.startDate)} – {fmtDate(p.subscription.endDate)}
+            Thanh toán gói “{p.subscription.packageName}”, hiệu lực {fmtDate(p.subscription.startDate)} – {fmtDate(p.subscription.endDate)}
             {p.note ? `. ${p.note}` : ""}
           </dd>
           <dt>Số tiền:</dt><dd className="font-semibold">{money(p.amount)}</dd>

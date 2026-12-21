@@ -119,3 +119,25 @@ describe("ADR-006: tham số Server Action không tin trình duyệt", () => {
     await setBookingStatus(bk.id, "ATTENDED", b.id);
   });
 });
+
+describe("ADR-008: khóa ngoại kép và bản chụp gói", () => {
+  test("CSDL từ chối phiếu thu, check-in, buổi PT ghi cho hội viên khác hội viên của đăng ký", async () => {
+    const s = await createSubscription(input(undefined, base.member.id));
+    const other = base.member2.id;
+    await assert.rejects(db.payment.create({ data: { code: "PTFK01", subscriptionId: s.id, memberId: other, amount: 1000, method: "CASH", paidAt: new Date() } }));
+    await assert.rejects(db.checkIn.create({ data: { subscriptionId: s.id, memberId: other, checkInAt: new Date() } }));
+    await assert.rejects(db.ptSession.create({ data: { subscriptionId: s.id, memberId: other, trainerId: base.trainer.id, startAt: new Date() } }));
+    await db.payment.create({ data: { code: "PTFK02", subscriptionId: s.id, memberId: base.member.id, amount: 1000, method: "CASH", paidAt: new Date() } });
+  });
+
+  test("Đổi tên, loại, số ngày của gói sau khi bán: đăng ký đã ký giữ nguyên thông tin lúc bán", async () => {
+    const pkg = await db.package.create({ data: { code: "GOI90", name: "Gói thử 30 ngày", type: "MEMBERSHIP", durationDays: 30, price: 500_000 } });
+    const s = await createSubscription({ ...input(undefined, base.member.id), packageId: pkg.id });
+    await db.package.update({ where: { id: pkg.id }, data: { name: "Gói thử (đổi tên)", durationDays: 45, price: 700_000 } });
+    const after = await db.subscription.findUniqueOrThrow({ where: { id: s.id } });
+    assert.equal(after.packageName, "Gói thử 30 ngày");
+    assert.equal(after.durationDays, 30);
+    assert.equal(after.packageType, "MEMBERSHIP");
+    assert.equal(after.listPrice, 500_000);
+  });
+});

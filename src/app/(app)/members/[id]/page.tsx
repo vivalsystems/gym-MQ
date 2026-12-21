@@ -56,7 +56,7 @@ export default async function MemberDetailPage({ params }: PageProps<"/members/[
               return (
                 <tr key={s.id}>
                   <td className={td}><Link className="text-blue-700 hover:underline" href={`/subscriptions/${s.id}`}>{s.code}</Link></td>
-                  <td className={td}>{s.package.name}{s.trainer && <div className="text-xs text-slate-500">PT: {s.trainer.fullName}</div>}</td>
+                  <td className={td}>{s.packageName}{s.trainer && <div className="text-xs text-slate-500">PT: {s.trainer.fullName}</div>}</td>
                   <td className={td}>{fmtDate(s.startDate)} – {fmtDate(s.endDate)}</td>
                   <td className={td}>{s.sessionsTotal ? `${s.sessionsUsed}/${s.sessionsTotal}` : ""}</td>
                   <td className={tdNum}>{money(s.finalAmount)}</td>

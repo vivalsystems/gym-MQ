@@ -24,7 +24,7 @@ export default async function DebtsPage({ searchParams }: PageProps<"/debts">) {
               <td className={`${td} whitespace-nowrap`}><Link href={`/subscriptions/${d.id}`} title="Mở đăng ký để thu tiền" className="font-medium text-brand-700 hover:underline">{d.code}</Link></td>
               <td className={`${td} min-w-36`}><Link href={`/members/${d.memberId}`} className="text-brand-700 hover:underline">{d.member.fullName}</Link></td>
               <td className={td}>{d.member.phone}</td>
-              <td className={`${td} whitespace-nowrap`}>{d.package.name}</td>
+              <td className={`${td} whitespace-nowrap`}>{d.packageName}</td>
               <td className={`${td} whitespace-nowrap`}>{fmtDate(d.startDate)}</td>
               <td className={`${td} whitespace-nowrap`}>{diffDays(d.startDate, t)} ngày</td>
               <td className={tdNum}>{money(d.finalAmount)}</td>
