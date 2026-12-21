@@ -4,6 +4,7 @@ import { requireSession } from "@/lib/auth";
 import { addDays, parseDateInput, toDateInput, today } from "@/lib/dates";
 import { fmtDate, fmtTime } from "@/lib/format";
 import { SESSION_STATUS_LABEL } from "@/lib/constants";
+import { ACTION_ROLES } from "@/lib/permissions";
 import { ActionForm } from "@/components/action-form";
 import { Badge, Card, Field, FilterBar, PageHeader, Table, inputCls, td } from "@/components/ui";
 import { ptStatusAction } from "./actions";
@@ -15,11 +16,13 @@ export default async function PtPage({ searchParams }: PageProps<"/pt">) {
   const days = 7;
   const from = parseDateInput(fromS);
   const isTrainer = session.role === "TRAINER";
+  const canSubstitute = (ACTION_ROLES.trainerSubstitute as readonly string[]).includes(session.role);
+  const now = new Date();
   const trainerId = isTrainer ? (session.employeeId ?? -1) : typeof sp.trainer === "string" && sp.trainer ? Number(sp.trainer) : undefined;
   const [list, trainers, ptSubs] = await Promise.all([
     db.ptSession.findMany({
       where: { startAt: { gte: from, lt: addDays(from, days) }, trainerId },
-      include: { member: true, trainer: true, subscription: true },
+      include: { member: true, trainer: true, originalTrainer: true, subscription: true },
       orderBy: { startAt: "asc" },
     }),
     db.employee.findMany({ where: { position: "TRAINER" } }),
@@ -50,7 +53,7 @@ export default async function PtPage({ searchParams }: PageProps<"/pt">) {
               <td className={td}>{fmtDate(p.startAt)}</td>
               <td className={td}>{fmtTime(p.startAt)} ({p.durationMin}′)</td>
               <td className={td}><Link href={`/subscriptions/${p.subscriptionId}`} className="text-blue-700 hover:underline">{p.member.fullName}</Link></td>
-              <td className={td}>{p.trainer.fullName}</td>
+              <td className={td}>{p.trainer.fullName}{p.originalTrainer && <span className="block text-xs text-amber-700">dạy thay cho {p.originalTrainer.fullName}</span>}</td>
               <td className={td}>{p.subscription.sessionsUsed}/{p.subscription.sessionsTotal}</td>
               <td className={td}><Badge status={p.status}>{SESSION_STATUS_LABEL[p.status]}</Badge></td>
               <td className={td}>
@@ -59,6 +62,9 @@ export default async function PtPage({ searchParams }: PageProps<"/pt">) {
                     <ActionForm action={ptStatusAction.bind(null, p.id, "DONE")} submitLabel="Hoàn thành" inline>{null}</ActionForm>
                     <ActionForm action={ptStatusAction.bind(null, p.id, "NO_SHOW")} submitLabel="Vắng" variant="secondary" inline>{null}</ActionForm>
                     <ActionForm action={ptStatusAction.bind(null, p.id, "CANCELLED")} submitLabel="Hủy" variant="secondary" inline>{null}</ActionForm>
+                    {canSubstitute && p.startAt > now && (
+                      <Link href={`/day-thay?trainer=${p.trainerId}&from=${toDateInput(p.startAt)}&to=${toDateInput(p.startAt)}`} className="self-center text-xs text-blue-700 hover:underline">Đổi HLV</Link>
+                    )}
                   </div>
                 )}
               </td>

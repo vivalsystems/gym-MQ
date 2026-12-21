@@ -48,25 +48,27 @@ model Setting {
 /// position: MANAGER | RECEPTIONIST | TRAINER | SALES | ACCOUNTANT
 /// status: ACTIVE | INACTIVE
 model Employee {
-  id          Int      @id @default(autoincrement())
-  code        String   @unique
-  fullName    String
-  gender      String?
-  phone       String?
-  email       String?
-  position    String
-  baseSalary  Int
-  allowance   Int      @default(0)
-  startDate   DateTime
-  status      String   @default("ACTIVE")
-  createdAt   DateTime @default(now())
+  id         Int      @id @default(autoincrement())
+  code       String   @unique
+  fullName   String
+  gender     String?
+  phone      String?
+  email      String?
+  position   String
+  baseSalary Int
+  allowance  Int      @default(0)
+  startDate  DateTime
+  status     String   @default("ACTIVE")
+  createdAt  DateTime @default(now())
 
   user             User?
   soldSubs         Subscription[] @relation("SaleEmployee")
   trainerSubs      Subscription[] @relation("Trainer")
   receivedPayments Payment[]
-  classSessions    ClassSession[]
-  ptSessions       PtSession[]
+  classSessions    ClassSession[] @relation("ClassTrainer")
+  ptSessions       PtSession[]    @relation("PtTrainer")
+  classCovered     ClassSession[] @relation("ClassOriginalTrainer")
+  ptCovered        PtSession[]    @relation("PtOriginalTrainer")
   commissions      Commission[]
   attendances      Attendance[]
   payrollItems     PayrollItem[]
@@ -240,16 +242,20 @@ model ClassType {
 
 /// Một buổi lớp cụ thể. status: SCHEDULED | DONE | CANCELLED
 model ClassSession {
-  id          Int       @id @default(autoincrement())
-  classTypeId Int
-  classType   ClassType @relation(fields: [classTypeId], references: [id])
-  trainerId   Int
-  trainer     Employee  @relation(fields: [trainerId], references: [id])
-  room        String
-  startAt     DateTime
-  endAt       DateTime
-  capacity    Int
-  status      String    @default("SCHEDULED")
+  id                Int       @id @default(autoincrement())
+  classTypeId       Int
+  classType         ClassType @relation(fields: [classTypeId], references: [id])
+  trainerId         Int
+  trainer           Employee  @relation("ClassTrainer", fields: [trainerId], references: [id])
+  /// Dạy thay (BR-27): HLV được xếp ban đầu, giữ nguyên qua nhiều lần đổi; NULL = chưa đổi HLV
+  originalTrainerId Int?
+  originalTrainer   Employee? @relation("ClassOriginalTrainer", fields: [originalTrainerId], references: [id])
+  substituteReason  String?
+  room              String
+  startAt           DateTime
+  endAt             DateTime
+  capacity          Int
+  status            String    @default("SCHEDULED")
 
   bookings ClassBooking[]
 }
@@ -270,18 +276,22 @@ model ClassBooking {
 /// Buổi tập PT 1-1. status: SCHEDULED | DONE | CANCELLED | NO_SHOW
 /// Khi DONE: tăng Subscription.sessionsUsed và sinh Commission loại PT.
 model PtSession {
-  id             Int          @id @default(autoincrement())
-  subscriptionId Int
+  id                Int          @id @default(autoincrement())
+  subscriptionId    Int
   /// Khóa ngoại kép: buổi PT thuộc đúng hội viên của gói PT (ADR-008)
-  subscription   Subscription @relation(fields: [subscriptionId, memberId], references: [id, memberId])
-  memberId       Int
-  member         Member       @relation(fields: [memberId], references: [id])
-  trainerId      Int
-  trainer        Employee     @relation(fields: [trainerId], references: [id])
-  startAt        DateTime
-  durationMin    Int          @default(60)
-  status         String       @default("SCHEDULED")
-  note           String?
+  subscription      Subscription @relation(fields: [subscriptionId, memberId], references: [id, memberId])
+  memberId          Int
+  member            Member       @relation(fields: [memberId], references: [id])
+  /// HLV dạy buổi này (hoa hồng PT tính cho người này, BR-11). Có thể khác HLV phụ trách gói khi dạy thay (BR-27).
+  trainerId         Int
+  trainer           Employee     @relation("PtTrainer", fields: [trainerId], references: [id])
+  originalTrainerId Int?
+  originalTrainer   Employee?    @relation("PtOriginalTrainer", fields: [originalTrainerId], references: [id])
+  substituteReason  String?
+  startAt           DateTime
+  durationMin       Int          @default(60)
+  status            String       @default("SCHEDULED")
+  note              String?
 
   commission Commission?
 }
@@ -323,20 +333,20 @@ model Payroll {
 /// Không phạt tiền/cắt lương khi đi muộn (BLLĐ 2019, Điều 127 khoản 2);
 /// đi muộn chỉ làm giảm thưởng chuyên cần theo quy chế thưởng (Điều 104).
 model PayrollItem {
-  id             Int      @id @default(autoincrement())
-  payrollId      Int
-  payroll        Payroll  @relation(fields: [payrollId], references: [id], onDelete: Cascade)
-  employeeId     Int
-  employee       Employee @relation(fields: [employeeId], references: [id])
-  baseSalary     Int
-  workDays       Float
-  salaryByDays   Int
-  allowance      Int
-  saleCommission Int
-  ptCommission   Int
-  lateCount      Int
+  id              Int      @id @default(autoincrement())
+  payrollId       Int
+  payroll         Payroll  @relation(fields: [payrollId], references: [id], onDelete: Cascade)
+  employeeId      Int
+  employee        Employee @relation(fields: [employeeId], references: [id])
+  baseSalary      Int
+  workDays        Float
+  salaryByDays    Int
+  allowance       Int
+  saleCommission  Int
+  ptCommission    Int
+  lateCount       Int
   attendanceBonus Int
-  netPay         Int
+  netPay          Int
 
   @@unique([payrollId, employeeId])
 }

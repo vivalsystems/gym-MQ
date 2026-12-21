@@ -27,6 +27,7 @@ describe("Tranh chấp đồng thời trên PostgreSQL", { skip }, async () => {
   const { checkIn, checkOut } = await import("../../src/lib/services/checkin");
   const { bookClass, createPtSession, completePtSession } = await import("../../src/lib/services/schedule");
   const { BusinessError } = await import("../../src/lib/services/errors");
+  const { substituteTrainer } = await import("../../src/lib/services/day-thay");
   let base: Awaited<ReturnType<typeof seedBasics>>;
   const T = today();
 
@@ -112,6 +113,24 @@ describe("Tranh chấp đồng thời trên PostgreSQL", { skip }, async () => {
     assert.equal(ok(rs).length, 1);
     assert.equal((await db.subscription.findUniqueOrThrow({ where: { id: s.id } })).sessionsUsed, 1);
     assert.equal(await db.commission.count({ where: { ptSessionId: pt.id } }), 1);
+  });
+
+  test("BR-27/BR-23: 8 buổi chồng giờ của 8 HLV cùng nhờ một HLV dạy thay -> chỉ 1 buổi nhận được", async () => {
+    const ct = await db.classType.create({ data: { name: "Dạy thay tranh chấp" } });
+    const sub = await db.employee.create({ data: { code: "NV9SUB", fullName: "HLV dạy thay", position: "TRAINER", baseSalary: 1, startDate: T } });
+    const start = new Date(addDays(T, 5).getTime() + 7 * 3_600_000);
+    const ids: number[] = [];
+    for (let i = 0; i < N; i++) {
+      const t = await db.employee.create({ data: { code: `NV9T${i}`, fullName: `HLV ${i}`, position: "TRAINER", baseSalary: 1, startDate: T } });
+      const st = new Date(start.getTime() + i * 5 * 60_000); // lệch nhau 5 phút: mọi cặp buổi đều chồng giờ
+      ids.push((await db.classSession.create({ data: { classTypeId: ct.id, trainerId: t.id, room: `P${i}`, startAt: st, endAt: new Date(st.getTime() + 3_600_000), capacity: 5 } })).id);
+    }
+    const rs = await settle(ids.map((id) => () => substituteTrainer({ kind: "CLASS", id, newTrainerId: sub.id, reason: "HLV chính nghỉ ốm" })));
+    assert.equal(ok(rs).length, 1);
+    for (const r of rs) if (r.status === "rejected") assert.ok(r.reason instanceof BusinessError, String(r.reason));
+    assert.equal(await db.classSession.count({ where: { trainerId: sub.id } }), 1);
+    // CHECK chỉ PostgreSQL: đã ghi HLV ban đầu thì phải có lý do và khác HLV hiện tại
+    await assert.rejects(db.classSession.update({ where: { id: ids[0] }, data: { originalTrainerId: sub.id, trainerId: sub.id, substituteReason: "x" } }));
   });
 
   test("CSDL tự chặn dữ liệu sai dù đi vòng qua tầng nghiệp vụ (CHECK, UNIQUE)", async () => {
