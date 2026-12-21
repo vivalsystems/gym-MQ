@@ -31,11 +31,56 @@ jobs:
           npm run test:unit
       - name: Schema PostgreSQL khớp schema SQLite
         run: npm run db:pg-check
+      - name: Truy vết quy tắc BR-xx (tài liệu - mã nguồn - kiểm thử)
+        run: node scripts/truy-vet-br.mjs --check
       - name: Build
         run: npm run build
       - name: Tạo CSDL demo và dữ liệu mẫu
         run: npm run setup
       - name: Kiểm thử end-to-end
+        run: |
+          npm start &
+          npx --yes wait-on http://localhost:3000/login --timeout 60000
+          npm run test:e2e
+
+  # ADR-005: chạy trên đúng CSDL của máy chủ. SQLite tuần tự hóa mọi lần ghi nên không lộ được lỗi tranh chấp;
+  # job này chạy test tranh chấp nhiều kết nối (BR-23, BR-24) và toàn bộ e2e trên PostgreSQL.
+  postgres:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: gym
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      # Prisma Client sinh theo schema PostgreSQL (prisma.config.ts chọn theo DATABASE_URL)
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/gym
+      TEST_PG_URL: postgresql://postgres:postgres@localhost:5432/gym_test
+      AUTH_SECRET: ci-secret-khong-dung-that-toi-thieu-32-ky-tu
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Cài thư viện (sinh Prisma Client cho PostgreSQL)
+        run: npm ci
+      - name: Tạo CSDL kiểm thử tranh chấp
+        run: PGPASSWORD=postgres psql -h localhost -U postgres -c "CREATE DATABASE gym_test"
+      - name: Kiểm thử tranh chấp đồng thời (BR-23, BR-24)
+        run: npm run test:pg
+      - name: Build
+        run: npm run build
+      - name: Migration + dữ liệu mẫu trên PostgreSQL
+        run: npm run setup
+      - name: Kiểm thử end-to-end trên PostgreSQL
         run: |
           npm start &
           npx --yes wait-on http://localhost:3000/login --timeout 60000

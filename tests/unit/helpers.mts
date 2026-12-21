@@ -58,3 +58,21 @@ export async function seedBasics(db: Db) {
   const pt12 = await db.package.create({ data: { code: "GOI02", name: "PT 3 buổi", type: "PT", durationDays: 60, sessions: 3, price: 900_000 } });
   return { sale, trainer, member, member2, month, pt12 };
 }
+
+/**
+ * CSDL PostgreSQL cho kiểm thử tranh chấp (tests/pg). Xóa sạch schema public rồi chạy migration PostgreSQL.
+ * Cần biến TEST_PG_URL (ví dụ postgresql://postgres:postgres@localhost:5432/gymtest). Không có thì trả null để bỏ qua.
+ */
+export async function setupPgDb() {
+  const url = process.env.TEST_PG_URL;
+  if (!url) return null;
+  const { default: pg } = await import("pg");
+  const c = new pg.Client({ connectionString: url });
+  await c.connect();
+  await c.query("DROP SCHEMA IF EXISTS public CASCADE; CREATE SCHEMA public;");
+  await c.end();
+  process.env.DATABASE_URL = url;
+  execSync("npx prisma migrate deploy", { env: { ...process.env, DATABASE_URL: url }, stdio: "ignore" });
+  const { db } = await import("../../src/lib/db");
+  return db;
+}

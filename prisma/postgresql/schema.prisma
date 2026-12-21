@@ -148,6 +148,8 @@ model Subscription {
   trainerId      Int?
   trainer        Employee? @relation("Trainer", fields: [trainerId], references: [id])
   createdAt      DateTime  @default(now())
+  /// Khóa chống gửi lặp (idempotency key, BR-24): form sinh một lần; gửi lại cùng khóa trả về đăng ký đã tạo.
+  requestKey     String?   @unique
 
   payments   Payment[]
   checkIns   CheckIn[]
@@ -190,11 +192,16 @@ model Payment {
   status         String       @default("VALID")
   voidReason     String?
   voidedAt       DateTime?
+  /// Khóa chống gửi lặp (idempotency key, BR-24): cùng khóa chỉ sinh một phiếu thu.
+  requestKey     String?      @unique
 
   commissions Commission[]
 }
 
 /// Lượt vào phòng tập.
+/// openDay = ngày check-in (YYYY-MM-DD, giờ VN) khi lượt còn mở, NULL khi đã check-out.
+/// UNIQUE(memberId, openDay): CSDL tự chặn hai lượt đang mở cùng ngày của một hội viên (BR-08, BR-23);
+/// NULL không tính trùng nên vẫn có nhiều lượt đã check-out trong ngày.
 model CheckIn {
   id             Int          @id @default(autoincrement())
   memberId       Int
@@ -203,6 +210,9 @@ model CheckIn {
   subscription   Subscription @relation(fields: [subscriptionId], references: [id])
   checkInAt      DateTime
   checkOutAt     DateTime?
+  openDay        String?
+
+  @@unique([memberId, openDay])
 }
 
 // ---------- Lịch lớp & PT ----------

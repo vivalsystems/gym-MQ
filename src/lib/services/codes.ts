@@ -1,4 +1,5 @@
 import type { Tx } from "../db";
+import { lockName } from "./concurrency";
 
 // Sinh mã nghiệp vụ tăng dần: HV0001, DK000001, PT000001, NV001.
 type CodeModel = "member" | "subscription" | "payment" | "employee" | "package";
@@ -13,6 +14,9 @@ const FORMAT: Record<CodeModel, { prefix: string; width: number }> = {
 
 export async function nextCode(tx: Tx, model: CodeModel) {
   const { prefix, width } = FORMAT[model];
+  // BR-23: hai transaction cùng sinh mã sẽ đọc cùng "mã lớn nhất" -> trùng mã. Khóa theo tên loại mã để xếp hàng;
+  // khóa tự nhả khi transaction commit, lúc đó transaction sau đọc được mã vừa tạo.
+  await lockName(tx, `code:${model}`);
   // Mọi model trên đều có cột code; lấy mã lớn nhất hiện có rồi cộng 1.
   const delegate = tx[model] as unknown as {
     findFirst(args: object): Promise<{ code: string } | null>;

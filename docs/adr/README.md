@@ -1,0 +1,13 @@
+# Hồ sơ quyết định kiến trúc (ADR)
+
+Mỗi ADR ghi **một** quyết định thiết kế: bối cảnh, quyết định, các phương án đã cân nhắc, hệ quả, và truy vết tới mã nguồn và test. Mục đích: người đọc (hội đồng, sinh viên được hướng dẫn) hiểu **vì sao** hệ thống làm như vậy, không chỉ **làm gì**.
+
+| Mã | Quyết định | Quy tắc | Trạng thái |
+|---|---|---|---|
+| [ADR-001](ADR-001-khoa-dong-theo-chu-the.md) | Khóa dòng theo chủ thể cho thao tác "kiểm tra rồi ghi" | BR-23 | Chấp nhận 21/12/2026 |
+| [ADR-002](ADR-002-rang-buoc-o-csdl.md) | Đẩy quy tắc chống trùng xuống CSDL (UNIQUE, CHECK, cập nhật có điều kiện) | BR-08, BR-23 | Chấp nhận 21/12/2026 |
+| [ADR-003](ADR-003-idempotency-key.md) | Khóa chống gửi lặp cho thu tiền và đăng ký gói | BR-24 | Chấp nhận 21/12/2026 |
+| [ADR-004](ADR-004-pham-vi-du-lieu.md) | Phạm vi dữ liệu theo bản ghi (chống IDOR) | BR-21, BR-25 | Chấp nhận 21/12/2026 |
+| [ADR-005](ADR-005-kiem-thu-tranh-chap-postgresql.md) | Kiểm thử tranh chấp trên PostgreSQL trong CI | BR-23, BR-24 | Chấp nhận 21/12/2026 |
+
+Mẫu một ADR: `Bối cảnh → Quyết định → Phương án đã cân nhắc → Hệ quả → Truy vết`. ADR đã chấp nhận không sửa nội dung; quyết định thay đổi thì viết ADR mới và ghi "Thay thế ADR-xxx".

@@ -33,6 +33,8 @@ export const zId = (label: string) => z.coerce.number({ message: `Chưa chọn $
 export const zOptId = z.preprocess((v) => (v === "" || v == null ? null : Number(v)), z.number().int().positive().nullable());
 export const zText = (label: string, min = 1) => z.string().trim().min(min, `Nhập ${label}`);
 export const zOptText = z.preprocess((v) => (typeof v === "string" && v.trim() !== "" ? v.trim() : null), z.string().nullable());
+/** Khóa chống gửi lặp (BR-24): UUID do trang sinh khi hiển thị form, gửi kèm trong trường ẩn requestKey. */
+export const zRequestKey = z.preprocess((v) => (typeof v === "string" && v !== "" ? v : null), z.uuid().nullable());
 export const zDate = (label: string) => z.string().regex(/^\d{4}-\d{2}-\d{2}$/, `Nhập ${label}`);
 
 export function formObject(fd: FormData) {

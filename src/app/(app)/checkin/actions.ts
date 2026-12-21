@@ -26,7 +26,13 @@ export async function checkInAction(_: CheckInState, fd: FormData): Promise<Chec
 
 export async function checkOutAction(id: number) {
   const s = await requireRole(ACTION_ROLES.checkin);
-  await checkOut(id);
+  try {
+    await checkOut(id);
+  } catch (e) {
+    // Bấm check-out hai lần / hai lễ tân cùng bấm: lượt đã đóng, không ghi nhật ký lần hai
+    if (e instanceof BusinessError) return;
+    throw e;
+  }
   await logAction(s, "CHECKOUT", "CheckIn", id, `Check-out lượt #${id}`);
   revalidatePath("/checkin");
 }
