@@ -1,55 +1,38 @@
 /**
- * Bộ hàm tra cứu cho trợ lý (chatbot). Dùng chung cho chế độ offline và chế độ Gemini.
- * Mỗi hàm tự kiểm tra vai trò người hỏi: trợ lý chỉ trả lời trong phạm vi quyền của người dùng
- * (giống ma trận GYM-TK-04), không bao giờ thay đổi dữ liệu.
+ * Bộ hàm tra cứu cho chatbot tư vấn KHÁCH HÀNG (người chưa là hội viên hoặc đã là hội viên).
+ * Dùng chung cho chế độ offline và chế độ Gemini. Không hàm nào thay đổi dữ liệu.
+ *
+ * Chia hai nhóm:
+ *  - Thông tin công khai (gói tập, giá, lịch lớp, giờ mở cửa, cách đăng ký): được phép đưa cho Gemini.
+ *  - Thông tin cá nhân của hội viên (memberStatus): chỉ xử lý cục bộ, KHÔNG BAO GIỜ gửi sang Gemini
+ *    (xem index.ts). Phải nhập đúng cả mã hội viên lẫn số điện thoại đã đăng ký.
  */
 import { db } from "../db";
-import { addDays, addMonthsPeriod, periodOf, periodRange, startOfDay, today } from "../dates";
-import { fmtDate, fmtPeriod, fmtTime, money } from "../format";
-import { PACKAGE_TYPE_LABEL, SUB_STATUS_LABEL, type Role } from "../constants";
-import { getNumber } from "../settings";
+import { addDays, startOfDay } from "../dates";
+import { fmtDate, fmtTime, money } from "../format";
+import { PACKAGE_TYPE_LABEL, SUB_STATUS_LABEL } from "../constants";
+import { getSetting } from "../settings";
 import { paidMap, syncSubscriptionStatuses } from "../services/subscription";
-import { debtList, expiringSoon } from "../services/report";
 
-export type Asker = { role: Role; employeeId: number | null; fullName: string };
-export type ToolResult = { text: string; data?: unknown };
+export type ToolResult = { text: string };
 
-const FINANCE: Role[] = ["ADMIN", "ACCOUNTANT"];
-const deny = (what: string): ToolResult => ({ text: `Xin lỗi, vai trò của bạn không được xem ${what}.` });
+/** Câu trả lời chứa dữ liệu cá nhân luôn bắt đầu bằng cụm này, để lọc khỏi lịch sử trước khi gửi AI. */
+export const PRIVATE_MARK = "Thông tin gói của hội viên";
 
-export async function memberLookup(a: Asker, keyword: string): Promise<ToolResult> {
-  await syncSubscriptionStatuses();
-  const k = keyword.trim();
-  if (!k) return { text: "Bạn cho tôi mã hội viên (HV0001), số điện thoại hoặc tên nhé." };
-  const members = await db.member.findMany({
-    where: { OR: [{ code: k.toUpperCase() }, { phone: { contains: k } }, { fullName: { contains: k } }] },
-    include: { subscriptions: { where: { status: { not: "CANCELLED" } }, include: { package: true }, orderBy: { endDate: "desc" } } },
-    take: 5,
-  });
-  if (members.length === 0) return { text: `Không tìm thấy hội viên nào khớp "${k}".` };
-  // HLV không xem tiền; Sale chỉ xem công nợ của đăng ký do mình bán (BR-21)
-  const showMoney = a.role !== "TRAINER";
-  const countsFor = (s: { saleEmployeeId: number | null }) => a.role !== "SALES" || s.saleEmployeeId === a.employeeId;
-  const paid = await paidMap(members.flatMap((m) => m.subscriptions.map((s) => s.id)));
-  const lines = members.map((m) => {
-    const cur = m.subscriptions.find((s) => s.status === "ACTIVE" || s.status === "FROZEN");
-    const debt = m.subscriptions.filter(countsFor).reduce((x, s) => x + s.finalAmount - (paid.get(s.id) ?? 0), 0);
-    const pkg = cur
-      ? `${cur.package.name}, ${SUB_STATUS_LABEL[cur.status].toLowerCase()}, hết hạn ${fmtDate(cur.endDate)}${cur.sessionsTotal ? `, còn ${cur.sessionsTotal - cur.sessionsUsed} buổi PT` : ""}`
-      : "không có gói còn hiệu lực";
-    return `• ${m.fullName} (${m.code}, ${m.phone}): ${pkg}${showMoney && debt > 0 ? `; còn nợ ${money(debt)}` : ""}`;
-  });
-  return { text: lines.join("\n"), data: members.map((m) => m.code) };
-}
+const setting = (k: Parameters<typeof getSetting>[0], fallback: string) => getSetting(k).catch(() => fallback);
 
 export async function packageList(): Promise<ToolResult> {
   const pkgs = await db.package.findMany({ where: { isActive: true }, orderBy: { price: "asc" } });
+  if (pkgs.length === 0) return { text: "Hiện phòng tập chưa mở bán gói nào, anh/chị vui lòng liên hệ lễ tân." };
   return {
-    text: "Các gói đang bán:\n" + pkgs.map((p) => `• ${p.name} (${PACKAGE_TYPE_LABEL[p.type]}): ${money(p.price)}, ${p.sessions ? `${p.sessions} buổi, ` : ""}dùng trong ${p.durationDays} ngày`).join("\n"),
+    text:
+      "Các gói tập đang mở bán:\n" +
+      pkgs.map((p) => `• ${p.name} (${PACKAGE_TYPE_LABEL[p.type]}): ${money(p.price)}, ${p.sessions ? `${p.sessions} buổi, ` : ""}dùng trong ${p.durationDays} ngày`).join("\n"),
   };
 }
 
-export async function classSchedule(_a: Asker, day: Date): Promise<ToolResult> {
+/** Lịch lớp nhóm công khai: giờ, tên lớp, HLV, phòng, số chỗ còn trống (không lộ ai đã đặt). */
+export async function classSchedule(day: Date): Promise<ToolResult> {
   const d = startOfDay(day);
   const list = await db.classSession.findMany({
     where: { startAt: { gte: d, lt: addDays(d, 1) }, status: { not: "CANCELLED" } },
@@ -58,99 +41,63 @@ export async function classSchedule(_a: Asker, day: Date): Promise<ToolResult> {
   });
   if (list.length === 0) return { text: `Ngày ${fmtDate(d)} không có lớp nhóm nào.` };
   return {
-    text: `Lịch lớp ngày ${fmtDate(d)}:\n` + list.map((c) => `• ${fmtTime(c.startAt)} ${c.classType.name}, HLV ${c.trainer.fullName}, ${c.room}, đã đặt ${c._count.bookings}/${c.capacity}`).join("\n"),
+    text:
+      `Lịch lớp nhóm ngày ${fmtDate(d)}:\n` +
+      list.map((c) => `• ${fmtTime(c.startAt)} ${c.classType.name}, HLV ${c.trainer.fullName}, ${c.room}, còn ${Math.max(c.capacity - c._count.bookings, 0)}/${c.capacity} chỗ`).join("\n"),
   };
 }
 
-export async function ptSchedule(a: Asker, day: Date): Promise<ToolResult> {
-  if (!["ADMIN", "RECEPTIONIST", "TRAINER"].includes(a.role)) return deny("lịch PT");
-  const d = startOfDay(day);
-  const list = await db.ptSession.findMany({
-    where: {
-      startAt: { gte: d, lt: addDays(d, 1) },
-      status: "SCHEDULED",
-      trainerId: a.role === "TRAINER" ? (a.employeeId ?? -1) : undefined,
-    },
-    include: { member: true, trainer: true },
-    orderBy: { startAt: "asc" },
-  });
-  const who = a.role === "TRAINER" ? "của bạn " : "";
-  if (list.length === 0) return { text: `Ngày ${fmtDate(d)} không có buổi PT nào ${who}đã lên lịch.` };
-  return { text: `Buổi PT ${who}ngày ${fmtDate(d)}:\n` + list.map((p) => `• ${fmtTime(p.startAt)} ${p.member.fullName} với HLV ${p.trainer.fullName}`).join("\n") };
-}
-
-export async function revenue(a: Asker, period: string): Promise<ToolResult> {
-  if (!FINANCE.includes(a.role)) return deny("doanh thu");
-  const { from, to } = periodRange(period);
-  const prev = periodRange(addMonthsPeriod(period, -1));
-  const [cur, last] = await Promise.all([
-    db.payment.aggregate({ where: { status: "VALID", paidAt: { gte: from, lt: to } }, _sum: { amount: true }, _count: true }),
-    db.payment.aggregate({ where: { status: "VALID", paidAt: { gte: prev.from, lt: prev.to } }, _sum: { amount: true } }),
+export async function gymInfo(): Promise<ToolResult> {
+  const [name, address, phone, hours] = await Promise.all([
+    setting("GYM_NAME", "Phòng tập"),
+    setting("GYM_ADDRESS", ""),
+    setting("GYM_PHONE", ""),
+    setting("GYM_OPEN_HOURS", ""),
   ]);
-  const c = cur._sum.amount ?? 0, l = last._sum.amount ?? 0;
-  const change = l ? ` (${c >= l ? "tăng" : "giảm"} ${Math.abs(Math.round(((c - l) / l) * 1000) / 10)}% so với tháng trước)` : "";
-  return { text: `Doanh thu thực thu tháng ${fmtPeriod(period)}: ${money(c)} từ ${cur._count} phiếu thu${change}.` };
-}
-
-export async function debts(a: Asker): Promise<ToolResult> {
-  if (!["ADMIN", "ACCOUNTANT", "RECEPTIONIST"].includes(a.role)) return deny("công nợ");
-  const list = await debtList();
-  const total = list.reduce((s, d) => s + d.debt, 0);
-  const top = [...list].sort((x, y) => y.debt - x.debt).slice(0, 5);
   return {
-    text: `Tổng công nợ: ${money(total)} trên ${list.length} đăng ký.` + (top.length ? "\nNợ nhiều nhất:\n" + top.map((d) => `• ${d.member.fullName} (${d.member.phone}): ${money(d.debt)}, ${d.code}`).join("\n") : ""),
+    text: [
+      name,
+      hours && `Giờ mở cửa: ${hours}`,
+      address && `Địa chỉ: ${address}`,
+      phone && `Hotline: ${phone}`,
+    ].filter(Boolean).join("\n"),
   };
 }
 
-export async function expiring(a: Asker): Promise<ToolResult> {
+export async function howToRegister(): Promise<ToolResult> {
+  const phone = await setting("GYM_PHONE", "");
+  return {
+    text:
+      "Cách đăng ký hội viên:\n" +
+      "1. Đến quầy lễ tân, mang theo CCCD và số điện thoại.\n" +
+      "2. Chọn gói tập (có thể hỏi tôi \"bảng giá\" để xem trước), nhân viên tư vấn sẽ hỗ trợ chọn gói phù hợp.\n" +
+      "3. Thanh toán (tiền mặt, chuyển khoản hoặc thẻ), có thể trả trước một phần và trả nốt sau. Lễ tân in phiếu thu cho anh/chị.\n" +
+      "4. Nhận mã hội viên (dạng HV0001) để check-in và tra cứu gói." +
+      (phone ? `\nCần tư vấn trước, anh/chị gọi ${phone}.` : ""),
+  };
+}
+
+/**
+ * Hội viên tự tra cứu gói của mình. Xác thực tối thiểu: mã hội viên VÀ số điện thoại phải khớp cùng một hồ sơ.
+ * Sai thì trả câu chung chung, không tiết lộ mã hay số nào đúng.
+ */
+export async function memberStatus(code: string, phone: string): Promise<ToolResult> {
   await syncSubscriptionStatuses();
-  const list = await expiringSoon();
-  const mine = a.role === "SALES" ? list.filter((s) => s.saleEmployeeId === a.employeeId) : list;
-  const days = await getNumber("EXPIRY_WARNING_DAYS");
-  if (mine.length === 0) return { text: `Không có gói nào ${a.role === "SALES" ? "do bạn tư vấn " : ""}hết hạn trong ${days} ngày tới.` };
+  const m = await db.member.findFirst({
+    where: { code: code.trim().toUpperCase(), phone: phone.replace(/\D/g, "") },
+    include: { subscriptions: { where: { status: { not: "CANCELLED" } }, include: { package: true }, orderBy: { endDate: "desc" } } },
+  });
+  if (!m) return { text: "Mã hội viên và số điện thoại không khớp. Anh/chị kiểm tra lại, hoặc liên hệ lễ tân để được hỗ trợ." };
+  const paid = await paidMap(m.subscriptions.map((s) => s.id));
+  const debt = m.subscriptions.reduce((x, s) => x + s.finalAmount - (paid.get(s.id) ?? 0), 0);
+  const active = m.subscriptions.filter((s) => s.status === "ACTIVE" || s.status === "FROZEN");
+  const lines = active.map(
+    (s) => `• ${s.package.name}: ${SUB_STATUS_LABEL[s.status].toLowerCase()}, hết hạn ${fmtDate(s.endDate)}${s.sessionsTotal ? `, còn ${s.sessionsTotal - s.sessionsUsed}/${s.sessionsTotal} buổi PT` : ""}`,
+  );
   return {
-    text: `Gói sắp hết hạn trong ${days} ngày${a.role === "SALES" ? " (khách của bạn)" : ""}:\n` + mine.map((s) => `• ${s.member.fullName} (${s.member.phone}): ${s.package.name}, hết hạn ${fmtDate(s.endDate)}`).join("\n"),
+    text:
+      `${PRIVATE_MARK} ${m.code}:\n` +
+      (lines.length ? lines.join("\n") : "• Hiện không có gói còn hiệu lực. Anh/chị có thể hỏi \"bảng giá\" để gia hạn.") +
+      (debt > 0 ? `\n• Số tiền còn phải thanh toán: ${money(debt)}` : ""),
   };
 }
-
-export async function myCommission(a: Asker, period: string): Promise<ToolResult> {
-  if (!a.employeeId) return { text: "Tài khoản của bạn chưa gắn với hồ sơ nhân viên." };
-  const rows = await db.commission.groupBy({ by: ["type"], where: { employeeId: a.employeeId, period }, _sum: { amount: true }, _count: true });
-  const sale = rows.find((r) => r.type === "SALE"), pt = rows.find((r) => r.type === "PT");
-  const total = (sale?._sum.amount ?? 0) + (pt?._sum.amount ?? 0);
-  return {
-    text: `Hoa hồng của ${a.fullName} tháng ${fmtPeriod(period)}: ${money(total)}` +
-      `\n• Bán gói: ${money(sale?._sum.amount ?? 0)} (${sale?._count ?? 0} phiếu thu)` +
-      `\n• PT: ${money(pt?._sum.amount ?? 0)} (${pt?._count ?? 0} buổi)`,
-  };
-}
-
-export async function todayStats(a: Asker): Promise<ToolResult> {
-  const t = today();
-  const [checkins, present] = await Promise.all([
-    db.checkIn.count({ where: { checkInAt: { gte: t, lt: addDays(t, 1) } } }),
-    db.checkIn.count({ where: { checkInAt: { gte: t }, checkOutAt: null } }),
-  ]);
-  let text = `Hôm nay ${fmtDate(t)}: ${checkins} lượt check-in, ${present} hội viên đang có mặt.`;
-  if (FINANCE.includes(a.role) || a.role === "RECEPTIONIST") {
-    const rev = await db.payment.aggregate({ where: { status: "VALID", paidAt: { gte: t, lt: addDays(t, 1) } }, _sum: { amount: true } });
-    text += ` Thu trong ngày: ${money(rev._sum.amount ?? 0)}.`;
-  }
-  return { text };
-}
-
-const HOW_TO: Record<string, string> = {
-  checkin: "Check-in: vào mục Check-in, nhập mã hội viên (HV0001) hoặc số điện thoại rồi bấm Check-in. Hệ thống tự kiểm tra gói còn hiệu lực, cảnh báo nếu còn nợ hoặc sắp hết hạn.",
-  dangky: "Đăng ký gói: mục Đăng ký gói → Đăng ký mới, chọn hội viên, gói, ngày bắt đầu, giảm giá (tối đa theo tham số), nhân viên tư vấn và số tiền thu ngay.",
-  thutien: "Thu tiền: mở chi tiết đăng ký (hoặc mục Công nợ → Thu tiền), nhập số tiền không vượt công nợ, chọn phương thức. Có thể in phiếu thu khổ A5.",
-  huyphieu: "Hủy phiếu thu: chỉ Kế toán/Quản lý, ở chi tiết đăng ký bấm Hủy phiếu và nhập lý do. Phiếu không bị xóa mà chuyển trạng thái Đã hủy; không hủy được nếu kỳ lương chứa hoa hồng của phiếu đã duyệt.",
-  baoluu: "Bảo lưu: ở chi tiết đăng ký chọn Bảo lưu, nhập ngày bắt đầu, số ngày và lý do. Ngày hết hạn tự lùi thêm số ngày bảo lưu; trong thời gian bảo lưu hội viên không check-in được. Quay lại sớm thì bấm Kết thúc bảo lưu.",
-  luong: "Lương: Kế toán vào Bảng lương, chọn kỳ và bấm Tính lương; Quản lý duyệt. Thực lĩnh = lương theo ngày công (tối đa ngày công chuẩn) + phụ cấp + hoa hồng + thưởng chuyên cần. Đi muộn không bị trừ lương mà giảm thưởng chuyên cần.",
-};
-
-export function howTo(topic: keyof typeof HOW_TO | string): ToolResult {
-  return { text: HOW_TO[topic] ?? Object.values(HOW_TO).join("\n\n") };
-}
-export const HOW_TO_TOPICS = Object.keys(HOW_TO);
-
-export { periodOf };

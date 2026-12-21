@@ -24,7 +24,7 @@ Trong phạm vi:
 | M07 | Nhân sự và chấm công | Hồ sơ nhân viên, chấm công theo ngày, đi muộn |
 | M08 | Hoa hồng và lương | Hoa hồng sale, hoa hồng PT, bảng lương đơn giản hóa theo kỳ |
 | M09 | Báo cáo | Dashboard, doanh thu, công nợ, hội viên, check-in, hoa hồng |
-| M10 | Hệ thống | Đăng nhập, phân quyền theo vai trò, bảng tham số, nhật ký thao tác, trợ lý ảo |
+| M10 | Hệ thống | Đăng nhập, phân quyền theo vai trò, bảng tham số, nhật ký thao tác, chatbot tư vấn khách hàng |
 
 Ngoài phạm vi (nêu trong phần hướng phát triển): app cho hội viên, thanh toán online, nhiều chi nhánh, BHXH bắt buộc và thuế TNCN trong bảng lương, tích hợp máy chấm công/cửa từ, hóa đơn điện tử.
 
@@ -92,7 +92,7 @@ Ngoài phạm vi (nêu trong phần hướng phát triển): app cho hội viên
 - FR-10.2 Phân quyền theo vai trò (ma trận tại GYM-TK-04).
 - FR-10.3 Quản lý bảng tham số có mốc hiệu lực (GYM-TK-06).
 - FR-10.4 Nhật ký thao tác: ghi người, thời điểm, hành động, đối tượng, IP của mọi thao tác ghi dữ liệu, đăng nhập, in phiếu; quản lý xem và lọc (BR-19).
-- FR-10.5 Trợ lý ảo: hỏi đáp tiếng Việt về hội viên, lịch, gói tập, công nợ, doanh thu, hoa hồng, cách thao tác; trả lời trong phạm vi quyền của người hỏi; chạy offline, dùng AI (Gemini) khi có khóa API.
+- FR-10.5 Chatbot tư vấn khách hàng (trang công khai `/tu-van`, không cần đăng nhập): hỏi đáp tiếng Việt về gói tập, bảng giá, lịch lớp nhóm, giờ mở cửa, cách đăng ký; hội viên tra cứu gói của mình bằng mã hội viên và số điện thoại; chạy offline, dùng AI (Gemini) khi có khóa API cho câu hỏi chung; dữ liệu cá nhân hội viên không gửi AI (BR-22).
 - FR-10.6 Vai trò Nhân viên kinh doanh chỉ xem dữ liệu của mình (BR-21).
 
 ## 4. Yêu cầu phi chức năng

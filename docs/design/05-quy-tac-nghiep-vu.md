@@ -80,6 +80,7 @@ Ký hiệu `[THAM_SO]` là tham số đọc từ bảng `Setting` theo ngày hi�
 - **BR-19 Nhật ký thao tác.** Mọi thao tác ghi dữ liệu, đăng nhập, đăng nhập sai và in phiếu thu đều ghi một dòng `AuditLog` (người, vai trò, hành động, đối tượng, nội dung, IP). Nhật ký chỉ thêm, không có chức năng sửa/xóa; chỉ quản lý được xem. Lỗi ghi nhật ký không làm hỏng thao tác chính.
 - **BR-20 Phiếu thu in.** Phiếu thu in (SC20) là **chứng từ nội bộ** xác nhận đã nhận tiền, ghi số tiền bằng số và bằng chữ, không thay thế hóa đơn. Việc xuất hóa đơn (nếu phòng gym phải xuất) làm trên phần mềm hóa đơn điện tử riêng, ngoài phạm vi đồ án; chúng tôi chưa đối chiếu mẫu phiếu này với mẫu chứng từ kế toán theo chế độ kế toán doanh nghiệp đang áp dụng.
 - **BR-21 Phạm vi dữ liệu của nhân viên kinh doanh.** Vai trò SALES chỉ xem đăng ký gói do mình bán (theo `saleEmployeeId`), hoa hồng và phiếu lương của mình; không xem phiếu thu, công nợ toàn phòng, báo cáo doanh thu.
+- **BR-22 Chatbot tư vấn và dữ liệu cá nhân.** Chatbot chỉ phục vụ khách hàng, chỉ đọc dữ liệu công khai (gói, giá, lịch lớp, giờ mở cửa) và gói của chính hội viên. Hội viên tra cứu phải nhập đúng cả mã hội viên lẫn số điện thoại của cùng một hồ sơ; tối đa 5 lần tra cứu mỗi 15 phút trên một IP. Câu hỏi có mã hội viên hoặc số điện thoại, và câu trả lời tra cứu gói, chỉ xử lý trên máy chủ phòng tập, không gửi sang dịch vụ AI bên ngoài; lịch sử hội thoại gửi AI đã lọc bỏ các lượt này. Nhân viên không dùng chatbot để tra dữ liệu khách.
 
 ## 9. Các câu hỏi thiết kế đã chốt
 

@@ -1,6 +1,6 @@
 /**
  * Kiểm thử các tính năng mở rộng: bảo lưu gói (BR-18), số tiền bằng chữ (phiếu thu),
- * nhật ký thao tác (BR-19) và trợ lý ảo chế độ offline (phân quyền theo vai trò).
+ * nhật ký thao tác (BR-19) và chatbot tư vấn khách hàng (dữ liệu cá nhân không gửi AI).
  */
 import { before, describe, test } from "node:test";
 import assert from "node:assert/strict";
@@ -91,39 +91,57 @@ describe("BR-19: Nhật ký thao tác", () => {
   });
 });
 
-describe("Trợ lý ảo (offline)", () => {
-  const admin = { role: "ADMIN" as const, employeeId: null, fullName: "Quản lý" };
-  const pt = { role: "TRAINER" as const, employeeId: base?.trainer?.id ?? null, fullName: "PT B" };
-
-  test("Tra cứu hội viên theo mã", async () => {
-    const r = await answerOffline(admin, "tra cứu HV0001");
-    assert.match(r, /Hội viên A/);
+describe("Chatbot tư vấn khách hàng", () => {
+  test("Khách hỏi bảng giá: trả danh sách gói", async () => {
+    assert.match(await answerOffline("có những gói tập nào, giá bao nhiêu?"), /1 tháng/);
   });
 
-  test("Danh sách gói tập", async () => {
-    assert.match(await answerOffline(admin, "có những gói tập nào?"), /1 tháng/);
+  test("Hội viên tra cứu gói: phải khớp cả mã HV và số điện thoại", async () => {
+    await newSub();
+    assert.match(await answerOffline("HV0001 0900000001"), /Thông tin gói của hội viên HV0001[\s\S]*1 tháng/);
+    // Sai số điện thoại hoặc chỉ có một trong hai: không lộ thông tin
+    assert.match(await answerOffline("HV0001 0900000002"), /không khớp/);
+    assert.doesNotMatch(await answerOffline("tra cứu HV0001"), /hết hạn/);
+    assert.match(await answerOffline("tra cứu HV0001"), /mã hội viên và số điện thoại/);
   });
 
-  test("HLV hỏi doanh thu bị từ chối theo phân quyền", async () => {
-    assert.match(await answerOffline(pt, "doanh thu tháng này"), /không được xem/);
+  test("Không còn tra cứu hội viên theo tên hay dữ liệu nội bộ (doanh thu, công nợ người khác)", async () => {
+    assert.doesNotMatch(await answerOffline("tra cứu Hội viên A"), /HV0001/);
+    assert.match(await answerOffline("doanh thu tháng này"), /chưa hiểu/);
   });
 
-  test("BR-21: Sale không thấy công nợ của đăng ký người khác bán", async () => {
-    const sale2 = await db.employee.create({
-      data: { code: "NV099", fullName: "Sale C", position: "SALES", baseSalary: 6_000_000, allowance: 0, startDate: today() },
-    });
-    const m = await db.member.create({ data: { code: "HV0099", fullName: "Hội viên Nợ", phone: "0900000099" } });
-    await createSubscription({
-      memberId: m.id, packageId: base.month.id, discount: 0, saleEmployeeId: base.sale.id, trainerId: null,
-      initialPayment: 0, paymentMethod: "CASH", receivedById: null, startDate: today(),
-    });
-    const other = { role: "SALES" as const, employeeId: sale2.id, fullName: "Sale C" };
-    const owner = { role: "SALES" as const, employeeId: base.sale.id, fullName: "Sale A" };
-    assert.doesNotMatch(await answerOffline(other, "tra cứu HV0099"), /còn nợ/);
-    assert.match(await answerOffline(owner, "tra cứu HV0099"), /còn nợ 600\.000/);
+  test("Chế độ Gemini: câu có mã HV/số điện thoại xử lý cục bộ, không gọi API; lịch sử gửi đi đã lọc dữ liệu cá nhân", async () => {
+    const { ask } = await import("../../src/lib/assistant/index");
+    const bodies: string[] = [];
+    const realFetch = globalThis.fetch;
+    process.env.GEMINI_API_KEY = "test-key";
+    globalThis.fetch = (async (_url: string, init: { body: string }) => {
+      bodies.push(init.body);
+      return new Response(JSON.stringify({ candidates: [{ content: { role: "model", parts: [{ text: "Phòng tập mở cửa hằng ngày." }] } }] }));
+    }) as typeof fetch;
+    try {
+      const local = await ask([], "HV0001 0900000001");
+      assert.equal(local.mode, "local");
+      assert.equal(bodies.length, 0);
+      const ai = await ask(
+        [
+          { role: "user", text: "HV0001 0900000001" },
+          { role: "assistant", text: local.text },
+          { role: "user", text: "Bảng giá" },
+        ],
+        "Mấy giờ mở cửa?",
+      );
+      assert.equal(ai.mode, "ai");
+      assert.equal(bodies.length, 1);
+      assert.doesNotMatch(bodies[0], /HV0001|0900000001|Hội viên A|Thông tin gói/);
+      assert.match(bodies[0], /Bảng giá/);
+    } finally {
+      globalThis.fetch = realFetch;
+      delete process.env.GEMINI_API_KEY;
+    }
   });
 
   test("Câu hỏi ngoài phạm vi: gợi ý câu hỏi mẫu", async () => {
-    assert.match(await answerOffline(admin, "thời tiết hôm nay"), /chưa hiểu/);
+    assert.match(await answerOffline("thời tiết hôm nay"), /chưa hiểu/);
   });
 });

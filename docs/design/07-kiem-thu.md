@@ -40,11 +40,11 @@ Công cụ: trình chạy kiểm thử có sẵn của Node.js (`node:test`, `no
 | Bảo lưu | Quá khứ, chồng kỳ, PT trong kỳ | BR-18 | Ngày hôm qua bị từ chối; kỳ chồng bị từ chối; xếp PT vào ngày bảo lưu bị từ chối |
 | Phiếu thu | Số tiền bằng chữ | BR-20 | 0 → "Không đồng"; 105 → "Một trăm lẻ năm đồng"; 1.250.000 → "Một triệu hai trăm năm mươi nghìn đồng"; 21.000 → "Hai mươi mốt nghìn đồng"; 1.000.000.000 → "Một tỷ đồng" |
 | Nhật ký | Ghi nhật ký | BR-19 | Ghi đủ người, hành động, đối tượng; người thực hiện rỗng vẫn ghi được, không ném lỗi |
-| Trợ lý | Tra cứu hội viên | – | "tra cứu HV0001" trả về đúng tên hội viên |
-| Trợ lý | Danh sách gói | – | Trả về gói "1 tháng" |
-| Trợ lý | Phân quyền | BR-21 | HLV hỏi doanh thu: "không được xem doanh thu" |
-| Trợ lý | Công nợ theo người bán | BR-21 | Sale khác tra cứu HV0099: không hiện công nợ; Sale bán gói: "còn nợ 600.000 đ" |
-| Trợ lý | Ngoài phạm vi | – | "thời tiết hôm nay": "chưa hiểu" kèm câu hỏi gợi ý |
+| Chatbot | Bảng giá | – | Khách hỏi gói tập: trả về gói "1 tháng" |
+| Chatbot | Hội viên tra cứu gói | BR-22 | "HV0001 0900000001" trả gói của HV0001; sai SĐT: "không khớp"; chỉ có mã: yêu cầu nhập đủ mã và SĐT, không lộ hạn gói |
+| Chatbot | Không lộ dữ liệu nội bộ | BR-22 | Tra cứu theo tên không trả mã hội viên; hỏi doanh thu: "chưa hiểu" |
+| Chatbot | Không gửi dữ liệu cá nhân cho AI | BR-22 | Có GEMINI_API_KEY (giả lập API): câu có mã HV/SĐT không gọi API; nội dung gửi API không chứa mã HV, SĐT, tên hội viên |
+| Chatbot | Ngoài phạm vi | – | "thời tiết hôm nay": "chưa hiểu" kèm câu hỏi gợi ý |
 | Lương | Khóa sau khi duyệt | BR-16, BR-04a | Tính lại kỳ đã duyệt bị từ chối; hủy phiếu thu có hoa hồng thuộc kỳ đã duyệt bị từ chối |
 
 ## 2. Kiểm thử chức năng end-to-end
@@ -78,7 +78,7 @@ Môi trường lần chạy: Node.js 22, Next.js 16.5.3, SQLite, Chrome; ngày 2
 | TC21 | In phiếu thu đã hủy ở TC12 | BR-20, SC20 | Phiếu A5 có "PHIẾU THU", số tiền bằng chữ "Ba trăm nghìn đồng", dấu "ĐÃ HỦY" | Đạt |
 | TC22 | Quản lý xem nhật ký; kế toán mở /audit | BR-19, SC21 | Có dòng đăng nhập sai (TC01), hủy phiếu thu (TC12), bảo lưu (TC20); kế toán bị chặn | Đạt |
 | TC23 | Nhân viên kinh doanh xem đăng ký, mở /payments | BR-21 | Chỉ thấy đăng ký do mình bán; Phiếu thu bị chặn | Đạt |
-| TC24 | Nhân viên kinh doanh hỏi trợ lý "Doanh thu tháng này" | BR-21, SC22 | Trợ lý từ chối: vai trò không được xem doanh thu | Đạt |
+| TC24 | Khách chưa đăng nhập mở `/tu-van`, hỏi "Bảng giá gói tập", rồi nhập "HV0001 0900000000"; sau đó mở `/dashboard` | BR-22, SC22 | Trả bảng giá có "Gói 1 tháng"; mã/SĐT sai trả "không khớp"; `/dashboard` chuyển về đăng nhập | Đạt |
 
 Kiểm tra bổ sung: `npm run build` không lỗi kiểu (TypeScript strict), `eslint` không cảnh báo; 17 trang chính tải mã 200, không lỗi JavaScript phía trình duyệt; cài mới từ repo (`git clone` → `npm install` → `npm run setup` → `npm run build`) thành công.
 

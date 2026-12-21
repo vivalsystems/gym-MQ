@@ -78,23 +78,18 @@ await shot(admin, "SC19-tham-so", { url: "/settings", full: true });
 const print = await firstHref(admin, ptSub ?? "/subscriptions", "a[href*='/print']");
 if (print) await shot(admin, "SC20-phieu-thu-in", { url: print });
 await shot(admin, "SC21-nhat-ky-thao-tac", { url: "/audit" });
-await shot(admin, "SC22-tro-ly-ao", {
-  url: "/assistant",
-  before: async (p) => {
-    await p.fill("input[aria-label='Câu hỏi cho trợ lý']", "Hôm nay thế nào?");
+// SC22: chatbot tư vấn khách hàng (trang công khai, mở bằng phiên chưa đăng nhập)
+{
+  const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: SCALE, locale: "vi-VN" });
+  const kh = await ctx.newPage();
+  const hoi = async (p, q, n) => {
+    await p.fill("input[aria-label='Câu hỏi cho trợ lý']", q);
     await p.click("button:has-text('Gửi')");
-    await p.locator("[data-role=assistant]").nth(1).waitFor({ timeout: 30000 });
-  },
-});
-await shot(admin, "SC22b-nut-chat-noi", {
-  url: "/dashboard",
-  before: async (p) => {
-    await p.click("button[aria-label='Mở trợ lý']");
-    await p.fill("input[aria-label='Câu hỏi cho trợ lý']", "Gói nào sắp hết hạn?");
-    await p.click("button:has-text('Gửi')");
-    await p.locator("[data-role=assistant]").nth(1).waitFor({ timeout: 30000 });
-  },
-});
+    await p.locator("[data-role=assistant]").nth(n).waitFor({ timeout: 30000 });
+  };
+  await shot(kh, "SC22-tu-van-khach-hang", { url: "/tu-van", before: async (p) => { await hoi(p, "Bảng giá gói tập", 1); await hoi(p, "Lịch lớp ngày mai", 2); } });
+  await shot(kh, "SC22b-tu-van-tra-cuu-goi", { url: "/tu-van", before: async (p) => { await hoi(p, "Tra cứu gói của tôi", 1); } });
+}
 
 // Tổng quan theo vai trò
 await shot(await open("letan"), "SC02b-dashboard-le-tan", { url: "/dashboard" });

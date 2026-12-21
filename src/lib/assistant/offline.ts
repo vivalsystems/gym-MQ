@@ -1,9 +1,9 @@
 /**
  * Chế độ offline: nhận diện ý định bằng từ khóa (không cần mạng, không cần API key).
- * Chuẩn hóa câu hỏi (bỏ dấu, chữ thường), tách thực thể (mã HV, số điện thoại, ngày, tháng),
+ * Chuẩn hóa câu hỏi (bỏ dấu, chữ thường), tách thực thể (mã HV, số điện thoại, ngày),
  * rồi gọi đúng hàm tra cứu trong tools.ts.
  */
-import { addDays, periodOf, today, vnDate, vnParts } from "../dates";
+import { addDays, today, vnDate, vnParts } from "../dates";
 import * as T from "./tools";
 
 export function normalize(s: string) {
@@ -34,65 +34,57 @@ export function parseDay(q: string): Date {
   return t;
 }
 
-/** "tháng 11", "thang 11/2026", "tháng trước", "tháng này" -> YYYY-MM. */
-export function parsePeriod(q: string): string {
-  const cur = periodOf(today());
-  if (/thang truoc/.test(q)) {
-    const [y, m] = cur.split("-").map(Number);
-    return m === 1 ? `${y - 1}-12` : `${y}-${String(m - 1).padStart(2, "0")}`;
-  }
-  const m = q.match(/thang (\d{1,2})(?:[\/ ](?:nam )?(\d{4}))?/);
-  if (m) return `${m[2] ?? cur.slice(0, 4)}-${String(Number(m[1])).padStart(2, "0")}`;
-  return cur;
+const CODE_RE = /\bHV\d{3,}\b/i;
+const PHONE_RE = /(?:\+?84|0)(?:[\s.-]?\d){9}\b/;
+
+/** Câu hỏi có mang mã hội viên hoặc số điện thoại không (dữ liệu cá nhân, chỉ xử lý cục bộ). */
+export function hasPersonalData(raw: string) {
+  return CODE_RE.test(raw) || PHONE_RE.test(raw);
 }
 
-function extractMemberKeyword(raw: string, q: string): string | null {
-  const code = raw.match(/\bHV\d{3,}\b/i);
-  if (code) return code[0].toUpperCase();
-  const phone = raw.match(/\b0\d{9}\b/);
-  if (phone) return phone[0];
-  // "hội viên Nguyễn Văn A", "tra cứu Lan": lấy phần sau từ khóa trong câu gốc (giữ dấu)
-  const m = raw.match(/(?:hội viên|hoi vien|khách|khach|tra cứu|tra cuu|tìm|tim)\s+(.+?)[?.!]*$/i);
-  if (m && !/^(nao|nào|sap|sắp|con|còn)/i.test(m[1])) return m[1].trim();
-  return q ? null : null;
+/** Tách mã hội viên và số điện thoại (đưa +84 về 0). */
+export function extractCredentials(raw: string): { code: string | null; phone: string | null } {
+  const code = raw.match(CODE_RE)?.[0].toUpperCase() ?? null;
+  const p = raw.match(PHONE_RE)?.[0].replace(/\D/g, "") ?? null;
+  return { code, phone: p ? p.replace(/^84/, "0") : null };
+}
+
+/** Ý định "tra cứu gói của tôi" khi khách chưa đưa mã/số điện thoại. */
+export function isMemberIntent(q: string) {
+  return /(goi cua (toi|em|minh)|con bao nhieu buoi|con may buoi|bao gio het han|khi nao het han|het han (chua|ngay nao|khi nao)|tra cuu goi|kiem tra goi|con no|con thieu)/.test(q);
 }
 
 export const SUGGESTIONS = [
-  "Hôm nay thế nào?",
+  "Bảng giá gói tập",
   "Lịch lớp ngày mai",
-  "Tra cứu HV0005",
-  "Gói nào sắp hết hạn?",
-  "Doanh thu tháng này",
-  "Hoa hồng của tôi tháng này",
-  "Cách bảo lưu gói",
+  "Giờ mở cửa",
+  "Đăng ký thế nào?",
+  "Tra cứu gói của tôi",
 ];
 
-export async function answerOffline(asker: T.Asker, raw: string): Promise<string> {
+const ASK_CREDENTIALS =
+  "Để tra cứu gói của anh/chị, vui lòng nhập mã hội viên và số điện thoại đã đăng ký trong cùng một tin nhắn, ví dụ: \"HV0001 0912345678\". " +
+  "Thông tin này chỉ được tra cứu trên máy chủ của phòng tập, không gửi cho bên thứ ba.";
+
+export async function answerOffline(raw: string): Promise<string> {
   const q = normalize(raw);
-  if (!q) return "Bạn muốn hỏi gì ạ?";
+  if (!q) return "Anh/chị muốn hỏi gì ạ?";
 
-  if (/^(xin )?chao|^hello|^hi\b/.test(q)) {
-    return `Chào ${asker.fullName}! Tôi là trợ lý GymApp. Bạn có thể hỏi, ví dụ:\n• ${SUGGESTIONS.join("\n• ")}`;
+  // Hội viên tra cứu gói của mình: cần cả mã HV và số điện thoại
+  if (hasPersonalData(raw)) {
+    const { code, phone } = extractCredentials(raw);
+    if (code && phone) return (await T.memberStatus(code, phone)).text;
+    return ASK_CREDENTIALS;
   }
-  // Hướng dẫn thao tác
-  if (/(cach|lam sao|huong dan|the nao de|lam the nao)/.test(q)) {
-    if (/bao luu/.test(q)) return T.howTo("baoluu").text;
-    if (/huy phieu|huy thu/.test(q)) return T.howTo("huyphieu").text;
-    if (/check ?in|vao tap/.test(q)) return T.howTo("checkin").text;
-    if (/dang ky|ban goi|gia han/.test(q)) return T.howTo("dangky").text;
-    if (/thu tien|in phieu/.test(q)) return T.howTo("thutien").text;
-    if (/luong/.test(q)) return T.howTo("luong").text;
-  }
-  const member = extractMemberKeyword(raw, q);
-  if (member && /(hv\d|0\d{9}|hoi vien|tra cuu|tim|khach)/.test(q)) return (await T.memberLookup(asker, member)).text;
-  if (/hoa hong/.test(q)) return (await T.myCommission(asker, parsePeriod(q))).text;
-  if (/doanh thu|thu duoc bao nhieu/.test(q)) return (await T.revenue(asker, parsePeriod(q))).text;
-  if (/cong no|con no|no nhieu/.test(q)) return (await T.debts(asker)).text;
-  if (/het han|gia han/.test(q)) return (await T.expiring(asker)).text;
-  if (/\bpt\b|ca day|buoi tap rieng/.test(q) && /lich|hom nay|ngay mai|thu|buoi/.test(q)) return (await T.ptSchedule(asker, parseDay(q))).text;
-  if (/lich lop|lop (gi|nao)|yoga|zumba|spinning|boxing|body pump|lop nhom/.test(q)) return (await T.classSchedule(asker, parseDay(q))).text;
-  if (/goi tap|bang gia|gia goi|goi nao|bao nhieu tien/.test(q)) return (await T.packageList()).text;
-  if (/tinh hinh|hom nay (the nao|ra sao|co gi)|check ?in bao nhieu|dang co mat|bao nhieu (luot|nguoi)/.test(q)) return (await T.todayStats(asker)).text;
+  if (isMemberIntent(q)) return ASK_CREDENTIALS;
 
-  return `Xin lỗi, tôi chưa hiểu câu hỏi. Ở chế độ offline tôi trả lời được các câu như:\n• ${SUGGESTIONS.join("\n• ")}`;
+  if (/^(xin )?chao|^hello|^hi\b|^alo/.test(q)) {
+    return `Xin chào! Tôi là trợ lý tư vấn của phòng tập. Anh/chị có thể hỏi, ví dụ:\n• ${SUGGESTIONS.join("\n• ")}`;
+  }
+  if (/dang ky|lam the nao de tap|thu tuc|lam hoi vien|tro thanh hoi vien|can mang gi/.test(q)) return (await T.howToRegister()).text;
+  if (/lich lop|lich tap|lop (gi|nao)|yoga|zumba|spinning|boxing|body pump|lop nhom/.test(q)) return (await T.classSchedule(parseDay(q))).text;
+  if (/goi tap|bang gia|gia goi|goi nao|bao nhieu tien|gia (bao nhieu|the nao)|hoc phi|\bpt\b|ca nhan/.test(q)) return (await T.packageList()).text;
+  if (/gio (mo|dong)|mo cua|dong cua|may gio|dia chi|o dau|hotline|so dien thoai|lien he/.test(q)) return (await T.gymInfo()).text;
+
+  return `Xin lỗi, tôi chưa hiểu câu hỏi. Tôi trả lời được các câu như:\n• ${SUGGESTIONS.join("\n• ")}`;
 }

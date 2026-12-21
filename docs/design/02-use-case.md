@@ -30,7 +30,7 @@ ngay: 20/12/2026
 | UC17 | Bảo lưu gói | Lễ tân, Quản lý | M03 |
 | UC18 | In phiếu thu | Lễ tân, Kế toán, Quản lý | M04 |
 | UC19 | Xem nhật ký thao tác | Quản lý | M10 |
-| UC20 | Hỏi trợ lý ảo | Tất cả (kể cả Sale) | M10 |
+| UC20 | Hỏi đáp chatbot tư vấn | Khách hàng (chưa là hội viên hoặc hội viên), không cần đăng nhập | M10 |
 
 ## 2. Sơ đồ use case tổng quát
 
@@ -41,6 +41,7 @@ flowchart LR
   HLV([HLV / PT]):::actor
   KT([Kế toán]):::actor
   SL([Nhân viên kinh doanh]):::actor
+  KH([Khách hàng]):::actor
 
   subgraph GymApp
     UC01((UC01 Đăng nhập))
@@ -62,14 +63,15 @@ flowchart LR
     UC17((UC17 Bảo lưu gói))
     UC18((UC18 In phiếu thu))
     UC19((UC19 Nhật ký))
-    UC20((UC20 Trợ lý ảo))
+    UC20((UC20 Chatbot tư vấn))
   end
 
-  LT --- UC01 & UC02 & UC04 & UC05 & UC07 & UC09 & UC10 & UC17 & UC18 & UC20
-  HLV --- UC01 & UC09 & UC10 & UC13 & UC20
-  KT --- UC01 & UC05 & UC06 & UC12 & UC13 & UC14 & UC15 & UC18 & UC20
-  SL --- UC01 & UC13 & UC20
-  QL --- UC01 & UC02 & UC03 & UC04 & UC06 & UC08 & UC11 & UC12 & UC14 & UC15 & UC16 & UC17 & UC18 & UC19 & UC20
+  LT --- UC01 & UC02 & UC04 & UC05 & UC07 & UC09 & UC10 & UC17 & UC18
+  HLV --- UC01 & UC09 & UC10 & UC13
+  KT --- UC01 & UC05 & UC06 & UC12 & UC13 & UC14 & UC15 & UC18
+  SL --- UC01 & UC13
+  QL --- UC01 & UC02 & UC03 & UC04 & UC06 & UC08 & UC11 & UC12 & UC14 & UC15 & UC16 & UC17 & UC18 & UC19
+  KH --- UC20
   classDef actor fill:#fff,stroke:#333
 ```
 
@@ -121,6 +123,8 @@ Quan hệ include: UC04 «include» UC05 (thu tiền ngay khi đăng ký, tùy c
 ### UC19. Xem nhật ký thao tác
 - **Luồng chính:** Quản lý mở Nhật ký thao tác → lọc theo khoảng ngày, người thực hiện, hành động, đối tượng → xem danh sách có phân trang. Không có chức năng sửa/xóa nhật ký (BR-19).
 
-### UC20. Hỏi trợ lý ảo
-- **Luồng chính:** người dùng mở trang Trợ lý ảo hoặc nút chat nổi → nhập câu hỏi hoặc bấm câu gợi ý → hệ thống xác định ý định, gọi hàm tra cứu tương ứng với vai trò người hỏi → trả lời kèm nhãn chế độ (AI hoặc Offline).
-- **Luồng thay thế:** câu hỏi vượt quyền → trả lời "vai trò của bạn không được xem…"; không hiểu câu hỏi → gợi ý câu hỏi mẫu; AI lỗi kết nối → tự trả lời ở chế độ offline kèm ghi chú.
+### UC20. Hỏi đáp chatbot tư vấn
+- **Tác nhân:** khách hàng (người đang tìm hiểu hoặc hội viên). Không cần tài khoản.
+- **Luồng chính:** khách mở trang Tư vấn `/tu-van` (có liên kết ở trang đăng nhập) → hỏi về gói tập, giá, lịch lớp, giờ mở cửa, cách đăng ký → hệ thống trả lời từ dữ liệu công khai, kèm nhãn chế độ (AI hoặc Offline).
+- **Luồng hội viên tra cứu gói:** hội viên nhập mã hội viên và số điện thoại trong một tin nhắn → nếu khớp cùng một hồ sơ, hệ thống trả gói còn hiệu lực, ngày hết hạn, số buổi PT còn lại, số tiền còn phải thanh toán của chính hội viên đó. Xử lý trên máy chủ phòng tập, không gửi AI (BR-22).
+- **Luồng thay thế:** chỉ có mã hoặc chỉ có số điện thoại → yêu cầu nhập đủ cả hai; không khớp → "không khớp", không cho biết sai ở đâu; tra cứu quá 5 lần trong 15 phút từ một địa chỉ IP → tạm chặn; không hiểu câu hỏi → gợi ý câu hỏi mẫu; AI lỗi kết nối → trả lời ở chế độ offline kèm ghi chú.
