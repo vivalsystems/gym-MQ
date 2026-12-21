@@ -20,6 +20,9 @@ export const SETTING_KEYS = [
   "FREEZE_MIN_DAYS",
   "FREEZE_MAX_DAYS",
   "FREEZE_MAX_TIMES",
+  "LOGIN_MAX_FAILS",
+  "LOGIN_MAX_FAILS_PER_IP",
+  "LOGIN_LOCK_MINUTES",
 ] as const;
 export type SettingKey = (typeof SETTING_KEYS)[number];
 

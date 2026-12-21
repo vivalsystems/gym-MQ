@@ -23,6 +23,15 @@ export async function run(fn: () => Promise<string | void>): Promise<ActionState
   }
 }
 
+/**
+ * Tham số gắn bằng .bind(...) vào Server Action vẫn do trình duyệt gửi lên, có thể bị sửa (BR-25, ADR-006).
+ * Kiểu TypeScript chỉ kiểm tra lúc biên dịch; giá trị dạng liệt kê phải kiểm tra lại lúc chạy.
+ */
+export function oneOf<T extends string>(value: unknown, allowed: readonly T[]): T {
+  if (typeof value !== "string" || !(allowed as readonly string[]).includes(value)) throw new BusinessError("Tham số không hợp lệ");
+  return value as T;
+}
+
 // Bộ chuyển đổi dữ liệu form dùng chung với zod
 export const zMoney = (label: string) =>
   z.coerce

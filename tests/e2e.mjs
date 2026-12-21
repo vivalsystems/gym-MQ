@@ -1,5 +1,5 @@
 /**
- * Kịch bản kiểm thử chức năng tự động (end-to-end) GymApp - TC01..TC25.
+ * Kịch bản kiểm thử chức năng tự động (end-to-end) GymApp - TC01..TC27.
  * Yêu cầu: app đang chạy tại BASE_URL (mặc định http://localhost:3000) với dữ liệu mẫu vừa seed,
  * máy có Google Chrome. Chạy: npm run test:e2e
  * Biến môi trường: BASE_URL, CHROME_PATH (đường dẫn chrome nếu không dùng channel "chrome").
@@ -165,6 +165,26 @@ ok("TC23 Sale chỉ thấy đăng ký của mình, không vào Phiếu thu", ngu
   const f404 = r2.status() === 404 || (await hlv.content()).includes("could not be found");
   ok("TC25 HLV chỉ xem hội viên được phân công, đổi id trên URL bị chặn", soHv > 0 && soHv < 20 && c404 && f404, `${soHv} hội viên`);
 }
+// TC26 Ma trận quyền tự sinh: mọi ô ROUTE_ROLES × 5 vai trò (GYM-TK-04 mục 4). Không chọn tay vài ca:
+// thêm trang hoặc đổi quyền trong permissions.ts thì bài kiểm tra tự mở rộng theo.
+{
+  const { ROUTE_ROLES } = await import("../src/lib/permissions.ts");
+  const users = { ADMIN: "admin", RECEPTIONIST: "letan", TRAINER: "pt1", ACCOUNTANT: "ketoan", SALES: "sale1" };
+  const sai = [];
+  let tong = 0;
+  for (const [role, user] of Object.entries(users)) {
+    const p = await login(user);
+    for (const { prefix, roles } of ROUTE_ROLES) {
+      const r = await p.context().request.get(B + prefix, { maxRedirects: 0 });
+      const bichan = r.status() >= 300 && r.status() < 400 && (r.headers()["location"] ?? "").includes("denied=1");
+      const duocvao = roles.includes(role);
+      tong++;
+      if (duocvao === bichan || (duocvao && r.status() >= 400)) sai.push(`${role} ${prefix}: ${r.status()}`);
+    }
+    await p.context().close();
+  }
+  ok("TC26 Ma trận quyền: mọi trang × mọi vai trò khớp permissions.ts", sai.length === 0, `${tong} ô${sai.length ? "; sai: " + sai.join(", ") : ""}`);
+}
 // TC24 Chatbot tư vấn khách hàng: công khai, không cần đăng nhập
 {
   const kh = await (await b.newContext({ viewport: { width: 1440, height: 900 } })).newPage();
@@ -182,6 +202,18 @@ ok("TC23 Sale chỉ thấy đăng ký của mình, không vào Phiếu thu", ngu
   ok("TC24 Khách xem bảng giá không cần đăng nhập; sai mã/SĐT không lộ thông tin", kh.url().endsWith("/tu-van") && gia.includes("Gói 1 tháng") && sai.includes("không khớp"));
   await kh.goto(B + "/dashboard");
   ok("TC24b Khách không vào được trang nội bộ", kh.url().includes("/login"));
+}
+// TC27 BR-26: dò mật khẩu bị tạm khóa (tài khoản giả, không ảnh hưởng tài khoản demo; chạy cuối cùng)
+{
+  const p = await (await b.newContext()).newPage();
+  let msg = "";
+  for (let i = 0; i < 6; i++) {
+    await p.goto(B + "/login");
+    await p.fill("input[name=username]", "do_mat_khau"); await p.fill("input[name=password]", "sai" + i);
+    await p.click("button[type=submit]"); await p.waitForTimeout(500);
+    msg = await p.content();
+  }
+  ok("TC27 Sai mật khẩu 5 lần thì lần sau bị tạm khóa", msg.includes("sai quá nhiều lần"));
 }
 console.log(results.join("\n"));
 const failed = results.filter((r) => !r.startsWith("PASS")).length;

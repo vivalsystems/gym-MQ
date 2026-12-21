@@ -16,9 +16,12 @@ export default async function ClassDetailPage({ params }: PageProps<"/classes/[i
     include: { classType: true, trainer: true, bookings: { include: { member: true }, orderBy: { createdAt: "asc" } } },
   });
   if (!s) notFound();
-  const members = await db.member.findMany({ where: { status: "ACTIVE" }, orderBy: { fullName: "asc" } });
+  // BR-25: HLV chỉ xem buổi lớp mình dạy (danh sách đặt chỗ có tên, mã hội viên); buổi của HLV khác trả 404
+  if (session.role === "TRAINER" && s.trainerId !== session.employeeId) notFound();
   const active = s.bookings.filter((b) => b.status === "BOOKED" || b.status === "ATTENDED").length;
   const canBook = (ACTION_ROLES.bookingWrite as readonly string[]).includes(session.role) && s.status === "SCHEDULED";
+  // Chỉ nạp danh sách hội viên cho ô "đặt chỗ" khi người xem có quyền đặt chỗ (không gửi dữ liệu thừa xuống trình duyệt)
+  const members = canBook ? await db.member.findMany({ where: { status: "ACTIVE" }, orderBy: { fullName: "asc" } }) : [];
   const canMark = (ACTION_ROLES.classAttendance as readonly string[]).includes(session.role) && (session.role !== "TRAINER" || s.trainerId === session.employeeId);
   return (
     <div>

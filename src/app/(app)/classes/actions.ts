@@ -5,7 +5,7 @@ import { z } from "zod";
 import { db } from "@/lib/db";
 import { requireRole } from "@/lib/auth";
 import { ACTION_ROLES } from "@/lib/permissions";
-import { formObject, run, zDate, zId, zText, type ActionState } from "@/lib/action";
+import { formObject, run, zDate, zId, zText, type ActionState, oneOf } from "@/lib/action";
 import { parseDateTimeInput } from "@/lib/dates";
 import { assertBiz } from "@/lib/services/errors";
 import { bookClass, createClassSession, setBookingStatus } from "@/lib/services/schedule";
@@ -53,16 +53,19 @@ export async function bookClassAction(sessionId: number, _: ActionState, fd: For
 
 export async function bookingStatusAction(bookingId: number, sessionId: number, status: "ATTENDED" | "NO_SHOW" | "CANCELLED") {
   const s = await requireRole(ACTION_ROLES.classAttendance);
+  status = oneOf(status, ["ATTENDED", "NO_SHOW", "CANCELLED"] as const);
   if (s.role === "TRAINER") {
     const cls = await db.classSession.findUnique({ where: { id: sessionId } });
     if (cls?.trainerId !== s.employeeId) throw new Error("Bạn chỉ điểm danh lớp của mình");
   }
-  await setBookingStatus(bookingId, status);
+  // Kiểm tra lượt đặt chỗ thuộc đúng buổi lớp đã kiểm quyền (chặn ghép bookingId của lớp khác)
+  await setBookingStatus(bookingId, status, sessionId);
   revalidatePath(`/classes/${sessionId}`);
 }
 
 export async function finishClassAction(sessionId: number, status: "DONE" | "CANCELLED") {
   const s = await requireRole(ACTION_ROLES.classAttendance);
+  status = oneOf(status, ["DONE", "CANCELLED"] as const);
   if (s.role === "TRAINER") {
     const cls = await db.classSession.findUnique({ where: { id: sessionId } });
     if (cls?.trainerId !== s.employeeId) throw new Error("Bạn chỉ kết thúc hoặc hủy lớp của mình");
