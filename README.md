@@ -87,6 +87,8 @@ DATABASE_URL=postgresql://... npx prisma generate
 TEST_PG_URL=postgresql://.../gym_test npm run test:pg
 ```
 
+Ma trận truy vết quy tắc nghiệp vụ (BR-xx trong GYM-TK-05/ADR → mã nguồn → kiểm thử): `npm run br:trace`. CI chạy với `--check` để chặn mã nhắc tới quy tắc chưa có trong tài liệu.
+
 `npm run test:unit` chỉ kiểm thử tiện ích máy chủ (đọc IP qua reverse proxy tin cậy); kiểm thử quy tắc nghiệp vụ là `npm run test:logic`.
 
 Chụp lại ảnh màn hình SC01–SC22 cho quyển đồ án (app đang chạy, dữ liệu vừa seed): `npm run screenshots`, ảnh ghi vào `screenshots-output/`.

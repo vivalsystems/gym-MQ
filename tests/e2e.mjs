@@ -138,7 +138,7 @@ await lt.click("button:has-text('Bảo lưu')"); await lt.waitForTimeout(900);
 const tuChoi = (await lt.content()).includes("tối thiểu 7");
 await lt.fill("input[name=days]", "7"); await lt.click("button:has-text('Bảo lưu')"); await lt.waitForTimeout(1000);
 ok("TC20 Bảo lưu gói theo tham số", tuChoi && (await lt.content()).includes("Đã bảo lưu 7 ngày"));
-// TC21 In phiếu thu A5: số tiền bằng chữ, phiếu đã hủy có dấu ĐÃ HỦY
+// TC21 (BR-20) In phiếu thu A5: số tiền bằng chữ, phiếu đã hủy có dấu ĐÃ HỦY
 await lt.goto(B + (await lt.locator("a[href*='/print']").first().getAttribute("href")));
 c = await lt.locator("article").innerText();
 ok("TC21 In phiếu thu có số tiền bằng chữ, dấu đã hủy", c.includes("PHIẾU THU") && c.includes("Ba trăm nghìn đồng") && c.includes("ĐÃ HỦY"));
@@ -148,7 +148,7 @@ c = await ad.locator("main").innerText();
 ok("TC22 Quản lý xem nhật ký thao tác", c.includes("Đăng nhập sai") && c.includes("Hủy phiếu thu") && c.includes("Bảo lưu"));
 await kt.goto(B + "/audit");
 ok("TC22b Kế toán không xem được nhật ký", kt.url().includes("denied=1"));
-// TC23 Nhân viên kinh doanh chỉ thấy khách mình bán, không vào Phiếu thu
+// TC23 (BR-21) Nhân viên kinh doanh chỉ thấy khách mình bán, không vào Phiếu thu
 const sl = await login("sale1");
 await sl.goto(B + "/subscriptions");
 const nguoiBan = await sl.$$eval("tbody tr", (rows) => [...new Set(rows.map((r) => r.querySelectorAll("td")[8]?.textContent?.trim()))]);

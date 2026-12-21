@@ -70,7 +70,7 @@ describe("BR-18: Bảo lưu gói", () => {
   });
 });
 
-describe("Phiếu thu: số tiền bằng chữ", () => {
+describe("BR-20: Phiếu thu, số tiền bằng chữ", () => {
   test("Đọc số tiền theo cách đọc tiếng Việt", () => {
     assert.equal(moneyInWords(0), "Không đồng");
     assert.equal(moneyInWords(105), "Một trăm lẻ năm đồng");
@@ -91,7 +91,7 @@ describe("BR-19: Nhật ký thao tác", () => {
   });
 });
 
-describe("Chatbot tư vấn khách hàng", () => {
+describe("BR-22: Chatbot tư vấn khách hàng", () => {
   test("Khách hỏi bảng giá: trả danh sách gói", async () => {
     assert.match(await answerOffline("có những gói tập nào, giá bao nhiêu?"), /1 tháng/);
   });

@@ -31,6 +31,8 @@ jobs:
           npm run test:unit
       - name: Schema PostgreSQL khớp schema SQLite
         run: npm run db:pg-check
+      - name: Truy vết quy tắc BR-xx (tài liệu - mã nguồn - kiểm thử)
+        run: node scripts/truy-vet-br.mjs --check
       - name: Build
         run: npm run build
       - name: Tạo CSDL demo và dữ liệu mẫu
