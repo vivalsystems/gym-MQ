@@ -10,7 +10,7 @@ const ENTITY_LABEL: Record<string, string> = {
   PtSession: "Buổi PT", Payroll: "Bảng lương", Setting: "Tham số", Package: "Gói tập", Employee: "Nhân viên",
 };
 const TONE: Record<string, "green" | "red" | "amber" | "blue" | "slate"> = {
-  LOGIN: "slate", LOGIN_FAIL: "red", CREATE: "green", UPDATE: "blue", CANCEL: "red", VOID: "red",
+  LOGIN: "slate", LOGIN_FAIL: "red", LOGIN_BLOCKED: "red", CREATE: "green", UPDATE: "blue", CANCEL: "red", VOID: "red",
   FREEZE: "amber", UNFREEZE: "amber", APPROVE: "green", COMPUTE: "blue", PRINT: "slate",
 };
 

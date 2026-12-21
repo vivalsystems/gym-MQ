@@ -74,10 +74,11 @@ export async function bookClass(sessionId: number, memberId: number) {
   });
 }
 
-export async function setBookingStatus(bookingId: number, status: "ATTENDED" | "NO_SHOW" | "CANCELLED") {
+export async function setBookingStatus(bookingId: number, status: "ATTENDED" | "NO_SHOW" | "CANCELLED", expectSessionId?: number) {
   return runTx(async (tx) => {
     const b = await tx.classBooking.findUnique({ where: { id: bookingId }, select: { sessionId: true } });
     assertBiz(b, "Không tìm thấy lượt đặt chỗ");
+    assertBiz(expectSessionId === undefined || b.sessionId === expectSessionId, "Lượt đặt chỗ không thuộc buổi lớp này");
     await lockRow(tx, "classSession", b.sessionId);
     return tx.classBooking.update({ where: { id: bookingId }, data: { status } });
   });

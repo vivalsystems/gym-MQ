@@ -81,6 +81,7 @@ export const FREEZE_STATUS_LABEL: Record<string, string> = {
 export const AUDIT_ACTION_LABEL: Record<string, string> = {
   LOGIN: "Đăng nhập",
   LOGIN_FAIL: "Đăng nhập sai",
+  LOGIN_BLOCKED: "Chặn đăng nhập",
   CREATE: "Tạo mới",
   UPDATE: "Cập nhật",
   CANCEL: "Hủy",

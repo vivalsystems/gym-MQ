@@ -9,5 +9,7 @@ Mỗi ADR ghi **một** quyết định thiết kế: bối cảnh, quyết đ�
 | [ADR-003](ADR-003-idempotency-key.md) | Khóa chống gửi lặp cho thu tiền và đăng ký gói | BR-24 | Chấp nhận 21/12/2026 |
 | [ADR-004](ADR-004-pham-vi-du-lieu.md) | Phạm vi dữ liệu theo bản ghi (chống IDOR) | BR-21, BR-25 | Chấp nhận 21/12/2026 |
 | [ADR-005](ADR-005-kiem-thu-tranh-chap-postgresql.md) | Kiểm thử tranh chấp trên PostgreSQL trong CI | BR-23, BR-24 | Chấp nhận 21/12/2026 |
+| [ADR-006](ADR-006-tham-so-server-action.md) | Không tin tham số Server Action; phạm vi HLV cho buổi lớp | BR-25 | Chấp nhận 21/12/2026 |
+| [ADR-007](ADR-007-chong-do-mat-khau.md) | Chống dò mật khẩu bằng nhật ký thao tác | BR-26 | Chấp nhận 21/12/2026 |
 
 Mẫu một ADR: `Bối cảnh → Quyết định → Phương án đã cân nhắc → Hệ quả → Truy vết`. ADR đã chấp nhận không sửa nội dung; quyết định thay đổi thì viết ADR mới và ghi "Thay thế ADR-xxx".

@@ -39,6 +39,9 @@ export async function seedBasics(db: Db) {
     ["FREEZE_MIN_DAYS", "7"],
     ["FREEZE_MAX_DAYS", "30"],
     ["FREEZE_MAX_TIMES", "2"],
+    ["LOGIN_MAX_FAILS", "5"],
+    ["LOGIN_MAX_FAILS_PER_IP", "20"],
+    ["LOGIN_LOCK_MINUTES", "15"],
   ];
   for (const [key, value] of rows) {
     await db.setting.create({ data: { key, value, description: key, effectiveFrom: from } });

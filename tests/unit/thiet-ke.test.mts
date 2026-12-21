@@ -14,6 +14,8 @@ const { createSubscription, paidAmount } = await import("../../src/lib/services/
 const { createPayment } = await import("../../src/lib/services/payment");
 const { checkIn, checkOut } = await import("../../src/lib/services/checkin");
 const { BusinessError } = await import("../../src/lib/services/errors");
+const { loginBlocked } = await import("../../src/lib/services/login-guard");
+const { setBookingStatus } = await import("../../src/lib/services/schedule");
 
 let base: Awaited<ReturnType<typeof seedBasics>>;
 before(async () => {
@@ -75,5 +77,45 @@ describe("BR-23: check-in/check-out", () => {
     const m = await db.member.findUniqueOrThrow({ where: { code: "HV0101" } });
     const open = await db.checkIn.findFirstOrThrow({ where: { memberId: m.id, checkOutAt: null } });
     await assert.rejects(db.checkIn.create({ data: { memberId: m.id, subscriptionId: open.subscriptionId, checkInAt: new Date(), openDay: open.openDay } }));
+  });
+});
+
+describe("BR-26: chống dò mật khẩu", () => {
+  const fail = (username: string, ip: string, minutesAgo = 1) =>
+    db.auditLog.create({ data: { at: new Date(Date.now() - minutesAgo * 60_000), username: "hệ thống", action: "LOGIN_FAIL", entity: "User", entityId: username, summary: "sai", ip } });
+
+  test("Sai 5 lần cùng tài khoản cùng IP thì khóa; IP khác vẫn đăng nhập được (không bị khóa tài khoản từ xa)", async () => {
+    for (let i = 0; i < 4; i++) await fail("letan", "10.0.0.1");
+    assert.equal((await loginBlocked("letan", "10.0.0.1")).blocked, false);
+    await fail("letan", "10.0.0.1");
+    assert.equal((await loginBlocked("letan", "10.0.0.1")).blocked, true);
+    assert.equal((await loginBlocked("letan", "10.0.0.2")).blocked, false);
+  });
+
+  test("Lần sai cũ hơn LOGIN_LOCK_MINUTES (15 phút) không tính; đăng nhập đúng thì đếm lại từ đầu", async () => {
+    for (let i = 0; i < 5; i++) await fail("ketoan", "10.0.0.3", 20);
+    assert.equal((await loginBlocked("ketoan", "10.0.0.3")).blocked, false);
+    for (let i = 0; i < 4; i++) await fail("admin", "10.0.0.4", 5);
+    await db.auditLog.create({ data: { at: new Date(Date.now() - 3 * 60_000), username: "admin", action: "LOGIN", entity: "User", entityId: "admin", summary: "ok", ip: "10.0.0.4" } });
+    await fail("admin", "10.0.0.4", 1);
+    assert.equal((await loginBlocked("admin", "10.0.0.4")).blocked, false, "chỉ 1 lần sai sau lần đúng");
+  });
+
+  test("Một IP thử nhiều tài khoản: đủ LOGIN_MAX_FAILS_PER_IP (20) lần thì khóa IP", async () => {
+    for (let i = 0; i < 20; i++) await fail(`nv${i}`, "10.0.0.9");
+    assert.equal((await loginBlocked("nv_moi", "10.0.0.9")).blocked, true);
+  });
+});
+
+describe("ADR-006: tham số Server Action không tin trình duyệt", () => {
+  test("Đổi trạng thái đặt chỗ phải đúng buổi lớp đã kiểm quyền", async () => {
+    const ct = await db.classType.create({ data: { name: "Yoga ADR-006" } });
+    const start = new Date(addDays(T, 2).getTime() + 8 * 3_600_000);
+    const mk = () => db.classSession.create({ data: { classTypeId: ct.id, trainerId: base.trainer.id, room: "P", startAt: start, endAt: new Date(start.getTime() + 3_600_000), capacity: 5 } });
+    const a = await mk();
+    const b = await mk();
+    const bk = await db.classBooking.create({ data: { sessionId: b.id, memberId: base.member.id } });
+    await rejects(setBookingStatus(bk.id, "ATTENDED", a.id), /không thuộc buổi lớp/);
+    await setBookingStatus(bk.id, "ATTENDED", b.id);
   });
 });

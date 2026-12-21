@@ -93,6 +93,9 @@ async function seedSettings() {
     ["ATTENDANCE_BONUS_DEDUCT_PER_LATE", "50000", "đồng/lần", "Mức giảm thưởng chuyên cần mỗi lần đi muộn"],
     ["EXPIRY_WARNING_DAYS", "7", "ngày", "Ngưỡng cảnh báo sắp hết hạn"],
     ["GYM_NAME", "MQ Fitness", null, "Tên phòng gym hiển thị"],
+    ["LOGIN_MAX_FAILS", "5", "lần", "Số lần đăng nhập sai liên tiếp của một tài khoản từ một IP trước khi tạm khóa"],
+    ["LOGIN_MAX_FAILS_PER_IP", "20", "lần", "Số lần đăng nhập sai từ một IP (mọi tài khoản) trước khi tạm khóa IP"],
+    ["LOGIN_LOCK_MINUTES", "15", "phút", "Cửa sổ đếm và thời gian tạm khóa đăng nhập"],
   ];
   for (const [key, value, unit, description] of rows) {
     await db.setting.create({ data: { key, value, unit, description, effectiveFrom: from } });
