@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { ActionForm } from "@/components/action-form";
 import { Icon } from "@/components/icons";
 import { Field, inputCls } from "@/components/ui";
@@ -71,6 +72,10 @@ export default async function LoginPage() {
             <div className="font-medium">Tài khoản demo (mật khẩu 123456)</div>
             <div className="mt-0.5">admin (Quản lý) · letan (Lễ tân) · ketoan (Kế toán) · pt1 (HLV)</div>
           </div>
+          <Link href="/tu-van" className="mt-4 flex items-center gap-2 text-sm font-medium text-brand-600 hover:text-brand-700">
+            <Icon name="message-circle" className="h-4 w-4" />
+            Khách hàng: hỏi đáp gói tập, lịch lớp, tra cứu gói
+          </Link>
         </div>
       </section>
     </main>

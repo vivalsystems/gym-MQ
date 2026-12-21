@@ -1,6 +1,6 @@
 # GymApp – Quản lý phòng Gym bằng webapp
 
-Đồ án tốt nghiệp kỹ sư Công nghệ thông tin. Ứng dụng web quản lý vận hành một phòng gym: hội viên, gói tập, đăng ký và thu tiền, công nợ, check-in, lịch lớp nhóm và PT, nhân sự, chấm công, hoa hồng, bảng lương đơn giản hóa, báo cáo; bảo lưu gói, in phiếu thu A5, nhật ký thao tác, vai trò nhân viên kinh doanh và trợ lý ảo (chatbot).
+Đồ án tốt nghiệp kỹ sư Công nghệ thông tin. Ứng dụng web quản lý vận hành một phòng gym: hội viên, gói tập, đăng ký và thu tiền, công nợ, check-in, lịch lớp nhóm và PT, nhân sự, chấm công, hoa hồng, bảng lương đơn giản hóa, báo cáo; bảo lưu gói, in phiếu thu A5, nhật ký thao tác, vai trò nhân viên kinh doanh và chatbot tư vấn khách hàng (trang công khai `/tu-van`).
 
 ## Công nghệ
 
@@ -77,7 +77,7 @@ npm run build && npm start          # cửa sổ 1
 npm run db:seed && npm run test:e2e # cửa sổ 2, cần Google Chrome
 ```
 
-24 kịch bản TC01–TC24 trong `tests/e2e.mjs`: đăng nhập, trùng dữ liệu, giảm giá vượt mức, thu vượt công nợ, check-in (không có gói, cảnh báo nợ, check-in lặp), hủy phiếu thu có lưu vết, phân quyền theo vai trò, xác nhận buổi PT, tính và duyệt lương, khóa bảng lương đã duyệt, bảo lưu gói, in phiếu thu, nhật ký thao tác, phạm vi dữ liệu của Sale, trợ lý ảo theo quyền.
+24 kịch bản TC01–TC24 trong `tests/e2e.mjs`: đăng nhập, trùng dữ liệu, giảm giá vượt mức, thu vượt công nợ, check-in (không có gói, cảnh báo nợ, check-in lặp), hủy phiếu thu có lưu vết, phân quyền theo vai trò, xác nhận buổi PT, tính và duyệt lương, khóa bảng lương đã duyệt, bảo lưu gói, in phiếu thu, nhật ký thao tác, phạm vi dữ liệu của Sale, chatbot tư vấn khách hàng công khai.
 
 `npm run test:unit` chỉ kiểm thử tiện ích máy chủ (đọc IP qua reverse proxy tin cậy); kiểm thử quy tắc nghiệp vụ là `npm run test:logic`.
 
@@ -116,7 +116,7 @@ src/app/login/            Đăng nhập
 src/app/(app)/<module>/   Trang (page.tsx) và Server Action (actions.ts) của từng phân hệ
 src/components/           Component giao diện dùng chung
 src/lib/services/         Quy tắc nghiệp vụ: đăng ký, bảo lưu, thu tiền, check-in, lịch, chấm công, lương, báo cáo, nhật ký
-src/lib/assistant/        Trợ lý ảo: hàm tra cứu theo quyền, chế độ offline, Gemini
+src/lib/assistant/        Chatbot tư vấn khách: thông tin công khai, tra cứu gói bằng mã + SĐT (cục bộ), offline/Gemini
 src/lib/settings.ts       Đọc tham số nghiệp vụ theo ngày hiệu lực
 src/lib/permissions.ts    Ma trận phân quyền
 tests/unit/               Kiểm thử tầng nghiệp vụ (npm run test:logic)

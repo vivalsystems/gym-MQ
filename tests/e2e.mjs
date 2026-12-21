@@ -154,12 +154,24 @@ await sl.goto(B + "/subscriptions");
 const nguoiBan = await sl.$$eval("tbody tr", (rows) => [...new Set(rows.map((r) => r.querySelectorAll("td")[8]?.textContent?.trim()))]);
 await sl.goto(B + "/payments");
 ok("TC23 Sale chỉ thấy đăng ký của mình, không vào Phiếu thu", nguoiBan.length === 1 && nguoiBan[0] === "Bùi Thanh Tùng" && sl.url().includes("denied=1"), nguoiBan.join(","));
-// TC24 Trợ lý ảo trả lời theo quyền
-await sl.goto(B + "/assistant");
-await sl.fill("input[aria-label='Câu hỏi cho trợ lý']", "Doanh thu tháng này");
-await sl.click("button:has-text('Gửi')");
-await sl.locator("[data-role=assistant]").nth(1).waitFor({ timeout: 30000 });
-ok("TC24 Trợ lý từ chối Sale hỏi doanh thu", (await sl.locator("[data-role=assistant]").nth(1).innerText()).includes("không được xem doanh thu"));
+// TC24 Chatbot tư vấn khách hàng: công khai, không cần đăng nhập
+{
+  const kh = await (await b.newContext({ viewport: { width: 1440, height: 900 } })).newPage();
+  kh.on("pageerror", (e) => results.push("PAGEERROR " + e.message));
+  await kh.goto(B + "/tu-van");
+  const hoi = async (q, n) => {
+    await kh.fill("input[aria-label='Câu hỏi cho trợ lý']", q);
+    await kh.click("button:has-text('Gửi')");
+    const r = kh.locator("[data-role=assistant]").nth(n);
+    await r.waitFor({ timeout: 30000 });
+    return r.innerText();
+  };
+  const gia = await hoi("Bảng giá gói tập", 1);
+  const sai = await hoi("HV0001 0900000000", 2);
+  ok("TC24 Khách xem bảng giá không cần đăng nhập; sai mã/SĐT không lộ thông tin", kh.url().endsWith("/tu-van") && gia.includes("Gói 1 tháng") && sai.includes("không khớp"));
+  await kh.goto(B + "/dashboard");
+  ok("TC24b Khách không vào được trang nội bộ", kh.url().includes("/login"));
+}
 console.log(results.join("\n"));
 const failed = results.filter((r) => !r.startsWith("PASS")).length;
 console.log(`\nKết quả: ${results.length - failed}/${results.length} đạt`);

@@ -19,7 +19,6 @@ export const ROUTE_ROLES: { prefix: string; roles: Role[] }[] = [
   { prefix: "/reports", roles: ["ADMIN", "ACCOUNTANT"] },
   { prefix: "/settings", roles: ["ADMIN", "ACCOUNTANT"] },
   { prefix: "/audit", roles: ["ADMIN"] },
-  { prefix: "/assistant", roles: ["ADMIN", "RECEPTIONIST", "TRAINER", "ACCOUNTANT", "SALES"] },
 ];
 
 export function canAccess(role: Role, pathname: string) {

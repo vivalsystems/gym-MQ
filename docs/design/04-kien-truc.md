@@ -100,9 +100,8 @@ Ký hiệu: **F** toàn quyền, **C** tạo + xem, **R** chỉ xem, **O** chỉ
 | Báo cáo `/reports` | F | – | – | F | – |
 | Tham số `/settings` | F | – | – | R | – |
 | Nhật ký thao tác `/audit` | R | – | – | – | – |
-| Trợ lý ảo `/assistant` | O | O | O | O | O |
 
-Trợ lý ảo (O): chỉ trả lời trong phạm vi dữ liệu vai trò đó được xem, vì mọi câu trả lời đi qua cùng bộ hàm tra cứu có kiểm tra quyền (`src/lib/assistant/tools.ts`).
+Chatbot tư vấn `/tu-van` là trang công khai dành cho khách hàng, nằm ngoài ma trận trên: `proxy.ts` cho qua không cần phiên đăng nhập; chỉ đọc dữ liệu công khai và gói của chính hội viên khi khớp mã + số điện thoại (BR-22).
 
 Cơ chế: `proxy.ts` chặn route theo tiền tố; mỗi Server Action gọi `requireRole([...])` để chặn gọi trực tiếp; dữ liệu loại **O** lọc theo `session.employeeId` ở tầng truy vấn.
 
@@ -131,10 +130,11 @@ Cơ chế: `proxy.ts` chặn route theo tiền tố; mỗi Server Action gọi `
 | SC19 | Tham số | `/settings` | bảng tham số, thêm giá trị mới có ngày hiệu lực |
 | SC20 | Phiếu thu in | `/payments/[id]/print` | phiếu thu nội bộ khổ A5: số phiếu, người nộp, lý do, số tiền bằng số và bằng chữ, chỗ ký; dấu ĐÃ HỦY nếu phiếu bị hủy; nút In / Lưu PDF |
 | SC21 | Nhật ký thao tác | `/audit` | lọc theo ngày, người, hành động, đối tượng; IP máy thực hiện |
-| SC22 | Trợ lý ảo | `/assistant` + nút chat nổi | hỏi đáp tiếng Việt; chế độ offline theo mẫu câu, chế độ AI (Gemini) khi có khóa API |
+| SC22 | Chatbot tư vấn khách hàng | `/tu-van` (công khai) | hỏi đáp gói tập, giá, lịch lớp, giờ mở cửa, cách đăng ký; hội viên tra cứu gói bằng mã + SĐT; nhãn chế độ AI / Offline / Tra cứu nội bộ |
 
-## 7. Trợ lý ảo (chatbot)
+## 7. Chatbot tư vấn khách hàng
 
-- **Hai chế độ.** Mặc định chạy **offline**: nhận diện ý định bằng từ khóa tiếng Việt (bỏ dấu), không cần Internet, chắc chắn chạy khi bảo vệ. Khi đặt `GEMINI_API_KEY`, trợ lý dùng **Google Gemini** qua REST API với cơ chế gọi hàm (function calling); lỗi mạng hoặc hết hạn mức thì tự quay về offline. `ASSISTANT_MODE=offline` ép chạy offline.
-- **Không để AI tự truy cập CSDL.** Gemini chỉ được gọi 10 hàm tra cứu chỉ đọc (hội viên, gói tập, lịch lớp, lịch PT, doanh thu, công nợ, gói sắp hết hạn, hoa hồng của tôi, tình hình hôm nay, hướng dẫn thao tác). Mỗi hàm tự kiểm tra vai trò người hỏi, nên AI không thể trả lời vượt quyền.
+- **Hai chế độ.** Mặc định chạy **offline**: nhận diện ý định bằng từ khóa tiếng Việt (bỏ dấu), không cần Internet, chắc chắn chạy khi bảo vệ. Khi đặt `GEMINI_API_KEY`, câu hỏi chung dùng **Google Gemini** qua REST API với cơ chế gọi hàm (function calling); lỗi mạng hoặc hết hạn mức thì tự quay về offline. `ASSISTANT_MODE=offline` ép chạy offline.
+- **Không để AI tự truy cập CSDL.** Gemini chỉ được gọi 4 hàm chỉ đọc trả thông tin công khai: danh sách gói tập, lịch lớp, thông tin phòng tập (tên, địa chỉ, giờ mở cửa, hotline), cách đăng ký.
+- **Dữ liệu cá nhân không ra khỏi máy chủ (BR-22).** Câu hỏi có mã hội viên hoặc số điện thoại, hoặc hỏi về gói của chính mình, được `src/lib/assistant/index.ts` chặn trước khi tới Gemini và xử lý cục bộ (nhãn "Tra cứu nội bộ, không gửi AI"). Lịch sử hội thoại gửi Gemini được lọc bỏ các lượt đó. Tra cứu cần khớp cả mã lẫn số điện thoại; giới hạn tần suất theo IP (`src/lib/rate-limit.ts`): 20 câu/phút, 5 lần tra cứu/15 phút.
 - **Nhà cung cấp thay được.** Lớp gọi AI nằm riêng ở `src/lib/assistant/gemini.ts`; đổi model bằng `GEMINI_MODEL`. Gói miễn phí và tên model của Google có thể thay đổi, cần kiểm tra lại trên Google AI Studio trước khi dùng.

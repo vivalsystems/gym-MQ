@@ -20,7 +20,8 @@ Các giá trị dưới đây là **chính sách nội bộ giả định của 
 | FREEZE_MAX_DAYS | 30 | ngày | Tổng số ngày bảo lưu tối đa của một đăng ký | 01/01/2026 |
 | FREEZE_MAX_TIMES | 2 | lần | Số lần bảo lưu tối đa của một đăng ký | 01/01/2026 |
 | GYM_ADDRESS | 123 Nguyễn Trãi, Thanh Xuân, Hà Nội | | Địa chỉ in trên phiếu thu (giả định) | 01/01/2026 |
-| GYM_PHONE | 024 3999 8888 | | Điện thoại in trên phiếu thu (giả định) | 01/01/2026 |
+| GYM_PHONE | 024 3999 8888 | | Điện thoại in trên phiếu thu, hotline trên trang tư vấn (giả định) | 01/01/2026 |
+| GYM_OPEN_HOURS | 05:30 - 22:00 hằng ngày | | Giờ mở cửa hiển thị cho khách trên trang tư vấn (giả định) | 01/01/2026 |
 | STANDARD_WORK_DAYS | 26 | ngày | Ngày công chuẩn tháng | 01/01/2026 |
 | WORK_START_TIME | 08:00 | giờ | Giờ bắt đầu ca hành chính để tính đi muộn | 01/01/2026 |
 | LATE_GRACE_MINUTES | 10 | phút | Số phút đi muộn được miễn | 01/01/2026 |

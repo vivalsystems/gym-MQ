@@ -7,6 +7,8 @@ export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
   const session = await verifySession(request.cookies.get(SESSION_COOKIE)?.value);
 
+  // Trang tư vấn khách hàng công khai, không cần đăng nhập
+  if (pathname === "/tu-van" || pathname.startsWith("/tu-van/")) return NextResponse.next();
   if (pathname === "/login") {
     return session ? NextResponse.redirect(new URL("/dashboard", request.url)) : NextResponse.next();
   }

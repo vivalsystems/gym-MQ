@@ -390,7 +390,7 @@ await buoc("14:00", "letan2", "Lễ tân ca chiều nhận ca", async (_, p) => 
   await chup(page, "letan2-sap-het-han");
 });
 
-// 15:00 Nhân viên kinh doanh xem khách của mình, hoa hồng và hỏi trợ lý ảo
+// 15:00 Nhân viên kinh doanh xem khách của mình và hoa hồng
 await buoc("15:00", "sale1", "Nhân viên kinh doanh xem khách và hoa hồng của mình", async (_, p) => {
   const page = await dangNhap("sale1");
   await page.goto(B + "/subscriptions");
@@ -401,13 +401,6 @@ await buoc("15:00", "sale1", "Nhân viên kinh doanh xem khách và hoa hồng c
   await page.goto(B + "/commissions");
   ghi(p, "Xem hoa hồng của mình", "OK");
   await chup(page, "sale-hoa-hong");
-  await page.goto(B + "/assistant");
-  await page.fill("input[aria-label='Câu hỏi cho trợ lý']", "Gói nào sắp hết hạn?");
-  await page.click("button:has-text('Gửi')");
-  const tl = page.locator("[data-role=assistant]").nth(1);
-  await tl.waitFor({ timeout: 30000 });
-  ghi(p, "Hỏi trợ lý ảo: Gói nào sắp hết hạn?", "OK", (await tl.innerText()).split("\n")[0]);
-  await chup(page, "sale-tro-ly");
 });
 await thuQuyen("sale1", "/payments", "15:10");
 
