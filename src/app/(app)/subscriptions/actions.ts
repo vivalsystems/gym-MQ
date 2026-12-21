@@ -6,7 +6,7 @@ import { z } from "zod";
 import { requireRole } from "@/lib/auth";
 import { logAction } from "@/lib/audit-log";
 import { ACTION_ROLES } from "@/lib/permissions";
-import { formObject, run, zDate, zId, zMoney, zOptId, zOptText, type ActionState } from "@/lib/action";
+import { formObject, run, zDate, zId, zMoney, zOptId, zOptText, zRequestKey, type ActionState } from "@/lib/action";
 import { parseDateInput, parseDateTimeInput } from "@/lib/dates";
 import { cancelSubscription, createSubscription } from "@/lib/services/subscription";
 import { createPayment, voidPayment } from "@/lib/services/payment";
@@ -23,6 +23,7 @@ const createSchema = z.object({
   trainerId: zOptId,
   initialPayment: zMoney("Số tiền thu ngay"),
   paymentMethod: z.enum(["CASH", "TRANSFER", "CARD"]),
+  requestKey: zRequestKey,
 });
 
 export async function createSubscriptionAction(_: ActionState, fd: FormData): Promise<ActionState> {
@@ -32,6 +33,7 @@ export async function createSubscriptionAction(_: ActionState, fd: FormData): Pr
     const d = createSchema.parse(formObject(fd));
     const sub = await createSubscription({ ...d, startDate: parseDateInput(d.startDate), receivedById: s.employeeId });
     id = sub.id;
+    if ("replayed" in sub) return; // gửi lặp: đăng ký đã tạo ở lần trước, chỉ chuyển trang
     await logAction(s, "CREATE", "Subscription", sub.code, `Đăng ký gói ${sub.code}, thành tiền ${sub.finalAmount} đ`, { initialPayment: d.initialPayment });
   });
   if (res.error) return res;
@@ -43,6 +45,7 @@ const paySchema = z.object({
   amount: zMoney("Số tiền"),
   method: z.enum(["CASH", "TRANSFER", "CARD"]),
   note: zOptText,
+  requestKey: zRequestKey,
 });
 
 export async function addPaymentAction(subscriptionId: number, _: ActionState, fd: FormData): Promise<ActionState> {
@@ -50,6 +53,7 @@ export async function addPaymentAction(subscriptionId: number, _: ActionState, f
     const s = await requireRole(ACTION_ROLES.paymentWrite);
     const d = paySchema.parse(formObject(fd));
     const p = await createPayment({ subscriptionId, ...d, paidAt: new Date(), receivedById: s.employeeId });
+    if (p.replayed) return `Phiếu thu ${p.code} đã được lập từ lần gửi trước, không lập thêm`;
     await logAction(s, "CREATE", "Payment", p.code, `Lập phiếu thu ${p.code}: ${p.amount} đ`, { subscriptionId, method: d.method });
     return `Đã lập phiếu thu ${p.code}`;
   });

@@ -1,7 +1,9 @@
+import { randomUUID } from "node:crypto";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
 import { requireSession } from "@/lib/auth";
+import { subscriptionScope, within } from "@/lib/scope";
 import { ACTION_ROLES } from "@/lib/permissions";
 import { fmtDate, fmtDateTime, money } from "@/lib/format";
 import { toDateInput, toDateTimeInput, today } from "@/lib/dates";
@@ -17,8 +19,9 @@ export default async function SubscriptionDetailPage({ params }: PageProps<"/sub
   const session = await requireSession();
   await syncSubscriptionStatuses();
   const { id } = await params;
-  const s = await db.subscription.findUnique({
-    where: { id: Number(id) },
+  // BR-21, BR-25: ngoài phạm vi (Sale không bán, HLV không phụ trách) trả 404 như không tồn tại
+  const s = await db.subscription.findFirst({
+    where: within(subscriptionScope(session), { id: Number(id) || -1 }),
     include: {
       member: true, package: true, saleEmployee: true, trainer: true,
       payments: { include: { receivedBy: true, commissions: true }, orderBy: { paidAt: "asc" } },
@@ -27,8 +30,6 @@ export default async function SubscriptionDetailPage({ params }: PageProps<"/sub
     },
   });
   if (!s) notFound();
-  // Nhân viên kinh doanh chỉ xem đăng ký do mình bán
-  if (session.role === "SALES" && s.saleEmployeeId !== session.employeeId) notFound();
   const paid = await paidAmount(s.id);
   const debt = s.finalAmount - paid;
   const path = `/subscriptions/${s.id}`;
@@ -95,6 +96,8 @@ export default async function SubscriptionDetailPage({ params }: PageProps<"/sub
             <div className="mt-4 border-t pt-3">
               <h3 className="mb-2 text-sm font-semibold">Lập phiếu thu</h3>
               <ActionForm action={addPaymentAction.bind(null, s.id)} submitLabel="Thu tiền" resetOnSuccess>
+                {/* BR-24: khóa chống gửi lặp, sinh mới mỗi lần trang được hiển thị lại */}
+                <input type="hidden" name="requestKey" defaultValue={randomUUID()} />
                 <div className="grid gap-3 md:grid-cols-3">
                   <Field label="Số tiền (đồng)"><input name="amount" type="number" step={1000} defaultValue={debt} className={inputCls} /></Field>
                   <Field label="Phương thức">

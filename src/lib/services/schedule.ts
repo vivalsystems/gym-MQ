@@ -3,6 +3,7 @@ import { periodOf, startOfDay } from "../dates";
 import { getNumber } from "../settings";
 import { findAccessSubscription } from "./checkin";
 import { assertBiz } from "./errors";
+import { lockRow, runTx } from "./concurrency";
 
 /** BR-09: HLV có buổi lớp/PT khác chồng thời gian [start, end) hay không. */
 export async function trainerBusy(
@@ -44,13 +45,18 @@ export async function createClassSession(input: {
 }) {
   assertBiz(input.endAt > input.startAt, "Giờ kết thúc phải sau giờ bắt đầu");
   assertBiz(input.capacity > 0, "Sức chứa phải lớn hơn 0");
-  assertBiz(!(await trainerBusy(db, input.trainerId, input.startAt, input.endAt)), "HLV đã có lịch trùng thời gian");
-  return db.classSession.create({ data: input });
+  return runTx(async (tx) => {
+    // BR-09, BR-23: khóa HLV để hai lịch cùng giờ tạo đồng thời không cùng lọt qua kiểm tra trùng
+    await lockRow(tx, "employee", input.trainerId);
+    assertBiz(!(await trainerBusy(tx, input.trainerId, input.startAt, input.endAt)), "HLV đã có lịch trùng thời gian");
+    return tx.classSession.create({ data: input });
+  });
 }
 
-/** BR-10: đặt chỗ lớp. */
+/** BR-10, BR-23: đặt chỗ lớp. Khóa dòng buổi lớp rồi mới đếm chỗ: không vượt sức chứa khi nhiều người đặt cùng lúc. */
 export async function bookClass(sessionId: number, memberId: number) {
-  return db.$transaction(async (tx) => {
+  return runTx(async (tx) => {
+    await lockRow(tx, "classSession", sessionId);
     const s = await tx.classSession.findUnique({ where: { id: sessionId } });
     assertBiz(s && s.status === "SCHEDULED", "Buổi lớp không còn nhận đặt chỗ");
     const count = await tx.classBooking.count({
@@ -69,11 +75,18 @@ export async function bookClass(sessionId: number, memberId: number) {
 }
 
 export async function setBookingStatus(bookingId: number, status: "ATTENDED" | "NO_SHOW" | "CANCELLED") {
-  return db.classBooking.update({ where: { id: bookingId }, data: { status } });
+  return runTx(async (tx) => {
+    const b = await tx.classBooking.findUnique({ where: { id: bookingId }, select: { sessionId: true } });
+    assertBiz(b, "Không tìm thấy lượt đặt chỗ");
+    await lockRow(tx, "classSession", b.sessionId);
+    return tx.classBooking.update({ where: { id: bookingId }, data: { status } });
+  });
 }
 
 export async function createPtSession(input: { subscriptionId: number; startAt: Date; durationMin: number }) {
-  return db.$transaction(async (tx) => {
+  return runTx(async (tx) => {
+    // BR-23: khóa đăng ký (không xếp quá số buổi còn lại); HLV khóa bên dưới (không trùng giờ)
+    await lockRow(tx, "subscription", input.subscriptionId);
     const sub = await tx.subscription.findUnique({ where: { id: input.subscriptionId }, include: { package: true } });
     assertBiz(sub && sub.package.type === "PT" && sub.trainerId, "Đăng ký không phải gói PT");
     assertBiz(sub.status === "ACTIVE", "Gói PT không còn hiệu lực");
@@ -86,6 +99,7 @@ export async function createPtSession(input: { subscriptionId: number; startAt: 
     });
     assertBiz(!frozen, "Ngày tập rơi vào thời gian bảo lưu của gói");
     const end = new Date(input.startAt.getTime() + input.durationMin * 60_000);
+    await lockRow(tx, "employee", sub.trainerId);
     assertBiz(!(await trainerBusy(tx, sub.trainerId, input.startAt, end)), "HLV đã có lịch trùng thời gian");
     return tx.ptSession.create({
       data: {
@@ -99,11 +113,13 @@ export async function createPtSession(input: { subscriptionId: number; startAt: 
   });
 }
 
-/** BR-11: xác nhận buổi PT hoàn thành -> trừ buổi + sinh hoa hồng PT. */
+/** BR-11, BR-23: xác nhận buổi PT hoàn thành -> trừ buổi + sinh hoa hồng PT. Bấm hai lần chỉ trừ một buổi. */
 export async function completePtSession(id: number) {
-  return db.$transaction(async (tx) => {
-    const pt = await tx.ptSession.findUnique({ where: { id }, include: { subscription: true } });
-    assertBiz(pt, "Không tìm thấy buổi PT");
+  return runTx(async (tx) => {
+    const head = await tx.ptSession.findUnique({ where: { id }, select: { subscriptionId: true } });
+    assertBiz(head, "Không tìm thấy buổi PT");
+    await lockRow(tx, "subscription", head.subscriptionId);
+    const pt = await tx.ptSession.findUniqueOrThrow({ where: { id }, include: { subscription: true } });
     assertBiz(pt.status === "SCHEDULED", "Buổi PT đã được xử lý");
     const sub = pt.subscription;
     const total = sub.sessionsTotal ?? 0;
@@ -133,7 +149,8 @@ export async function completePtSession(id: number) {
 }
 
 export async function setPtStatus(id: number, status: "CANCELLED" | "NO_SHOW") {
-  const pt = await db.ptSession.findUnique({ where: { id } });
-  assertBiz(pt && pt.status === "SCHEDULED", "Chỉ cập nhật được buổi đang ở trạng thái đã lên lịch");
-  return db.ptSession.update({ where: { id }, data: { status } });
+  // Cập nhật có điều kiện: không ghi đè buổi vừa được người khác xác nhận hoàn thành (BR-23)
+  const r = await db.ptSession.updateMany({ where: { id, status: "SCHEDULED" }, data: { status } });
+  assertBiz(r.count === 1, "Chỉ cập nhật được buổi đang ở trạng thái đã lên lịch");
+  return db.ptSession.findUniqueOrThrow({ where: { id } });
 }

@@ -1,8 +1,9 @@
-import { db, type Tx } from "../db";
+import type { Tx } from "../db";
 import { periodOf } from "../dates";
 import { getNumber } from "../settings";
 import { nextCode } from "./codes";
 import { assertBiz } from "./errors";
+import { isUniqueViolation, lockRow, runTx } from "./concurrency";
 
 export type CreatePaymentInput = {
   subscriptionId: number;
@@ -11,10 +12,29 @@ export type CreatePaymentInput = {
   paidAt: Date;
   receivedById: number | null;
   note?: string | null;
+  /** Khóa chống gửi lặp do form sinh (BR-24). Bỏ trống với phiếu thu tạo trong code (thu khi đăng ký). */
+  requestKey?: string | null;
 };
 
-/** Lập phiếu thu + sinh hoa hồng sale trong cùng transaction. BR-04, BR-12 */
-export async function createPaymentTx(tx: Tx, input: CreatePaymentInput) {
+export type PaymentResult = Awaited<ReturnType<Tx["payment"]["create"]>> & { replayed?: boolean };
+
+/**
+ * Lập phiếu thu + sinh hoa hồng sale trong cùng transaction. BR-04, BR-12, BR-23, BR-24
+ * - Khóa dòng đăng ký trước khi cộng "đã thu": hai lần thu đồng thời không vượt công nợ (BR-23).
+ * - Cùng requestKey: trả lại phiếu đã lập, không lập phiếu thứ hai (BR-24).
+ */
+export async function createPaymentTx(tx: Tx, input: CreatePaymentInput): Promise<PaymentResult> {
+  await lockRow(tx, "subscription", input.subscriptionId);
+  if (input.requestKey) {
+    const existed = await tx.payment.findUnique({ where: { requestKey: input.requestKey } });
+    if (existed) {
+      assertBiz(
+        existed.subscriptionId === input.subscriptionId && existed.amount === input.amount && existed.method === input.method,
+        "Khóa gửi đã dùng cho một phiếu thu khác. Tải lại trang rồi nhập lại.",
+      );
+      return { ...existed, replayed: true };
+    }
+  }
   const sub = await tx.subscription.findUnique({ where: { id: input.subscriptionId } });
   assertBiz(sub, "Không tìm thấy đăng ký");
   assertBiz(sub.status !== "CANCELLED", "Đăng ký đã hủy, không thể thu tiền");
@@ -37,6 +57,7 @@ export async function createPaymentTx(tx: Tx, input: CreatePaymentInput) {
       paidAt: input.paidAt,
       receivedById: input.receivedById,
       note: input.note ?? null,
+      requestKey: input.requestKey ?? null,
     },
   });
 
@@ -57,16 +78,27 @@ export async function createPaymentTx(tx: Tx, input: CreatePaymentInput) {
   return payment;
 }
 
-export function createPayment(input: CreatePaymentInput) {
-  return db.$transaction((tx) => createPaymentTx(tx, input));
+export async function createPayment(input: CreatePaymentInput): Promise<PaymentResult> {
+  try {
+    return await runTx((tx) => createPaymentTx(tx, input));
+  } catch (e) {
+    // Hai yêu cầu cùng khóa nhưng khác đăng ký chạy song song: CSDL chặn bằng UNIQUE(requestKey), đọc lại phiếu đã lập.
+    if (input.requestKey && isUniqueViolation(e, "requestKey")) {
+      return runTx((tx) => createPaymentTx(tx, input));
+    }
+    throw e;
+  }
 }
 
 /** Hủy phiếu thu có lưu vết. BR-04a */
 export async function voidPayment(id: number, reason: string) {
   assertBiz(reason.trim().length >= 5, "Nhập lý do hủy (tối thiểu 5 ký tự)");
-  return db.$transaction(async (tx) => {
-    const p = await tx.payment.findUnique({ where: { id }, include: { commissions: true } });
-    assertBiz(p, "Không tìm thấy phiếu thu");
+  return runTx(async (tx) => {
+    const head = await tx.payment.findUnique({ where: { id }, select: { subscriptionId: true } });
+    assertBiz(head, "Không tìm thấy phiếu thu");
+    // Cùng thứ tự khóa với createPaymentTx (đăng ký trước) để không tạo deadlock (BR-23)
+    await lockRow(tx, "subscription", head.subscriptionId);
+    const p = await tx.payment.findUniqueOrThrow({ where: { id }, include: { commissions: true } });
     assertBiz(p.status === "VALID", "Phiếu thu đã bị hủy trước đó");
     for (const c of p.commissions) {
       const payroll = await tx.payroll.findUnique({ where: { period: c.period } });

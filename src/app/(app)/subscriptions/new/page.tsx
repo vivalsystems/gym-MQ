@@ -1,3 +1,6 @@
+import { ACTION_ROLES } from "@/lib/permissions";
+import { requirePageRole } from "@/lib/auth";
+import { randomUUID } from "node:crypto";
 import { db } from "@/lib/db";
 import { toDateInput, today } from "@/lib/dates";
 import { money, pct } from "@/lib/format";
@@ -7,6 +10,7 @@ import { Card, Field, PageHeader, inputCls } from "@/components/ui";
 import { createSubscriptionAction } from "../actions";
 
 export default async function NewSubscriptionPage({ searchParams }: PageProps<"/subscriptions/new">) {
+  await requirePageRole(ACTION_ROLES.subscriptionWrite);
   const sp = await searchParams;
   const [members, packages, employees, maxDiscount] = await Promise.all([
     db.member.findMany({ where: { status: "ACTIVE" }, orderBy: { fullName: "asc" } }),
@@ -21,6 +25,7 @@ export default async function NewSubscriptionPage({ searchParams }: PageProps<"/
       <PageHeader title="Đăng ký gói mới" subtitle={`Giảm giá tối đa ${pct(maxDiscount)} giá niêm yết. Ngày kết thúc và thành tiền được tính tự động.`} />
       <Card>
         <ActionForm action={createSubscriptionAction} submitLabel="Lưu đăng ký">
+          <input type="hidden" name="requestKey" defaultValue={randomUUID()} />
           <div className="grid gap-3 md:grid-cols-2">
             <Field label="Hội viên *">
               <select name="memberId" defaultValue={typeof sp.memberId === "string" ? sp.memberId : ""} className={inputCls}>

@@ -1,5 +1,5 @@
 /**
- * Kịch bản kiểm thử chức năng tự động (end-to-end) GymApp - TC01..TC24.
+ * Kịch bản kiểm thử chức năng tự động (end-to-end) GymApp - TC01..TC25.
  * Yêu cầu: app đang chạy tại BASE_URL (mặc định http://localhost:3000) với dữ liệu mẫu vừa seed,
  * máy có Google Chrome. Chạy: npm run test:e2e
  * Biến môi trường: BASE_URL, CHROME_PATH (đường dẫn chrome nếu không dùng channel "chrome").
@@ -154,6 +154,17 @@ await sl.goto(B + "/subscriptions");
 const nguoiBan = await sl.$$eval("tbody tr", (rows) => [...new Set(rows.map((r) => r.querySelectorAll("td")[8]?.textContent?.trim()))]);
 await sl.goto(B + "/payments");
 ok("TC23 Sale chỉ thấy đăng ký của mình, không vào Phiếu thu", nguoiBan.length === 1 && nguoiBan[0] === "Bùi Thanh Tùng" && sl.url().includes("denied=1"), nguoiBan.join(","));
+// TC25 BR-25: HLV chỉ thấy hội viên mình phụ trách PT; đổi id trên URL (IDOR) ra 404; không mở form đăng ký
+{
+  const hlv = await login("pt1");
+  await hlv.goto(B + "/members");
+  const soHv = await hlv.locator("tbody tr").count();
+  const r = await hlv.goto(B + "/members/" + memberId);
+  const c404 = r.status() === 404 || (await hlv.content()).includes("could not be found");
+  const r2 = await hlv.goto(B + "/subscriptions/new");
+  const f404 = r2.status() === 404 || (await hlv.content()).includes("could not be found");
+  ok("TC25 HLV chỉ xem hội viên được phân công, đổi id trên URL bị chặn", soHv > 0 && soHv < 20 && c404 && f404, `${soHv} hội viên`);
+}
 // TC24 Chatbot tư vấn khách hàng: công khai, không cần đăng nhập
 {
   const kh = await (await b.newContext({ viewport: { width: 1440, height: 900 } })).newPage();

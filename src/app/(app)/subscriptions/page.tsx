@@ -2,6 +2,7 @@ import Link from "next/link";
 import { db } from "@/lib/db";
 import { textContains } from "@/lib/db-kind";
 import { requireSession } from "@/lib/auth";
+import { subscriptionScope } from "@/lib/scope";
 import { ACTION_ROLES } from "@/lib/permissions";
 import { fmtDate, money } from "@/lib/format";
 import { SUB_STATUS_LABEL } from "@/lib/constants";
@@ -14,12 +15,13 @@ export default async function SubscriptionsPage({ searchParams }: PageProps<"/su
   const sp = await searchParams;
   const status = typeof sp.status === "string" ? sp.status : "";
   const q = typeof sp.q === "string" ? sp.q.trim() : "";
-  // Nhân viên kinh doanh chỉ thấy khách do mình bán
+  // BR-21, BR-25: Sale chỉ thấy khách do mình bán, HLV chỉ thấy đăng ký mình phụ trách
+  const scope = subscriptionScope(session);
   const mineOnly = session.role === "SALES";
   const subs = await db.subscription.findMany({
     where: {
       status: status || undefined,
-      ...(mineOnly ? { saleEmployeeId: session.employeeId ?? -1 } : {}),
+      ...(scope ? { AND: [scope] } : {}),
       ...(q ? { OR: [{ code: { contains: q.toUpperCase() } }, { member: { fullName: textContains(q) } }] } : {}),
     },
     include: { member: true, package: true, saleEmployee: true },
@@ -30,7 +32,7 @@ export default async function SubscriptionsPage({ searchParams }: PageProps<"/su
   const canWrite = (ACTION_ROLES.subscriptionWrite as readonly string[]).includes(session.role);
   return (
     <div>
-      <PageHeader title="Đăng ký gói" subtitle={mineOnly ? "Khách hàng do bạn bán (200 gần nhất)" : "200 đăng ký gần nhất"} actions={canWrite && <LinkButton href="/subscriptions/new">+ Đăng ký mới</LinkButton>} />
+      <PageHeader title="Đăng ký gói" subtitle={mineOnly ? "Khách hàng do bạn bán (200 gần nhất)" : session.role === "TRAINER" ? "Đăng ký bạn phụ trách PT (200 gần nhất)" : "200 đăng ký gần nhất"} actions={canWrite && <LinkButton href="/subscriptions/new">+ Đăng ký mới</LinkButton>} />
       <Card>
         <FilterBar>
           <Field label="Mã đăng ký / tên hội viên"><input name="q" defaultValue={q} className={inputCls} /></Field>

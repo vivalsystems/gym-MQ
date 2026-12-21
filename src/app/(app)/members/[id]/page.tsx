@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
 import { requireSession } from "@/lib/auth";
+import { memberScope, subscriptionScope, within } from "@/lib/scope";
 import { ACTION_ROLES } from "@/lib/permissions";
 import { fmtDate, fmtDateTime, fmtTime, money } from "@/lib/format";
 import { GENDER_LABEL, PAYMENT_METHOD_LABEL, SESSION_STATUS_LABEL, SUB_STATUS_LABEL } from "@/lib/constants";
@@ -12,11 +13,13 @@ export default async function MemberDetailPage({ params }: PageProps<"/members/[
   const session = await requireSession();
   await syncSubscriptionStatuses();
   const { id } = await params;
-  const m = await db.member.findUnique({
-    where: { id: Number(id) },
+  const subScope = subscriptionScope(session);
+  // BR-25: findFirst + phạm vi -> hội viên ngoài phạm vi trả 404 như không tồn tại
+  const m = await db.member.findFirst({
+    where: within(memberScope(session), { id: Number(id) || -1 }),
     include: {
-      subscriptions: { include: { package: true, trainer: true }, orderBy: { startDate: "desc" } },
-      payments: { orderBy: { paidAt: "desc" } },
+      subscriptions: { where: subScope, include: { package: true, trainer: true }, orderBy: { startDate: "desc" } },
+      payments: { where: subScope && { subscription: subScope }, orderBy: { paidAt: "desc" } },
       checkIns: { orderBy: { checkInAt: "desc" }, take: 15 },
       ptSessions: { include: { trainer: true }, orderBy: { startAt: "desc" }, take: 10 },
     },

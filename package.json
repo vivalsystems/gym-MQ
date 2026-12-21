@@ -10,6 +10,7 @@
     "start:server": "node server.mjs",
     "lint": "eslint",
     "test:logic": "node --import tsx --test tests/unit/*.test.mts",
+    "test:pg": "node --import tsx --test --test-concurrency=1 tests/pg/*.test.mts",
     "db:migrate": "prisma migrate dev",
     "db:deploy": "prisma migrate deploy",
     "db:pg-schema": "node scripts/prisma-pg.mjs",

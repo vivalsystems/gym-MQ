@@ -1,8 +1,8 @@
-import { db } from "../db";
 import { addDays, diffDays, startOfDay, today } from "../dates";
 import { getNumber } from "../settings";
 import { assertBiz } from "./errors";
 import { syncSubscriptionStatuses } from "./subscription";
+import { lockRow, runTx } from "./concurrency";
 
 /**
  * BR-18: bảo lưu gói. Kỳ bảo lưu [fromDate, toDate] tính cả hai đầu; ngày kết thúc gói lùi thêm đúng số ngày bảo lưu.
@@ -16,7 +16,9 @@ export async function createFreeze(input: { subscriptionId: number; fromDate: Da
   assertBiz(Number.isInteger(days) && days > 0, "Số ngày bảo lưu phải là số nguyên dương");
   assertBiz(input.reason.trim().length >= 3, "Nhập lý do bảo lưu");
 
-  return db.$transaction(async (tx) => {
+  return runTx(async (tx) => {
+    // BR-23: hai yêu cầu bảo lưu đồng thời không được cùng vượt số lần/số ngày tối đa
+    await lockRow(tx, "subscription", input.subscriptionId);
     const sub = await tx.subscription.findUnique({ where: { id: input.subscriptionId }, include: { freezes: true } });
     assertBiz(sub, "Không tìm thấy đăng ký");
     assertBiz(sub.status === "ACTIVE" || sub.status === "FROZEN", "Chỉ bảo lưu được đăng ký đang hiệu lực");
@@ -56,7 +58,10 @@ export async function createFreeze(input: { subscriptionId: number; fromDate: Da
  * - Đang diễn ra: ENDED_EARLY, toDate = hôm qua, trả lại số ngày chưa dùng.
  */
 export async function endFreeze(freezeId: number) {
-  return db.$transaction(async (tx) => {
+  return runTx(async (tx) => {
+    const head = await tx.subscriptionFreeze.findUnique({ where: { id: freezeId }, select: { subscriptionId: true } });
+    assertBiz(head, "Kỳ bảo lưu không còn hiệu lực");
+    await lockRow(tx, "subscription", head.subscriptionId);
     const f = await tx.subscriptionFreeze.findUnique({ where: { id: freezeId }, include: { subscription: true } });
     assertBiz(f && f.status === "ACTIVE", "Kỳ bảo lưu không còn hiệu lực");
     const t = today();

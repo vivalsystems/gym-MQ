@@ -1,6 +1,6 @@
 import "server-only";
 import { cookies } from "next/headers";
-import { redirect } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import bcrypt from "bcryptjs";
 import { db } from "./db";
 import type { Role } from "./constants";
@@ -15,6 +15,13 @@ export async function getSession() {
 export async function requireSession() {
   const s = await getSession();
   if (!s) redirect("/login");
+  return s;
+}
+
+/** Dùng trong trang chỉ dành cho một số vai trò (form ghi): không đủ quyền thì trả 404, không lộ dữ liệu trong form. */
+export async function requirePageRole(roles: readonly Role[]) {
+  const s = await requireSession();
+  if (!roles.includes(s.role)) notFound();
   return s;
 }
 

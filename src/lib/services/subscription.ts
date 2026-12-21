@@ -4,6 +4,7 @@ import { getNumber } from "../settings";
 import { nextCode } from "./codes";
 import { assertBiz } from "./errors";
 import { createPaymentTx } from "./payment";
+import { isUniqueViolation, lockRow, runTx } from "./concurrency";
 
 /** Tổng đã thu (chỉ phiếu VALID) của một đăng ký. BR-04 */
 export async function paidAmount(subscriptionId: number, client: Tx | typeof db = db) {
@@ -57,9 +58,20 @@ export type CreateSubscriptionInput = {
   paymentMethod: string;
   receivedById: number | null;
   createdAt?: Date; // dùng cho dữ liệu mẫu
+  /** Khóa chống gửi lặp do form sinh (BR-24). */
+  requestKey?: string | null;
 };
 
 export async function createSubscriptionTx(tx: Tx, input: CreateSubscriptionInput) {
+  if (input.requestKey) {
+    // BR-24: form đã gửi với khóa này -> trả lại đăng ký đã tạo (cùng hội viên, cùng gói)
+    await lockRow(tx, "member", input.memberId);
+    const existed = await tx.subscription.findUnique({ where: { requestKey: input.requestKey } });
+    if (existed) {
+      assertBiz(existed.memberId === input.memberId && existed.packageId === input.packageId, "Khóa gửi đã dùng cho đăng ký khác. Tải lại trang rồi nhập lại.");
+      return { ...existed, replayed: true as const };
+    }
+  }
   const member = await tx.member.findUnique({ where: { id: input.memberId } });
   assertBiz(member && member.status === "ACTIVE", "Hội viên không tồn tại hoặc đã ngừng hoạt động");
   const pkg = await tx.package.findUnique({ where: { id: input.packageId } });
@@ -91,6 +103,7 @@ export async function createSubscriptionTx(tx: Tx, input: CreateSubscriptionInpu
       saleEmployeeId: input.saleEmployeeId,
       trainerId: pkg.type === "PT" ? input.trainerId : null,
       createdAt: input.createdAt,
+      requestKey: input.requestKey ?? null,
     },
   });
 
@@ -107,12 +120,19 @@ export async function createSubscriptionTx(tx: Tx, input: CreateSubscriptionInpu
   return sub;
 }
 
-export function createSubscription(input: CreateSubscriptionInput) {
-  return db.$transaction((tx) => createSubscriptionTx(tx, input));
+export async function createSubscription(input: CreateSubscriptionInput) {
+  try {
+    return await runTx((tx) => createSubscriptionTx(tx, input));
+  } catch (e) {
+    if (input.requestKey && isUniqueViolation(e, "requestKey")) return runTx((tx) => createSubscriptionTx(tx, input));
+    throw e;
+  }
 }
 
 export async function cancelSubscription(id: number) {
-  return db.$transaction(async (tx) => {
+  return runTx(async (tx) => {
+    // BR-23: khóa đăng ký để không hủy chen giữa lúc người khác đang thu tiền / check-in
+    await lockRow(tx, "subscription", id);
     const paid = await paidAmount(id, tx);
     assertBiz(paid === 0, "Đăng ký đã phát sinh thu tiền, cần hủy phiếu thu trước");
     const used = await tx.checkIn.count({ where: { subscriptionId: id } });

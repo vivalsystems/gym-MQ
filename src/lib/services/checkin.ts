@@ -1,8 +1,9 @@
 import { db, type Tx } from "../db";
-import { addDays, diffDays, startOfDay } from "../dates";
+import { addDays, diffDays, startOfDay, toDateInput } from "../dates";
 import { getNumber } from "../settings";
 import { assertBiz } from "./errors";
 import { paidAmount, syncSubscriptionStatuses } from "./subscription";
+import { isUniqueViolation, lockRow, runTx } from "./concurrency";
 
 /** BR-07: đăng ký cho phép vào phòng tập tại ngày `at`, ưu tiên hạn xa nhất. */
 export async function findAccessSubscription(memberId: number, at: Date, client: Tx | typeof db = db) {
@@ -43,28 +44,46 @@ export type CheckInResult = {
   warnings: string[];
 };
 
-/** UC07: check-in theo mã hội viên hoặc số điện thoại. BR-07, BR-08 */
+/**
+ * UC07: check-in theo mã hội viên hoặc số điện thoại. BR-07, BR-08, BR-23
+ * Hai lớp bảo vệ chống check-in trùng khi hai lễ tân quét cùng lúc:
+ * 1. Khóa dòng hội viên trong transaction (tuần tự hóa theo hội viên).
+ * 2. UNIQUE(memberId, openDay) ở CSDL: dù code có sơ hở, CSDL vẫn từ chối lượt mở thứ hai trong ngày.
+ */
 export async function checkIn(keyword: string, at: Date = new Date()): Promise<CheckInResult> {
   await syncSubscriptionStatuses();
   const member = await findMemberByKeyword(keyword);
   assertBiz(member, "Không tìm thấy hội viên với mã/số điện thoại này");
   assertBiz(member.status === "ACTIVE", "Hội viên đã ngừng hoạt động");
+  const day = startOfDay(at);
+  const dup = `${member.fullName} đã check-in lúc trước và chưa check-out`;
 
-  const sub = await findAccessSubscription(member.id, at);
-  if (!sub) {
-    const frozen = await db.subscription.findFirst({ where: { memberId: member.id, status: "FROZEN" } });
-    assertBiz(!frozen, `${member.fullName} đang bảo lưu gói ${frozen?.code}. Kết thúc bảo lưu trước khi vào tập.`);
+  let created: { ci: { id: number }; sub: NonNullable<Awaited<ReturnType<typeof findAccessSubscription>>> };
+  try {
+    created = await runTx(async (tx) => {
+      await lockRow(tx, "member", member.id);
+      const sub = await findAccessSubscription(member.id, at, tx);
+      if (!sub) {
+        const frozen = await tx.subscription.findFirst({ where: { memberId: member.id, status: "FROZEN" } });
+        assertBiz(!frozen, `${member.fullName} đang bảo lưu gói ${frozen?.code}. Kết thúc bảo lưu trước khi vào tập.`);
+      }
+      assertBiz(sub, `${member.fullName} không có gói tập còn hiệu lực. Vui lòng gia hạn.`);
+
+      const open = await tx.checkIn.findFirst({
+        where: { memberId: member.id, checkOutAt: null, checkInAt: { gte: day, lt: addDays(day, 1) } },
+      });
+      assertBiz(!open, dup);
+
+      const ci = await tx.checkIn.create({
+        data: { memberId: member.id, subscriptionId: sub.id, checkInAt: at, openDay: toDateInput(day) },
+      });
+      return { ci, sub };
+    });
+  } catch (e) {
+    assertBiz(!isUniqueViolation(e, "openDay"), dup);
+    throw e;
   }
-  assertBiz(sub, `${member.fullName} không có gói tập còn hiệu lực. Vui lòng gia hạn.`);
-
-  const open = await db.checkIn.findFirst({
-    where: { memberId: member.id, checkOutAt: null, checkInAt: { gte: startOfDay(at), lt: addDays(startOfDay(at), 1) } },
-  });
-  assertBiz(!open, `${member.fullName} đã check-in lúc trước và chưa check-out`);
-
-  const ci = await db.checkIn.create({
-    data: { memberId: member.id, subscriptionId: sub.id, checkInAt: at },
-  });
+  const { ci, sub } = created;
 
   const warnings: string[] = [];
   const debt = sub.finalAmount - (await paidAmount(sub.id));
@@ -86,6 +105,8 @@ export async function checkIn(keyword: string, at: Date = new Date()): Promise<C
   };
 }
 
+/** Check-out: cập nhật có điều kiện (chỉ lượt còn mở), bấm hai lần không ghi đè giờ ra. BR-23 */
 export async function checkOut(checkInId: number, at: Date = new Date()) {
-  await db.checkIn.update({ where: { id: checkInId }, data: { checkOutAt: at } });
+  const r = await db.checkIn.updateMany({ where: { id: checkInId, checkOutAt: null }, data: { checkOutAt: at, openDay: null } });
+  assertBiz(r.count === 1, "Lượt này đã check-out trước đó");
 }
