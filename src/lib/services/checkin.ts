@@ -22,7 +22,7 @@ export async function findAccessSubscription(memberId: number, at: Date, client:
   });
   return (
     subs.find(
-      (s) => s.package.type === "MEMBERSHIP" || (s.sessionsTotal ?? 0) > s.sessionsUsed,
+      (s) => s.packageType === "MEMBERSHIP" || (s.sessionsTotal ?? 0) > s.sessionsUsed,
     ) ?? null
   );
 }
@@ -98,7 +98,7 @@ export async function checkIn(keyword: string, at: Date = new Date()): Promise<C
     checkInId: ci.id,
     memberName: member.fullName,
     memberCode: member.code,
-    packageName: sub.package.name,
+    packageName: sub.packageName,
     endDate: sub.endDate,
     ptRemaining,
     warnings,

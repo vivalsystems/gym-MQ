@@ -94,6 +94,10 @@ export async function createSubscriptionTx(tx: Tx, input: CreateSubscriptionInpu
       code: await nextCode(tx, "subscription"),
       memberId: input.memberId,
       packageId: pkg.id,
+      // ADR-008: chụp lại thông tin gói tại thời điểm bán
+      packageName: pkg.name,
+      packageType: pkg.type,
+      durationDays: pkg.durationDays,
       startDate,
       endDate: addDays(startDate, pkg.durationDays - 1), // BR-01
       sessionsTotal: pkg.type === "PT" ? pkg.sessions : null, // BR-02

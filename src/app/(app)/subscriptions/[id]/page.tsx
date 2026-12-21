@@ -42,7 +42,7 @@ export default async function SubscriptionDetailPage({ params }: PageProps<"/sub
         <Card title="Thông tin đăng ký">
           <dl className="grid grid-cols-2 gap-y-1.5 text-sm">
             <dt className="text-slate-500">Hội viên</dt><dd><Link className="text-blue-700 hover:underline" href={`/members/${s.memberId}`}>{s.member.fullName}</Link></dd>
-            <dt className="text-slate-500">Gói</dt><dd>{s.package.name}</dd>
+            <dt className="text-slate-500">Gói</dt><dd>{s.packageName}</dd>
             <dt className="text-slate-500">Hiệu lực</dt><dd>{fmtDate(s.startDate)} – {fmtDate(s.endDate)}</dd>
             {s.sessionsTotal && (<><dt className="text-slate-500">Buổi PT đã dùng</dt><dd>{s.sessionsUsed}/{s.sessionsTotal}</dd></>)}
             {s.trainer && (<><dt className="text-slate-500">HLV</dt><dd>{s.trainer.fullName}</dd></>)}
@@ -144,7 +144,7 @@ export default async function SubscriptionDetailPage({ params }: PageProps<"/sub
           </Card>
         )}
 
-        {s.package.type === "PT" && (
+        {s.packageType === "PT" && (
           <Card title="Buổi PT" className="lg:col-span-3">
             <Table head={["#", "Thời gian", "Thời lượng", "Trạng thái"]} empty={s.ptSessions.length === 0}>
               {s.ptSessions.map((p, i) => (

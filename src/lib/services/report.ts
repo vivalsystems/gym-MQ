@@ -102,7 +102,7 @@ export async function periodReport(period: string) {
   const byPackage = new Map<string, number>();
   const byMethod = new Map<string, number>();
   for (const p of payments) {
-    const name = p.subscription.package.name;
+    const name = p.subscription.packageName;
     byPackage.set(name, (byPackage.get(name) ?? 0) + p.amount);
     byMethod.set(p.method, (byMethod.get(p.method) ?? 0) + p.amount);
   }

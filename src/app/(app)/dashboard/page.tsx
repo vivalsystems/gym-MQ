@@ -87,7 +87,7 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
               {expiring.map((x) => (
                 <tr key={x.id}>
                   <td className={td}><Link href={`/subscriptions/${x.id}`} className="text-brand-700 hover:underline">{x.member.fullName}</Link></td>
-                  <td className={td}>{x.member.phone}</td><td className={td}>{x.package.name}</td>
+                  <td className={td}>{x.member.phone}</td><td className={td}>{x.packageName}</td>
                   <td className={td}>{fmtDate(x.endDate)} (còn {diffDays(t, x.endDate)} ngày)</td>
                 </tr>
               ))}
@@ -142,7 +142,7 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
             <tr key={e.id}>
               <td className={td}><Link className="text-blue-700 hover:underline" href={`/members/${e.memberId}`}>{e.member.fullName}</Link></td>
               <td className={td}>{e.member.phone}</td>
-              <td className={td}>{e.package.name}</td>
+              <td className={td}>{e.packageName}</td>
               <td className={td}>{fmtDate(e.endDate)}</td>
               <td className={td}>{diffDays(t, e.endDate)} ngày</td>
             </tr>

@@ -92,7 +92,7 @@ export async function memberStatus(code: string, phone: string): Promise<ToolRes
   const debt = m.subscriptions.reduce((x, s) => x + s.finalAmount - (paid.get(s.id) ?? 0), 0);
   const active = m.subscriptions.filter((s) => s.status === "ACTIVE" || s.status === "FROZEN");
   const lines = active.map(
-    (s) => `• ${s.package.name}: ${SUB_STATUS_LABEL[s.status].toLowerCase()}, hết hạn ${fmtDate(s.endDate)}${s.sessionsTotal ? `, còn ${s.sessionsTotal - s.sessionsUsed}/${s.sessionsTotal} buổi PT` : ""}`,
+    (s) => `• ${s.packageName}: ${SUB_STATUS_LABEL[s.status].toLowerCase()}, hết hạn ${fmtDate(s.endDate)}${s.sessionsTotal ? `, còn ${s.sessionsTotal - s.sessionsUsed}/${s.sessionsTotal} buổi PT` : ""}`,
   );
   return {
     text:

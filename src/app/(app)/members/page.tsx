@@ -69,7 +69,7 @@ export default async function MembersPage({ searchParams }: PageProps<"/members"
               <td className={`${td} text-slate-500`}>{m.code}</td>
               <td className={`${td} whitespace-nowrap`}><Link href={`/members/${m.id}`} className="font-medium text-brand-700 hover:underline">{m.fullName}</Link></td>
               <td className={td}>{m.phone}</td>
-              <td className={`${td} whitespace-nowrap`}>{active?.package.name ?? <span className="text-slate-400">Không có</span>}</td>
+              <td className={`${td} whitespace-nowrap`}>{active?.packageName ?? <span className="text-slate-400">Không có</span>}</td>
               <td className={`${td} whitespace-nowrap`}>{active && fmtDate(active.endDate)} {expiring && <Badge tone="amber">Sắp hết</Badge>}</td>
               <td className={td}>{debt > 0 ? <span className="font-medium text-red-600 tabular-nums">{money(debt)}</span> : ""}</td>
               <td className={td}><Badge status={m.status}>{m.status === "ACTIVE" ? "Hoạt động" : "Ngừng"}</Badge></td>

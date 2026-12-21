@@ -25,7 +25,7 @@ export default async function CheckInPage() {
               <tr key={c.id}>
                 <td className={td}>{fmtTime(c.checkInAt)}</td>
                 <td className={td}><Link href={`/members/${c.memberId}`} className="text-blue-700 hover:underline">{c.member.fullName}</Link></td>
-                <td className={td}>{c.subscription.package.name}</td>
+                <td className={td}>{c.subscription.packageName}</td>
                 <td className={td}>
                   <form action={checkOutAction.bind(null, c.id)}><button className="text-xs text-blue-700 hover:underline">Check-out</button></form>
                 </td>
