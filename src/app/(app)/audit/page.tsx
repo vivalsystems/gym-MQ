@@ -11,7 +11,7 @@ const ENTITY_LABEL: Record<string, string> = {
 };
 const TONE: Record<string, "green" | "red" | "amber" | "blue" | "slate"> = {
   LOGIN: "slate", LOGIN_FAIL: "red", LOGIN_BLOCKED: "red", CREATE: "green", UPDATE: "blue", CANCEL: "red", VOID: "red",
-  FREEZE: "amber", UNFREEZE: "amber", APPROVE: "green", COMPUTE: "blue", PRINT: "slate",
+  FREEZE: "amber", UNFREEZE: "amber", APPROVE: "green", COMPUTE: "blue", PRINT: "slate", SUBSTITUTE: "amber",
 };
 
 /** SC21: Nhật ký thao tác (chỉ quản lý xem; bản ghi chỉ thêm, không sửa/xóa). */

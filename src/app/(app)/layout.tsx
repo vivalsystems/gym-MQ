@@ -14,6 +14,7 @@ const MENU: NavItem[] = [
   { href: "/packages", label: "Gói tập", icon: "ticket", group: "Lễ tân" },
   { href: "/classes", label: "Lịch lớp", icon: "calendar-days", group: "Lịch tập" },
   { href: "/pt", label: "Lịch PT", icon: "dumbbell", group: "Lịch tập" },
+  { href: "/day-thay", label: "Dạy thay", icon: "repeat", group: "Lịch tập" },
   { href: "/payments", label: "Phiếu thu", icon: "banknote", group: "Tài chính" },
   { href: "/debts", label: "Công nợ", icon: "wallet", group: "Tài chính" },
   { href: "/reports", label: "Báo cáo", icon: "chart-column", group: "Tài chính" },

@@ -33,12 +33,15 @@ const { createSubscription } = await import("../../src/lib/services/subscription
 const { createPayment } = await import("../../src/lib/services/payment");
 const { saveAttendance } = await import("../../src/lib/services/attendance");
 const { computePayroll } = await import("../../src/lib/services/payroll");
+const { affectedSessions } = await import("../../src/lib/services/day-thay");
 const { debtList, expiringSoon, dashboardStats, revenueByMonth, periodReport } = await import("../../src/lib/services/report");
 
 let base: Awaited<ReturnType<typeof seedBasics>>;
 before(async () => {
   base = await seedBasics(db);
+  classTypeId = (await db.classType.create({ data: { name: "Lớp đo truy vấn" } })).id;
 });
+let classTypeId = 0;
 
 const T = today();
 let n = 0;
@@ -57,6 +60,12 @@ async function grow(k: number) {
     });
     const d = addDays(T, -1);
     await saveAttendance({ employeeId: e.id, workDate: d, status: "PRESENT", checkIn: new Date(d.getTime() + 8 * 3_600_000), checkOut: new Date(d.getTime() + 17 * 3_600_000), note: null });
+    // BR-27: thêm một buổi lớp của HLV chính và một HLV khác có lịch cùng giờ (tiện ích dạy thay)
+    const startAt = new Date(addDays(T, 1).getTime() + (6 + id) * 3_600_000);
+    const endAt = new Date(startAt.getTime() + 3_600_000);
+    const t = await db.employee.create({ data: { code: `NV6${String(id).padStart(2, "0")}`, fullName: `HLV ${id}`, position: "TRAINER", baseSalary: 1, startDate: addDays(T, -100) } });
+    await db.classSession.create({ data: { classTypeId, trainerId: base.trainer.id, room: "P1", startAt, endAt, capacity: 5 } });
+    await db.classSession.create({ data: { classTypeId, trainerId: t.id, room: "P2", startAt, endAt, capacity: 5 } });
   }
 }
 async function count(fn: () => Promise<unknown>) {
@@ -73,6 +82,7 @@ describe("ADR-009: số truy vấn không tăng theo lượng dữ liệu (chố
     ["Doanh thu 6 tháng (revenueByMonth)", () => revenueByMonth(6)],
     ["Báo cáo kỳ (periodReport)", () => periodReport(periodOf(T))],
     ["Tính bảng lương (computePayroll)", () => computePayroll(periodOf(T))],
+    ["Tiện ích dạy thay (affectedSessions)", () => affectedSessions(base.trainer.id, addDays(T, 1), addDays(T, 2))],
   ];
   const small = new Map<string, number>();
 

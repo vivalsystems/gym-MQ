@@ -12,6 +12,8 @@ export const ROUTE_ROLES: { prefix: string; roles: Role[] }[] = [
   { prefix: "/debts", roles: ["ADMIN", "RECEPTIONIST", "ACCOUNTANT"] },
   { prefix: "/classes", roles: ["ADMIN", "RECEPTIONIST", "TRAINER"] },
   { prefix: "/pt", roles: ["ADMIN", "RECEPTIONIST", "TRAINER"] },
+  // BR-27: HLV không tự đổi người dạy thay; Quản lý/Lễ tân điều phối
+  { prefix: "/day-thay", roles: ["ADMIN", "RECEPTIONIST"] },
   { prefix: "/employees", roles: ["ADMIN", "ACCOUNTANT"] },
   { prefix: "/attendance", roles: ["ADMIN", "ACCOUNTANT"] },
   { prefix: "/commissions", roles: ["ADMIN", "TRAINER", "ACCOUNTANT", "SALES"] },
@@ -41,6 +43,7 @@ export const ACTION_ROLES = {
   classAttendance: ["ADMIN", "RECEPTIONIST", "TRAINER"],
   ptSchedule: ["ADMIN", "RECEPTIONIST"],
   ptConfirm: ["ADMIN", "RECEPTIONIST", "TRAINER"],
+  trainerSubstitute: ["ADMIN", "RECEPTIONIST"],
   employeeWrite: ["ADMIN"],
   attendanceWrite: ["ADMIN", "ACCOUNTANT"],
   payrollCompute: ["ADMIN", "ACCOUNTANT"],

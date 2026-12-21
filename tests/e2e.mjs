@@ -1,5 +1,5 @@
 /**
- * Kịch bản kiểm thử chức năng tự động (end-to-end) GymApp - TC01..TC27.
+ * Kịch bản kiểm thử chức năng tự động (end-to-end) GymApp - TC01..TC28.
  * Yêu cầu: app đang chạy tại BASE_URL (mặc định http://localhost:3000) với dữ liệu mẫu vừa seed,
  * máy có Google Chrome. Chạy: npm run test:e2e
  * Biến môi trường: BASE_URL, CHROME_PATH (đường dẫn chrome nếu không dùng channel "chrome").
@@ -202,6 +202,24 @@ ok("TC23 Sale chỉ thấy đăng ký của mình, không vào Phiếu thu", ngu
   ok("TC24 Khách xem bảng giá không cần đăng nhập; sai mã/SĐT không lộ thông tin", kh.url().endsWith("/tu-van") && gia.includes("Gói 1 tháng") && sai.includes("không khớp"));
   await kh.goto(B + "/dashboard");
   ok("TC24b Khách không vào được trang nội bộ", kh.url().includes("/login"));
+}
+// TC28 BR-27: HLV Hoàng Đức Mạnh nghỉ, lễ tân chuyển buổi đầu tiên trong 7 ngày tới cho HLV còn rảnh
+{
+  const p = await login("letan");
+  const d = (n) => new Date(Date.now() + 7 * 3600_000 + n * 86400_000).toISOString().slice(0, 10); // ngày theo giờ Việt Nam
+  await p.goto(B + "/day-thay");
+  await p.selectOption("select[name=trainer]", { label: "Hoàng Đức Mạnh" });
+  await p.fill("input[name=from]", d(1)); await p.fill("input[name=to]", d(7));
+  await p.click("button:has-text('Lọc')"); await p.waitForURL(/trainer=/);
+  const soBuoi = await p.locator("tbody tr").first().locator("select[name=newTrainerId]").count();
+  const nguoiThay = soBuoi ? await p.locator("select[name=newTrainerId]").first().locator("option").first().textContent() : "";
+  if (soBuoi) {
+    await p.locator("input[name=reason]").first().fill("Nghỉ ốm (kiểm thử TC28)");
+    await p.locator("button:has-text('Đổi HLV')").first().click(); await p.waitForTimeout(1200);
+  }
+  const c = await p.locator("main").innerText();
+  ok("TC28 Đổi HLV dạy thay, buổi hiện trong danh sách dạy thay", soBuoi > 0 && c.includes("dạy thay") && c.includes("Nghỉ ốm (kiểm thử TC28)"), nguoiThay ?? "");
+  await p.context().close();
 }
 // TC27 BR-26: dò mật khẩu bị tạm khóa (tài khoản giả, không ảnh hưởng tài khoản demo; chạy cuối cùng)
 {

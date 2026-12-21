@@ -94,4 +94,5 @@ export const AUDIT_ACTION_LABEL: Record<string, string> = {
   CHECKOUT: "Check-out",
   STATUS: "Đổi trạng thái",
   PRINT: "In chứng từ",
+  SUBSTITUTE: "Đổi HLV dạy thay",
 };

@@ -147,7 +147,7 @@ scripts/mo-phong/         Script mô phỏng một ngày làm việc theo vai tr
 | [GYM-TK-06](docs/design/06-bang-tham-so.md) | Bảng tham số |
 | [GYM-TK-07](docs/design/07-kiem-thu.md) | Kiểm thử |
 
-Lý do của các quyết định thiết kế (khóa dòng, ràng buộc CSDL, chống gửi lặp, phạm vi dữ liệu, kiểm thử tranh chấp) ghi trong [docs/adr](docs/adr/README.md) (ADR-001..009).
+Lý do của các quyết định thiết kế (khóa dòng, ràng buộc CSDL, chống gửi lặp, phạm vi dữ liệu, kiểm thử tranh chấp) ghi trong [docs/adr](docs/adr/README.md) (ADR-001..010).
 
 ## Giới hạn của MVP
 
