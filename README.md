@@ -17,6 +17,8 @@
 
 Yêu cầu: Node.js 20 trở lên (khuyến nghị 22), npm.
 
+> GymApp dùng **npm**, không dùng pnpm. Chạy `pnpm install` hay `pnpm dev` trong thư mục này sẽ cài lại `node_modules` theo kiểu pnpm và bỏ bước dựng `better-sqlite3`, làm app lỗi khi đọc CSDL. Trên máy chủ dùng chung với Vival Suite (cổng 3000), chạy bản dev bằng `npm run dev -- -p 3400`.
+
 ```bash
 git clone https://github.com/vivalsystems/gym-MQ.git
 cd gym-MQ
