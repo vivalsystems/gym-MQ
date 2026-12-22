@@ -48,7 +48,7 @@ await lt.click("button[type=submit]"); await lt.waitForTimeout(800);
 ok("TC03 Từ chối trùng số điện thoại", (await lt.content()).includes("Dữ liệu bị trùng"));
 // TC04 Check-in khi chưa có gói
 await lt.goto(B + "/checkin");
-await lt.fill("input[name=keyword]", phone); await lt.click("text=Check-in >> nth=-1"); await lt.waitForTimeout(800);
+await lt.fill("input[name=keyword]", phone); await lt.click("form:has(input[name=keyword]) button"); await lt.waitForTimeout(800);
 ok("TC04 Từ chối check-in khi không có gói", (await lt.content()).includes("không có gói tập còn hiệu lực"));
 // TC05 Giảm giá vượt mức
 await lt.goto(B + "/subscriptions/new?memberId=" + memberId);
@@ -70,11 +70,11 @@ await lt.fill("input[name=amount]", "400000"); await lt.click("text=Thu tiền")
 ok("TC07 Chặn thu vượt công nợ", (await lt.content()).includes("vượt công nợ"));
 // TC08 Check-in thành công, cảnh báo nợ
 await lt.goto(B + "/checkin");
-await lt.fill("input[name=keyword]", phone); await lt.click("text=Check-in >> nth=-1"); await lt.waitForTimeout(800);
+await lt.fill("input[name=keyword]", phone); await lt.click("form:has(input[name=keyword]) button"); await lt.waitForTimeout(800);
 let c = await lt.content();
 ok("TC08 Check-in thành công kèm cảnh báo còn nợ", c.includes("Mời vào") && c.includes("Còn nợ 300.000"));
 // TC09 Check-in lặp
-await lt.fill("input[name=keyword]", phone); await lt.click("text=Check-in >> nth=-1"); await lt.waitForTimeout(800);
+await lt.fill("input[name=keyword]", phone); await lt.click("form:has(input[name=keyword]) button"); await lt.waitForTimeout(800);
 ok("TC09 Chặn check-in hai lần khi chưa check-out", (await lt.content()).includes("chưa check-out"));
 // TC10 Thu nốt
 await lt.goto(subUrl);
