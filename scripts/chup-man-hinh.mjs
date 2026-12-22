@@ -1,5 +1,5 @@
 /**
- * Chụp ảnh màn hình SC01–SC22 (GYM-TK-04 mục 5) cho quyển đồ án và slide.
+ * Chụp ảnh màn hình SC01–SC28 (GYM-TK-04 mục 5) cho quyển đồ án và slide.
  * Yêu cầu: app đang chạy tại BASE_URL với dữ liệu mẫu vừa nạp (npm run db:seed), máy có Chrome/Chromium.
  * Chạy:    npm run screenshots        (ảnh ghi vào thư mục SHOT_OUT, mặc định screenshots-output)
  * Biến môi trường: BASE_URL, CHROME_PATH, SHOT_OUT, SHOT_SCALE (mặc định 2 = ảnh nét để in).
@@ -74,6 +74,8 @@ await shot(admin, "SC17-bang-luong", { url: "/payroll" });
 const pr = await firstHref(admin, "/payroll", "a[href^='/payroll/']");
 if (pr) await shot(admin, "SC17b-chi-tiet-bang-luong", { url: pr, full: true });
 await shot(admin, "SC18-bao-cao", { url: "/reports", full: true });
+await shot(admin, "SC18b-giu-chan-hoi-vien", { url: "/reports/giu-chan", full: true });
+await shot(admin, "SC18c-doanh-thu-chua-thuc-hien", { url: "/reports/doanh-thu-chua-thuc-hien", full: true });
 await shot(admin, "SC19-tham-so", { url: "/settings", full: true });
 const print = await firstHref(admin, ptSub ?? "/subscriptions", "a[href*='/print']");
 if (print) await shot(admin, "SC20-phieu-thu-in", { url: print });
@@ -89,6 +91,22 @@ await shot(admin, "SC21-nhat-ky-thao-tac", { url: "/audit" });
   };
   await shot(kh, "SC22-tu-van-khach-hang", { url: "/tu-van", before: async (p) => { await hoi(p, "Bảng giá gói tập", 1); await hoi(p, "Lịch lớp ngày mai", 2); } });
   await shot(kh, "SC22b-tu-van-tra-cuu-goi", { url: "/tu-van", before: async (p) => { await hoi(p, "Tra cứu gói của tôi", 1); } });
+}
+
+// SC24–SC28: cổng hội viên trên khung điện thoại (tài khoản mẫu HV0001, mật khẩu 123456)
+{
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: SCALE, locale: "vi-VN" });
+  const hv = await ctx.newPage();
+  await shot(hv, "SC24-cong-dang-nhap", { url: "/hoi-vien/dang-nhap" });
+  await shot(hv, "SC25-cong-kich-hoat", { url: "/hoi-vien/kich-hoat" });
+  await hv.goto(B + "/hoi-vien/dang-nhap");
+  await hv.fill("input[name=keyword]", process.env.SHOT_MEMBER ?? "HV0001");
+  await hv.fill("input[name=password]", "123456");
+  await hv.click("button[type=submit]");
+  await hv.waitForURL(/\/hoi-vien$/);
+  await shot(hv, "SC26-the-qr", { url: "/hoi-vien", before: (p) => p.locator("[data-testid=member-qr][data-token]").waitFor() });
+  await shot(hv, "SC27-tu-dat-lop", { url: "/hoi-vien/lop-nhom" });
+  await shot(hv, "SC28-goi-cua-toi", { url: "/hoi-vien/goi-tap" });
 }
 
 // Tổng quan theo vai trò

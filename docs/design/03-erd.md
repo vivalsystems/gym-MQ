@@ -37,6 +37,7 @@ erDiagram
   PAYROLL ||--o{ PAYROLLITEM : "gồm dòng"
   EMPLOYEE ||--o{ PAYROLLITEM : "được trả"
   SUBSCRIPTION ||--o{ SUBSCRIPTIONFREEZE : "bảo lưu"
+  MEMBER ||--o| MEMBERACCOUNT : "tài khoản cổng"
   USER |o--o{ AUDITLOG : "thực hiện"
   SETTING {
     string key
@@ -54,6 +55,7 @@ erDiagram
 | Employee | Nhân viên | code, fullName, position, baseSalary, allowance, startDate, status | code duy nhất |
 | Attendance | Chấm công ngày | employeeId, workDate, checkIn, checkOut, status, lateMinutes | duy nhất (employeeId, workDate) |
 | Member | Hội viên | code, fullName, phone, birthDate, status, joinedAt | code, phone duy nhất |
+| MemberAccount | Tài khoản cổng hội viên (BR-28) | memberId, passwordHash, activationHash, activationExpiresAt, isActive, sessionVersion, lastLoginAt | 1 hội viên tối đa 1 tài khoản; chỉ lưu bản băm của mật khẩu và mã kích hoạt |
 | Package | Gói tập | code, name, type, durationDays, sessions, price, isActive | sessions bắt buộc khi type = PT |
 | Subscription | Đăng ký gói | code, memberId, packageId, startDate, endDate, sessionsTotal, sessionsUsed, listPrice, discount, finalAmount, status, saleEmployeeId, trainerId | finalAmount = listPrice − discount |
 | Payment | Phiếu thu | code, subscriptionId, memberId, amount, method, paidAt, receivedById, status, voidReason, voidedAt | tổng amount phiếu VALID ≤ finalAmount; không xóa, chỉ VOID |
@@ -77,7 +79,7 @@ erDiagram
 | Package.type | MEMBERSHIP, PT |
 | Subscription.status | ACTIVE, FROZEN, EXPIRED, CANCELLED |
 | SubscriptionFreeze.status | ACTIVE, ENDED_EARLY, CANCELLED |
-| AuditLog.action | LOGIN, LOGIN_FAIL, CREATE, UPDATE, CANCEL, VOID, FREEZE, UNFREEZE, APPROVE, COMPUTE, CHECKIN, CHECKOUT, STATUS, PRINT |
+| AuditLog.action | LOGIN, LOGIN_FAIL, CREATE, UPDATE, CANCEL, VOID, FREEZE, UNFREEZE, APPROVE, COMPUTE, CHECKIN, CHECKOUT, STATUS, PRINT, ISSUE_CODE, ACTIVATE, LOCK, UNLOCK, BOOK |
 | Payment.method | CASH, TRANSFER, CARD |
 | Payment.status | VALID, VOID |
 | ClassSession.status | SCHEDULED, DONE, CANCELLED |

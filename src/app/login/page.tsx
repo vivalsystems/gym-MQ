@@ -72,7 +72,11 @@ export default async function LoginPage() {
             <div className="font-medium">Tài khoản demo (mật khẩu 123456)</div>
             <div className="mt-0.5">admin (Quản lý) · letan (Lễ tân) · ketoan (Kế toán) · pt1 (HLV)</div>
           </div>
-          <Link href="/tu-van" className="mt-4 flex items-center gap-2 text-sm font-medium text-brand-600 hover:text-brand-700">
+          <Link href="/hoi-vien/dang-nhap" className="mt-4 flex items-center gap-2 text-sm font-medium text-brand-600 hover:text-brand-700">
+            <Icon name="qr-code" className="h-4 w-4" />
+            Hội viên: xem gói, đặt lớp, mã QR check-in
+          </Link>
+          <Link href="/tu-van" className="mt-2 flex items-center gap-2 text-sm font-medium text-brand-600 hover:text-brand-700">
             <Icon name="message-circle" className="h-4 w-4" />
             Khách hàng: hỏi đáp gói tập, lịch lớp, tra cứu gói
           </Link>

@@ -1,5 +1,5 @@
 /**
- * Kịch bản kiểm thử chức năng tự động (end-to-end) GymApp - TC01..TC28.
+ * Kịch bản kiểm thử chức năng tự động (end-to-end) GymApp - TC01..TC31.
  * Yêu cầu: app đang chạy tại BASE_URL (mặc định http://localhost:3000) với dữ liệu mẫu vừa seed,
  * máy có Google Chrome. Chạy: npm run test:e2e
  * Biến môi trường: BASE_URL, CHROME_PATH (đường dẫn chrome nếu không dùng channel "chrome").
@@ -48,7 +48,7 @@ await lt.click("button[type=submit]"); await lt.waitForTimeout(800);
 ok("TC03 Từ chối trùng số điện thoại", (await lt.content()).includes("Dữ liệu bị trùng"));
 // TC04 Check-in khi chưa có gói
 await lt.goto(B + "/checkin");
-await lt.fill("input[name=keyword]", phone); await lt.click("text=Check-in >> nth=-1"); await lt.waitForTimeout(800);
+await lt.fill("input[name=keyword]", phone); await lt.click("form:has(input[name=keyword]) button"); await lt.waitForTimeout(800);
 ok("TC04 Từ chối check-in khi không có gói", (await lt.content()).includes("không có gói tập còn hiệu lực"));
 // TC05 Giảm giá vượt mức
 await lt.goto(B + "/subscriptions/new?memberId=" + memberId);
@@ -70,11 +70,11 @@ await lt.fill("input[name=amount]", "400000"); await lt.click("text=Thu tiền")
 ok("TC07 Chặn thu vượt công nợ", (await lt.content()).includes("vượt công nợ"));
 // TC08 Check-in thành công, cảnh báo nợ
 await lt.goto(B + "/checkin");
-await lt.fill("input[name=keyword]", phone); await lt.click("text=Check-in >> nth=-1"); await lt.waitForTimeout(800);
+await lt.fill("input[name=keyword]", phone); await lt.click("form:has(input[name=keyword]) button"); await lt.waitForTimeout(800);
 let c = await lt.content();
 ok("TC08 Check-in thành công kèm cảnh báo còn nợ", c.includes("Mời vào") && c.includes("Còn nợ 300.000"));
 // TC09 Check-in lặp
-await lt.fill("input[name=keyword]", phone); await lt.click("text=Check-in >> nth=-1"); await lt.waitForTimeout(800);
+await lt.fill("input[name=keyword]", phone); await lt.click("form:has(input[name=keyword]) button"); await lt.waitForTimeout(800);
 ok("TC09 Chặn check-in hai lần khi chưa check-out", (await lt.content()).includes("chưa check-out"));
 // TC10 Thu nốt
 await lt.goto(subUrl);
@@ -220,6 +220,90 @@ ok("TC23 Sale chỉ thấy đăng ký của mình, không vào Phiếu thu", ngu
   const c = await p.locator("main").innerText();
   ok("TC28 Đổi HLV dạy thay, buổi hiện trong danh sách dạy thay", soBuoi > 0 && c.includes("dạy thay") && c.includes("Nghỉ ốm (kiểm thử TC28)"), nguoiThay ?? "");
   await p.context().close();
+}
+// TC29 (a–d) Cổng hội viên (BR-28, BR-31, BR-32): tạo hội viên riêng vì gói của hội viên TC02 đã bảo lưu từ ngày mai
+{
+  const p = await login("letan");
+  const sdt = "08" + String(Date.now()).slice(-8);
+  await p.goto(B + "/members/new");
+  await p.fill("input[name=fullName]", "Lê Cổng Hội Viên"); await p.fill("input[name=phone]", sdt);
+  await p.click("button[type=submit]"); await p.waitForURL(/\/members\/\d+$/);
+  const hvUrl = p.url();
+  await p.goto(B + "/subscriptions/new?memberId=" + hvUrl.split("/").pop());
+  await p.selectOption("select[name=packageId]", { label: "Gói 1 tháng - 600.000 đ" });
+  await p.fill("input[name=initialPayment]", "600000");
+  await p.click("button[type=submit]"); await p.waitForURL(/\/subscriptions\/\d+$/);
+  await p.goto(hvUrl);
+  await p.click("button:has-text('Cấp mã kích hoạt')");
+  const ma = (await p.locator("text=/Mã kích hoạt: \\d{4} \\d{4}/").textContent()).match(/\d{4} \d{4}/)[0];
+
+  const hvCtx = await b.newContext({ viewport: { width: 390, height: 844 } });
+  const hv = await hvCtx.newPage();
+  hv.on("pageerror", (e) => results.push("PAGEERROR " + e.message));
+  await hv.goto(B + "/hoi-vien");
+  const chan = hv.url().endsWith("/hoi-vien/dang-nhap");
+  await hv.goto(B + "/hoi-vien/kich-hoat");
+  await hv.fill("input[name=keyword]", sdt); await hv.fill("input[name=code]", ma);
+  await hv.fill("input[name=password]", "matkhau-e2e"); await hv.fill("input[name=confirm]", "matkhau-e2e");
+  await hv.click("button[type=submit]"); await hv.waitForURL(/\/hoi-vien$/);
+  await hv.goto(B + "/dashboard");
+  ok("TC29 Hội viên kích hoạt bằng mã lễ tân cấp; phiên hội viên không vào được trang nhân viên", chan && hv.url().includes("/login"));
+
+  await hv.goto(B + "/hoi-vien");
+  const the = hv.locator("[data-testid=member-qr][data-token]");
+  await the.waitFor();
+  const token = await the.getAttribute("data-token");
+  await p.goto(B + "/checkin");
+  await p.fill("input[name=keyword]", token.slice(0, -1) + ((Number(token.at(-1)) + 1) % 10)); await p.keyboard.press("Enter");
+  await p.locator("text=Mã QR không hợp lệ").waitFor();
+  await p.fill("input[name=keyword]", token); await p.keyboard.press("Enter"); // máy quét USB gõ mã rồi Enter
+  await p.locator("text=Mời vào: Lê Cổng Hội Viên").waitFor();
+  await hv.reload();
+  ok("TC29b Lễ tân quét mã QR để check-in, mã bị sửa bị từ chối", (await hv.locator("main").innerText()).includes("Đã check-in lúc"));
+
+  await hv.goto(B + "/hoi-vien/lop-nhom");
+  const lop = hv.locator("[data-testid=lop]").last(); // lớp xa nhất trong 7 ngày nên chắc chắn còn hủy được
+  await lop.locator("button:has-text('Đặt chỗ')").click();
+  await lop.locator("button:has-text('Hủy chỗ')").waitFor();
+  const daDat = (await lop.innerText()).includes("Đã đặt");
+  await hv.goto(B + "/hoi-vien");
+  const coLich = /Lớp /.test(await hv.locator("main").innerText());
+  await hv.goto(B + "/hoi-vien/lop-nhom");
+  await lop.locator("button:has-text('Hủy chỗ')").click();
+  await lop.locator("button:has-text('Đặt chỗ')").waitFor();
+  ok("TC29c Hội viên tự đặt lớp, thấy trong lịch sắp tới, rồi tự hủy", daDat && coLich);
+
+  await p.goto(hvUrl);
+  await p.click("button:text-is('Khóa')"); await p.locator("text=Đã khóa").first().waitFor();
+  await hv.goto(B + "/hoi-vien/goi-tap");
+  ok("TC29d Lễ tân khóa cổng: phiên hội viên đang mở bị đẩy ra ngay", hv.url().endsWith("/hoi-vien/dang-nhap"));
+  await hvCtx.close(); await p.context().close();
+}
+// TC30 BR-29: báo cáo giữ chân hội viên, mức cao xếp trước; lễ tân không vào được
+{
+  const p = await login("admin");
+  await p.goto(B + "/reports"); await p.click("a:has-text('Giữ chân hội viên')"); await p.waitForURL("**/reports/giu-chan");
+  const muc = await p.$$eval("tr[data-risk]", (r) => r.map((x) => x.dataset.risk));
+  const dungThuTu = muc.lastIndexOf("HIGH") < (muc.includes("MEDIUM") ? muc.indexOf("MEDIUM") : muc.length);
+  const c = await p.locator("main").innerText();
+  await p.context().close();
+  await lt.goto(B + "/reports/giu-chan");
+  ok("TC30 Báo cáo giữ chân: tỷ lệ gia hạn, nguy cơ cao xếp trước, lễ tân bị chặn", muc.includes("HIGH") && dungThuTu && /Tỷ lệ gia hạn\s+\d+([.,]\d+)?%/i.test(c) && lt.url().includes("denied=1"), `${muc.length} hội viên có nguy cơ`);
+}
+// TC31 BR-30: báo cáo doanh thu chưa thực hiện khớp đối chiếu, tiền thu đúng bằng báo cáo thực thu; lễ tân bị chặn
+{
+  const p = await login("ketoan");
+  const so = async (nhan) => (await p.locator("main").getByText(nhan, { exact: true }).first().locator("xpath=following-sibling::div[1]").innerText()).trim();
+  await p.goto(B + "/reports");
+  const br17 = await so("Doanh thu thực thu");
+  await p.click("text=Doanh thu chưa thực hiện"); await p.waitForURL("**/reports/doanh-thu-chua-thuc-hien**");
+  const thu = await so("Thực thu trong kỳ");
+  const khop = await p.locator("main").getByText("Khớp", { exact: true }).count();
+  await p.context().close();
+  const q = await login("letan");
+  await q.goto(B + "/reports/doanh-thu-chua-thuc-hien");
+  ok("TC31 Doanh thu chưa thực hiện: đối chiếu khớp, tiền thu bằng báo cáo thực thu, lễ tân bị chặn", khop === 1 && thu === br17 && thu !== "0 đ" && q.url().includes("denied=1"), thu);
+  await q.context().close();
 }
 // TC27 BR-26: dò mật khẩu bị tạm khóa (tài khoản giả, không ảnh hưởng tài khoản demo; chạy cuối cùng)
 {

@@ -105,6 +105,8 @@ Chatbot tư vấn `/tu-van` là trang công khai dành cho khách hàng, nằm n
 
 Cơ chế: `proxy.ts` chặn route theo tiền tố; mỗi Server Action gọi `requireRole([...])` để chặn gọi trực tiếp; dữ liệu loại **O** lọc theo `session.employeeId` ở tầng truy vấn.
 
+Cổng hội viên `/hoi-vien` cũng nằm ngoài ma trận (BR-28, ADR-011): tài khoản `MemberAccount`, cookie và JWT riêng, không dùng lẫn với phiên nhân viên; mỗi trang và action gọi `requireMember...` đối chiếu CSDL, dữ liệu lọc theo `memberId` của phiên. Cấp mã, khóa cổng: Quản lý, Lễ tân.
+
 ## 5. Danh mục màn hình
 
 | Mã | Màn hình | Route | Thành phần chính |
@@ -119,7 +121,7 @@ Cơ chế: `proxy.ts` chặn route theo tiền tố; mỗi Server Action gọi `
 | SC08 | Chi tiết đăng ký | `/subscriptions/[id]` | thông tin, phiếu thu, form thu thêm, buổi PT |
 | SC09 | Phiếu thu | `/payments` | lọc theo ngày/phương thức, tổng tiền |
 | SC10 | Công nợ | `/debts` | danh sách còn nợ, nút thu tiền |
-| SC11 | Check-in | `/checkin` | ô nhập mã/SĐT, thẻ kết quả, danh sách đang có mặt |
+| SC11 | Check-in | `/checkin` | ô nhập mã/SĐT/quét QR, camera quét QR, thẻ kết quả, danh sách đang có mặt |
 | SC12 | Lịch lớp tuần | `/classes` | lưới tuần, tạo buổi, đặt chỗ, điểm danh |
 | SC13 | Lịch PT | `/pt` | danh sách buổi theo ngày, đặt lịch, xác nhận |
 | SC14 | Nhân viên | `/employees` | bảng, form, tạo tài khoản |
@@ -127,10 +129,17 @@ Cơ chế: `proxy.ts` chặn route theo tiền tố; mỗi Server Action gọi `
 | SC16 | Hoa hồng | `/commissions` | lọc kỳ, tổng theo nhân viên, chi tiết |
 | SC17 | Bảng lương | `/payroll`, `/payroll/[period]` | lập kỳ, bảng lương, tính lại, duyệt, phiếu lương |
 | SC18 | Báo cáo | `/reports` | doanh thu theo tháng/gói/phương thức, hội viên mới, check-in theo khung giờ |
+| SC18b | Báo cáo giữ chân hội viên | `/reports/giu-chan` | tỷ lệ gia hạn theo tháng/gói, danh sách nguy cơ nghỉ tập theo mức (BR-29) |
+| SC18c | Doanh thu chưa thực hiện | `/reports/doanh-thu-chua-thuc-hien` | 4 thẻ số liệu, bảng đối chiếu đầu kỳ - cuối kỳ, số dư theo gói, biểu đồ thực thu và thực hiện theo tháng, chi tiết theo đăng ký (BR-30) |
 | SC19 | Tham số | `/settings` | bảng tham số, thêm giá trị mới có ngày hiệu lực |
 | SC20 | Phiếu thu in | `/payments/[id]/print` | phiếu thu nội bộ khổ A5: số phiếu, người nộp, lý do, số tiền bằng số và bằng chữ, chỗ ký; dấu ĐÃ HỦY nếu phiếu bị hủy; nút In / Lưu PDF |
 | SC21 | Nhật ký thao tác | `/audit` | lọc theo ngày, người, hành động, đối tượng; IP máy thực hiện |
 | SC22 | Chatbot tư vấn khách hàng | `/tu-van` (công khai) | hỏi đáp gói tập, giá, lịch lớp, giờ mở cửa, cách đăng ký; hội viên tra cứu gói bằng mã + SĐT; nhãn chế độ AI / Offline / Tra cứu nội bộ |
+| SC24 | Cổng hội viên: đăng nhập | `/hoi-vien/dang-nhap` | mã hội viên hoặc SĐT, mật khẩu |
+| SC25 | Cổng hội viên: kích hoạt | `/hoi-vien/kich-hoat` | mã kích hoạt lễ tân cấp, đặt mật khẩu |
+| SC26 | Cổng hội viên: thẻ QR | `/hoi-vien` | mã QR tự đổi, gói đang dùng, lịch sắp tới |
+| SC27 | Cổng hội viên: đặt lớp | `/hoi-vien/lop-nhom` | lớp theo ngày, số chỗ còn, đặt và hủy chỗ |
+| SC28 | Cổng hội viên: gói của tôi | `/hoi-vien/goi-tap` | gói, công nợ, phiếu thu, lượt vào |
 
 ## 7. Chatbot tư vấn khách hàng
 

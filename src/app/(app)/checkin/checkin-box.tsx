@@ -1,7 +1,8 @@
 "use client";
 
-import { useActionState } from "react";
+import { startTransition, useActionState } from "react";
 import { checkInAction, type CheckInState } from "./actions";
+import { QrCamera } from "./qr-camera";
 
 const fmt = (d: Date) => new Intl.DateTimeFormat("vi-VN", { timeZone: "Asia/Ho_Chi_Minh", day: "2-digit", month: "2-digit", year: "numeric" }).format(d);
 
@@ -14,13 +15,20 @@ export function CheckInBox() {
           key={state.at}
           name="keyword"
           autoFocus
-          placeholder="Quét/nhập mã hội viên (HV0001) hoặc số điện thoại"
+          placeholder="Quét mã QR, nhập mã hội viên (HV0001) hoặc số điện thoại"
           className="flex-1 rounded-md border border-slate-300 px-3 py-2.5 text-lg focus:border-blue-500 focus:outline-none"
         />
         <button disabled={pending} className="rounded-md bg-green-600 px-5 text-white hover:bg-green-700 disabled:opacity-50">
           {pending ? "..." : "Check-in"}
         </button>
       </form>
+      <QrCamera
+        onToken={(token) => {
+          const fd = new FormData();
+          fd.set("keyword", token);
+          startTransition(() => action(fd));
+        }}
+      />
       {state.error && <div className="mt-4 rounded-lg border border-red-200 bg-red-50 p-4 text-red-700">⛔ {state.error}</div>}
       {state.result && (
         <div className="mt-4 rounded-lg border border-green-200 bg-green-50 p-4">

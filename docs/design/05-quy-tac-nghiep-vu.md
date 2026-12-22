@@ -73,6 +73,13 @@ Ký hiệu `[THAM_SO]` là tham số đọc từ bảng `Setting` theo ngày hi�
 ## 7. Doanh thu
 
 - **BR-17** Doanh thu báo cáo là **doanh thu thực thu** (cơ sở tiền mặt): Σ Payment.amount theo `paidAt`. Giá trị hợp đồng ký mới (Σ finalAmount theo ngày tạo đăng ký) hiển thị riêng để so sánh.
+- **BR-30 Doanh thu chưa thực hiện.** Báo cáo quản trị đứng cạnh BR-17, không thay thế. Tại ngày chốt D (cuối tháng; tháng hiện tại là hôm nay), với mỗi đăng ký chưa hủy:
+
+  `Đã thực hiện = finalAmount × số ngày đã dùng ÷ durationDays` (gói thời hạn, không tính ngày bảo lưu)
+  `Đã thực hiện = finalAmount × số buổi DONE ÷ sessionsTotal` (gói PT)
+  `Chưa thực hiện = max(0, Đã thu − Đã thực hiện)`; `Đã dùng, chưa thu tiền = max(0, Đã thực hiện − Đã thu)`
+
+  Từ ngày kết thúc gói, Đã thực hiện = finalAmount (buổi PT không dùng ghi nhận nốt). Làm tròn trên số lũy kế; doanh thu thực hiện của kỳ = lũy kế cuối kỳ − lũy kế đầu kỳ. Phiếu thu hủy bị loại ở mọi kỳ. Căn cứ và các trường hợp: ADR-013.
 
 ## 8. Bảo lưu gói, phiếu thu, nhật ký
 
@@ -82,6 +89,12 @@ Ký hiệu `[THAM_SO]` là tham số đọc từ bảng `Setting` theo ngày hi�
 - **BR-21 Phạm vi dữ liệu của nhân viên kinh doanh.** Vai trò SALES chỉ xem đăng ký gói do mình bán (theo `saleEmployeeId`), hoa hồng và phiếu lương của mình; không xem phiếu thu, công nợ toàn phòng, báo cáo doanh thu.
 - **BR-22 Chatbot tư vấn và dữ liệu cá nhân.** Chatbot chỉ phục vụ khách hàng, chỉ đọc dữ liệu công khai (gói, giá, lịch lớp, giờ mở cửa) và gói của chính hội viên. Hội viên tra cứu phải nhập đúng cả mã hội viên lẫn số điện thoại của cùng một hồ sơ; tối đa 5 lần tra cứu mỗi 15 phút trên một IP. Câu hỏi có mã hội viên hoặc số điện thoại, và câu trả lời tra cứu gói, chỉ xử lý trên máy chủ phòng tập, không gửi sang dịch vụ AI bên ngoài; lịch sử hội thoại gửi AI đã lọc bỏ các lượt này. Nhân viên không dùng chatbot để tra dữ liệu khách.
 - **BR-27 Đổi HLV dạy thay.** Quản lý/Lễ tân đổi HLV cho buổi lớp hoặc buổi PT đang lên lịch và chưa bắt đầu. Người dạy thay phải là HLV đang làm việc, không trùng lịch (BR-09); bắt buộc lý do; lưu HLV được xếp ban đầu, đổi về HLV ban đầu thì xóa dấu dạy thay. Hoa hồng buổi PT tính cho người dạy thực tế, gói PT vẫn thuộc HLV phụ trách. Chi tiết: ADR-010.
+- **BR-28 Tài khoản cổng hội viên.** Lễ tân cấp mã kích hoạt 8 chữ số, dùng một lần, hết hạn sau `PORTAL_ACTIVATION_HOURS` giờ; hội viên tự đặt mật khẩu. Tài khoản và phiên của hội viên tách khỏi nhân viên; hội viên chỉ xem dữ liệu của chính mình. Cấp lại mã hoặc khóa cổng thì mật khẩu cũ (khi cấp lại) và mọi phiên đang mở hết hiệu lực ngay. Chống dò theo BR-26, đếm riêng với nhân viên. Chi tiết: ADR-011.
+- **BR-29 Giữ chân hội viên.** Chỉ xét gói thời hạn, đăng ký chưa hủy.
+  - `Tỷ lệ gia hạn tháng M = số hội viên đã gia hạn ÷ số hội viên có gói hết hạn trong tháng M`. Đã gia hạn khi có gói khác kết thúc muộn hơn và bắt đầu không quá `[RENEWAL_GRACE_DAYS]` ngày sau ngày hết hạn. Tháng còn người trong thời gian chờ ghi "tạm tính".
+  - Nguy cơ cao: số ngày nghỉ ≥ `[RISK_ABSENT_DAYS_HIGH]`. Nguy cơ trung bình: số ngày nghỉ ≥ `[RISK_ABSENT_DAYS_MEDIUM]`, hoặc `tần suất gần đây ≤ tần suất trước đó × (1 − [RISK_DROP_RATE])`, với tần suất gần đây tính trên `[RISK_RECENT_DAYS]` ngày, tần suất trước đó trên tối đa `[RISK_BASELINE_DAYS]` ngày liền trước. Chỉ đếm ngày được quyền tập, không tính ngày bảo lưu. Chi tiết: ADR-012.
+- **BR-31 Mã QR check-in.** Mã QR trên cổng có chữ ký, hết hạn sau `QR_TTL_SECONDS` giây; mã sai chữ ký, hết hạn, hoặc của tài khoản cổng đã khóa bị từ chối. Mã hợp lệ thì check-in theo đúng BR-07, BR-08.
+- **BR-32 Hội viên tự đặt, tự hủy lớp.** Ngoài BR-10: lớp chưa bắt đầu và trong `SELF_BOOKING_DAYS_AHEAD` ngày tới; không chồng giờ với lớp khác đã đặt; tự hủy được khi còn ít nhất `SELF_CANCEL_HOURS` giờ trước giờ lớp. Lễ tân đặt hoặc hủy hộ không bị các điều kiện thêm này.
 
 ## 9. Các câu hỏi thiết kế đã chốt
 
@@ -91,7 +104,7 @@ Ký hiệu `[THAM_SO]` là tham số đọc từ bảng `Setting` theo ngày hi�
 | 2 | Hủy phiếu thu | Chuyển trạng thái VOID, lưu lý do và thời điểm, không xóa (BR-04a) |
 | 3 | Công nợ tính động hay lưu cột | Tính động từ `finalAmount − Σ phiếu thu VALID` (GYM-TK-03 mục 4) |
 | 4 | Bảo lưu gói | Có, từ bản mở rộng ngày 20/12/2026: bảng SubscriptionFreeze, trạng thái FROZEN, giới hạn theo tham số (BR-18) |
-| 5 | Doanh thu thực thu hay phân bổ theo thời gian dùng gói | Thực thu (cơ sở tiền). Phân bổ doanh thu chưa thực hiện (doanh thu nhận trước theo thời gian sử dụng) nêu ở hướng phát triển (BR-17) |
+| 5 | Doanh thu thực thu hay phân bổ theo thời gian dùng gói | Cả hai, ở hai báo cáo riêng: thực thu (BR-17) và phân bổ theo thời gian sử dụng (BR-30), có đối chiếu tự động |
 | 6 | Làm thêm giờ | Không tính trong MVP (lương đơn giản hóa) |
 | 7 | Kiểu dữ liệu tiền | Số nguyên `Int`, đơn vị đồng; VND không có phần lẻ nên không cần Decimal; tỷ lệ lưu `Float`, kết quả làm tròn `Math.round` |
 | 8 | Reset dữ liệu demo | `npm run db:reset` xóa CSDL, chạy lại migration và seed |

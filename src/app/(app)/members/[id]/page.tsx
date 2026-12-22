@@ -7,6 +7,7 @@ import { ACTION_ROLES } from "@/lib/permissions";
 import { fmtDate, fmtDateTime, fmtTime, money } from "@/lib/format";
 import { GENDER_LABEL, PAYMENT_METHOD_LABEL, SESSION_STATUS_LABEL, SUB_STATUS_LABEL } from "@/lib/constants";
 import { paidMap, syncSubscriptionStatuses } from "@/lib/services/subscription";
+import { PortalAccountCard } from "./portal-account-card";
 import { Badge, Card, LinkButton, PageHeader, Table, td, tdNum } from "@/components/ui";
 
 export default async function MemberDetailPage({ params }: PageProps<"/members/[id]">) {
@@ -21,6 +22,7 @@ export default async function MemberDetailPage({ params }: PageProps<"/members/[
       subscriptions: { where: subScope, include: { package: true, trainer: true }, orderBy: { startDate: "desc" } },
       payments: { where: subScope && { subscription: subScope }, orderBy: { paidAt: "desc" } },
       checkIns: { orderBy: { checkInAt: "desc" }, take: 15 },
+      portalAccount: { omit: { passwordHash: true, activationHash: true } },
       ptSessions: { include: { trainer: true }, orderBy: { startAt: "desc" }, take: 10 },
     },
   });
@@ -28,6 +30,7 @@ export default async function MemberDetailPage({ params }: PageProps<"/members/[
   const paid = await paidMap(m.subscriptions.map((s) => s.id));
   const totalDebt = m.subscriptions.filter((s) => s.status !== "CANCELLED").reduce((x, s) => x + s.finalAmount - (paid.get(s.id) ?? 0), 0);
   const canWrite = (ACTION_ROLES.memberWrite as readonly string[]).includes(session.role);
+  const canPortal = (ACTION_ROLES.portalAccountWrite as readonly string[]).includes(session.role);
 
   return (
     <div>
@@ -37,18 +40,21 @@ export default async function MemberDetailPage({ params }: PageProps<"/members/[
         actions={canWrite && (<><LinkButton href={`/subscriptions/new?memberId=${m.id}`}>+ Đăng ký gói</LinkButton><LinkButton variant="secondary" href={`/members/${m.id}/edit`}>Sửa</LinkButton></>)}
       />
       <div className="grid gap-4 lg:grid-cols-3">
-        <Card title="Thông tin">
-          <dl className="grid grid-cols-3 gap-y-1.5 text-sm">
-            <dt className="text-slate-500">Điện thoại</dt><dd className="col-span-2">{m.phone}</dd>
-            <dt className="text-slate-500">Giới tính</dt><dd className="col-span-2">{m.gender ? GENDER_LABEL[m.gender] : ""}</dd>
-            <dt className="text-slate-500">Ngày sinh</dt><dd className="col-span-2">{fmtDate(m.birthDate)}</dd>
-            <dt className="text-slate-500">Email</dt><dd className="col-span-2">{m.email}</dd>
-            <dt className="text-slate-500">Địa chỉ</dt><dd className="col-span-2">{m.address}</dd>
-            <dt className="text-slate-500">Trạng thái</dt><dd className="col-span-2"><Badge status={m.status}>{m.status === "ACTIVE" ? "Hoạt động" : "Ngừng"}</Badge></dd>
-            <dt className="text-slate-500">Công nợ</dt><dd className={`col-span-2 font-medium ${totalDebt > 0 ? "text-red-600" : ""}`}>{money(totalDebt)}</dd>
-          </dl>
-          {m.note && <p className="mt-2 text-sm text-slate-600">{m.note}</p>}
-        </Card>
+        <div className="space-y-4">
+          <Card title="Thông tin">
+            <dl className="grid grid-cols-3 gap-y-1.5 text-sm">
+              <dt className="text-slate-500">Điện thoại</dt><dd className="col-span-2">{m.phone}</dd>
+              <dt className="text-slate-500">Giới tính</dt><dd className="col-span-2">{m.gender ? GENDER_LABEL[m.gender] : ""}</dd>
+              <dt className="text-slate-500">Ngày sinh</dt><dd className="col-span-2">{fmtDate(m.birthDate)}</dd>
+              <dt className="text-slate-500">Email</dt><dd className="col-span-2">{m.email}</dd>
+              <dt className="text-slate-500">Địa chỉ</dt><dd className="col-span-2">{m.address}</dd>
+              <dt className="text-slate-500">Trạng thái</dt><dd className="col-span-2"><Badge status={m.status}>{m.status === "ACTIVE" ? "Hoạt động" : "Ngừng"}</Badge></dd>
+              <dt className="text-slate-500">Công nợ</dt><dd className={`col-span-2 font-medium ${totalDebt > 0 ? "text-red-600" : ""}`}>{money(totalDebt)}</dd>
+            </dl>
+            {m.note && <p className="mt-2 text-sm text-slate-600">{m.note}</p>}
+          </Card>
+          {canPortal && <PortalAccountCard memberId={m.id} memberActive={m.status === "ACTIVE"} account={m.portalAccount} />}
+        </div>
         <Card title="Đăng ký gói" className="lg:col-span-2">
           <Table head={["Mã", "Gói", "Hiệu lực", "Buổi PT", "Thành tiền", "Còn nợ", "Trạng thái"]} empty={m.subscriptions.length === 0}>
             {m.subscriptions.map((s) => {

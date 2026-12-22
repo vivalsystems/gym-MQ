@@ -15,7 +15,7 @@ export async function checkInAction(_: CheckInState, fd: FormData): Promise<Chec
     const keyword = String(fd.get("keyword") ?? "");
     if (!keyword.trim()) return { error: "Nhập mã hội viên hoặc số điện thoại", at: Date.now() };
     const result = await checkIn(keyword);
-    await logAction(s, "CHECKIN", "CheckIn", result.memberCode, `Check-in hội viên ${result.memberCode}`);
+    await logAction(s, "CHECKIN", "CheckIn", result.memberCode, `Check-in hội viên ${result.memberCode}${result.byQr ? " bằng mã QR" : ""}`);
     revalidatePath("/checkin");
     return { result, at: Date.now() };
   } catch (e) {
