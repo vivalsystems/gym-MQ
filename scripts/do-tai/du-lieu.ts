@@ -5,11 +5,12 @@
  *
  * nap:  thêm N hội viên cùng 18 tháng đăng ký, phiếu thu, hoa hồng, check-in lên trên bộ dữ liệu mẫu (prisma/seed.ts),
  *       rồi ghi ra danh sách id mà bộ bắn tải dùng (hội viên được phép vào tập, đăng ký còn nợ, từ khóa tìm kiếm).
- * kiem: sau khi bắn tải, đếm lại trong CSDL để biết tải cao có làm sai số liệu không (BR-04, BR-08, BR-23).
+ * kiem: sau khi bắn tải, đếm lại trong CSDL để biết tải cao có làm sai số liệu không (BR-04, BR-08, BR-10, BR-23).
  *
  * PRNG cố định: cùng ngày chạy và cùng N thì ra cùng một bộ dữ liệu.
  */
 import { readFileSync, writeFileSync } from "node:fs";
+import bcrypt from "bcryptjs";
 import { db } from "../../src/lib/db";
 import { DATABASE_URL } from "../../src/lib/db-kind";
 import { addDays, periodOf, today, toDateInput } from "../../src/lib/dates";
@@ -117,7 +118,7 @@ async function nap(n: number, file: string) {
 
   // Mục tiêu cho bộ bắn tải: chỉ lấy hội viên thật sự được vào tập (dùng chính hàm BR-07) và chưa có lượt mở
   const ungVien = await db.member.findMany({
-    where: { status: "ACTIVE", subscriptions: { some: { status: "ACTIVE", startDate: { lte: T }, endDate: { gte: T } } }, checkIns: { none: { openDay: toDateInput(T) } } },
+    where: { status: "ACTIVE", subscriptions: { some: { status: "ACTIVE", startDate: { lte: T }, endDate: { gte: addDays(T, 8) } } }, checkIns: { none: { openDay: toDateInput(T) } } },
     select: { id: true, code: true, fullName: true, phone: true },
     orderBy: { id: "asc" },
   });
@@ -128,6 +129,11 @@ async function nap(n: number, file: string) {
     const mo = await db.checkIn.count({ where: { memberId: m.id, checkOutAt: null, checkInAt: { gte: T } } });
     if (!mo && (await findAccessSubscription(m.id, now))) hoiVien.push(m);
   }
+  // Tài khoản cổng hội viên (BR-28) cho các hội viên này, mật khẩu như tài khoản mẫu
+  const daCo = new Set((await db.memberAccount.findMany({ select: { memberId: true } })).map((x) => x.memberId));
+  const passwordHash = await bcrypt.hash("123456", 10);
+  await db.memberAccount.createMany({ data: hoiVien.filter((m) => !daCo.has(m.id)).map((m) => ({ memberId: m.id, passwordHash })) });
+
   // Truy vấn thẳng, không qua hàm của ứng dụng: nếu hàm đó lỗi ở quy mô lớn thì phép đo phải ghi nhận được, không dừng ở bước này
   const no = (
     await db.$queryRawUnsafe<{ id: number }[]>(
@@ -156,7 +162,10 @@ async function kiem(file: string) {
   const vuot = await db.$queryRawUnsafe<{ n: number | bigint }[]>(
     `SELECT COUNT(*) AS n FROM (SELECT s."id" FROM "Subscription" s JOIN "Payment" p ON p."subscriptionId" = s."id" AND p."status" = 'VALID' GROUP BY s."id", s."finalAmount" HAVING SUM(p."amount") > s."finalAmount") x`,
   );
-  console.log(JSON.stringify({ checkInMoi: sau.checkIn - truoc.checkIn, phieuThuMoi: sau.phieuThu - truoc.phieuThu, hoiVienMoTrung: moTrung.length, dangKyThuVuot: Number(vuot[0].n) }));
+  // BR-10: số chỗ đã đặt không vượt sức chứa của buổi lớp
+  const lop = await db.classSession.findMany({ select: { capacity: true, _count: { select: { bookings: { where: { status: { in: ["BOOKED", "ATTENDED"] } } } } } } });
+  const lopQuaTai = lop.filter((x) => x._count.bookings > x.capacity).length;
+  console.log(JSON.stringify({ lopQuaTai, checkInMoi: sau.checkIn - truoc.checkIn, phieuThuMoi: sau.phieuThu - truoc.phieuThu, hoiVienMoTrung: moTrung.length, dangKyThuVuot: Number(vuot[0].n) }));
 }
 
 const [lenh, a, b] = process.argv.slice(2);

@@ -30,19 +30,30 @@ export const TRANG = [
   { ten: "Hoa hồng", user: "ketoan", path: () => "/commissions", co: /<h1[^>]*>Hoa hồng/, w: 1 },
   { ten: "Bảng lương", user: "ketoan", path: () => "/payroll", co: /<h1[^>]*>Bảng lương/, w: 1 },
   { ten: "Báo cáo tháng", user: "ketoan", path: () => "/reports", co: /Doanh thu 12 tháng/, w: 1 },
+  { ten: "Giữ chân hội viên", user: "ketoan", path: () => "/reports/giu-chan", co: /<h1[^>]*>Báo cáo giữ chân/, w: 1 },
+  { ten: "Doanh thu chưa thực hiện", user: "ketoan", path: () => "/reports/doanh-thu-chua-thuc-hien", co: /<h1[^>]*>Doanh thu chưa thực hiện/, w: 1 },
+  { ten: "Hội viên: thẻ", user: (c) => c.hvCong(), path: () => "/hoi-vien", co: /Lịch sắp tới/, w: 6 },
+  { ten: "Hội viên: gói tập", user: (c) => c.hvCong(), path: () => "/hoi-vien/goi-tap", co: /Lượt vào gần đây/, w: 2 },
+  { ten: "Hội viên: lớp nhóm", user: (c) => c.hvCong(), path: () => "/hoi-vien/lop-nhom", co: /<h1[^>]*>Đặt lớp nhóm/, w: 3 },
+  { ten: "Hội viên: lấy mã QR", user: (c) => c.hvCong(), path: () => "/hoi-vien/the-qr", co: /"token":"\d{40}"/, w: 4 },
 ];
 const GHI = [
-  { ten: "Ghi: check-in", chay: "checkIn", w: 12 },
+  { ten: "Ghi: check-in", chay: "checkIn", w: 6 },
+  { ten: "Ghi: check-in bằng QR", chay: "checkInQr", w: 6 },
   { ten: "Ghi: check-out", chay: "checkOut", w: 8 },
   { ten: "Ghi: lập phiếu thu", chay: "thuTien", w: 4 },
   { ten: "Ghi: đăng nhập", chay: "dangNhap", w: 1 },
+  { ten: "Ghi: hội viên đăng nhập", chay: "hvDangNhap", w: 1 },
+  { ten: "Ghi: hội viên đặt lớp", chay: "datLop", w: 2 }, // đặt rồi tự hủy, nên số chỗ của lớp không cạn trong lúc đo
 ];
+const SO_HV_CONG = 30; // số hội viên giữ phiên trên cổng, dùng cho check-in QR và đặt lớp
 
 const giaiMa = (x) => x.replace(/&quot;/g, '"').replace(/&#x27;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&");
 
-/** Các trường ẩn của form chứa `dau` (Next.js đặt mã Server Action vào đây khi render trên máy chủ). */
-export function truongAn(html, dau) {
-  const form = [...html.matchAll(/<form\b[^>]*>[\s\S]*?<\/form>/g)].map((m) => m[0]).find((f) => f.includes(dau));
+/** Các trường ẩn của form đầu tiên (hoặc cuối cùng) chứa `dau` (Next.js đặt mã Server Action vào đây khi render trên máy chủ). */
+export function truongAn(html, dau, cuoi = false) {
+  const forms = [...html.matchAll(/<form\b[^>]*>[\s\S]*?<\/form>/g)].map((m) => m[0]).filter((f) => f.includes(dau));
+  const form = forms.at(cuoi ? -1 : 0);
   if (!form) return null;
   const out = {};
   for (const [tag] of form.matchAll(/<input\b[^>]*type="hidden"[^>]*>/g)) {
@@ -86,12 +97,14 @@ export class BanTai {
     this.pid = pid;
     this.agent = new http.Agent({ keepAlive: true, maxSockets: Infinity });
     this.cookies = {};
-    this.tuDo = [...mucTieu.hoiVien]; // hội viên chưa vào tập
+    // Hội viên giữ phiên trên cổng check-in bằng QR, số còn lại bằng mã hội viên
+    this.dsCong = mucTieu.hoiVien.slice(0, Math.min(SO_HV_CONG, Math.floor(mucTieu.hoiVien.length / 2)));
+    this.tuDo = { ma: mucTieu.hoiVien.slice(this.dsCong.length), qr: [...this.dsCong], lop: [...this.dsCong] };
     this.trongPhong = []; // { hv, an }: đang tập, kèm trường ẩn của nút Check-out
     this.dsHoiVien = mucTieu.hoiVien;
     this.dsNo = mucTieu.dangKyNo;
-    this.iHv = this.iNo = 0;
-    this.thanhCong = { checkIn: 0, checkOut: 0, thuTien: 0, dangNhap: 0 }; // tính cả giai đoạn làm nóng, để đối chiếu với CSDL
+    this.iHv = this.iNo = this.iCong = 0;
+    this.thanhCong = { checkIn: 0, checkOut: 0, thuTien: 0, dangNhap: 0, datLop: 0 }; // tính cả giai đoạn làm nóng, để đối chiếu với CSDL
     this.loi = [];
     this.ghiNhan = null;
     let s = 2026;
@@ -99,6 +112,7 @@ export class BanTai {
     if (!this.dsHoiVien.length || !this.dsNo.length) throw new Error("Dữ liệu không có hội viên được vào tập hoặc đăng ký còn nợ");
   }
   hoiVien() { return this.dsHoiVien[this.iHv++ % this.dsHoiVien.length]; }
+  hvCong() { return `hv${this.dsCong[this.iCong++ % this.dsCong.length].id}`; }
   dangKyNo() { return this.dsNo[this.iNo++ % this.dsNo.length]; }
 
   goi(method, path, { user, form } = {}) {
@@ -130,7 +144,7 @@ export class BanTai {
     let r = null, loi = null;
     try {
       r = await this.goi(...args);
-      if (!dat(r)) loi = `HTTP ${r.status}, nội dung không đúng`;
+      if (!dat(r)) loi = `HTTP ${r.status}, ${/text-red-600">([^<]+)</.exec(r.html)?.[1] ?? "nội dung không đúng"}`;
     } catch (e) {
       loi = e.message;
     }
@@ -144,7 +158,7 @@ export class BanTai {
   }
 
   async doTrang(t) {
-    return this.do(t.ten, (r) => r.status === 200 && t.co.test(r.html), "GET", t.path(this), { user: t.user });
+    return this.do(t.ten, (r) => r.status === 200 && t.co.test(r.html), "GET", t.path(this), { user: typeof t.user === "function" ? t.user(this) : t.user });
   }
 
   async dangNhap(user = VAI_TRO[Math.floor(this.rand() * VAI_TRO.length)]) {
@@ -157,25 +171,60 @@ export class BanTai {
     return r;
   }
 
+  async hvDangNhap(hv = this.dsCong[this.iCong++ % this.dsCong.length]) {
+    this.anHv ??= truongAn((await this.goi("GET", "/hoi-vien/dang-nhap")).html, 'name="password"');
+    const r = await this.do("Ghi: hội viên đăng nhập", (x) => x.status === 303 && x.headers["set-cookie"], "POST", "/hoi-vien/dang-nhap", { form: { ...this.anHv, keyword: hv.code, password: MAT_KHAU } });
+    if (r) this.cookies[`hv${hv.id}`] = r.headers["set-cookie"][0].split(";")[0];
+    return r;
+  }
+
   async checkIn() {
-    this.anCheckIn ??= truongAn((await this.goi("GET", "/checkin", { user: "letan" })).html, 'name="keyword"');
-    const hv = this.tuDo.shift();
+    const hv = this.tuDo.ma.shift();
+    return hv ? this.vaoTap("Ghi: check-in", hv, "ma", hv.code) : this.checkOut();
+  }
+
+  /** Hội viên mở thẻ lấy mã QR, lễ tân quét: hai yêu cầu, tính giờ riêng. */
+  async checkInQr() {
+    const hv = this.tuDo.qr.shift();
     if (!hv) return this.checkOut();
-    const r = await this.do("Ghi: check-in", (x) => x.status === 200 && x.html.includes("Mời vào"), "POST", "/checkin", { user: "letan", form: { ...this.anCheckIn, keyword: hv.code } });
+    const r = await this.doTrang({ ...TRANG.find((x) => x.ten === "Hội viên: lấy mã QR"), user: `hv${hv.id}` });
+    if (r) return this.vaoTap("Ghi: check-in bằng QR", hv, "qr", JSON.parse(r.html).token);
+    this.tuDo.qr.push(hv);
+  }
+
+  async vaoTap(ten, hv, kho, keyword) {
+    this.anCheckIn ??= truongAn((await this.goi("GET", "/checkin", { user: "letan" })).html, 'name="keyword"');
+    const r = await this.do(ten, (x) => x.status === 200 && x.html.includes("Mời vào"), "POST", "/checkin", { user: "letan", form: { ...this.anCheckIn, keyword } });
     if (!r) return;
     this.thanhCong.checkIn++;
     const dong = r.html.indexOf(`href="/members/${hv.id}"`);
     const an = dong > 0 && truongAn(r.html.slice(dong), "Check-out");
-    if (an) this.trongPhong.push({ hv, an });
+    if (an) this.trongPhong.push({ hv, kho, an });
   }
 
   async checkOut() {
     const x = this.trongPhong.shift();
-    if (!x) return this.tuDo.length ? this.checkIn() : undefined;
+    if (!x) return this.tuDo.ma.length ? this.checkIn() : undefined;
     const r = await this.do("Ghi: check-out", (y) => y.status === 200 && y.html.includes("Đang có mặt"), "POST", "/checkin", { user: "letan", form: x.an });
     if (!r) return;
     this.thanhCong.checkOut++;
-    this.tuDo.push(x.hv);
+    this.tuDo[x.kho].push(x.hv);
+  }
+
+  async datLop() {
+    const hv = this.tuDo.lop.shift();
+    if (!hv) return;
+    const user = `hv${hv.id}`;
+    const trang = await this.doTrang({ ...TRANG.find((x) => x.ten === "Hội viên: lớp nhóm"), user });
+    // Buổi xa nhất còn chỗ, để vẫn trong hạn tự hủy (BR-32)
+    const an = trang && truongAn(trang.html, "Đặt chỗ", true);
+    if (an) {
+      const r = await this.do("Ghi: hội viên đặt lớp", (x) => x.status === 200 && x.html.includes("Đã đặt chỗ"), "POST", "/hoi-vien/lop-nhom", { user, form: an });
+      if (r) this.thanhCong.datLop++;
+      const huy = r && truongAn(r.html, "Hủy chỗ", true);
+      if (huy) await this.do("Ghi: hội viên hủy chỗ", (x) => x.status === 200 && x.html.includes("Đã hủy chỗ"), "POST", "/hoi-vien/lop-nhom", { user, form: huy });
+    }
+    this.tuDo.lop.push(hv);
   }
 
   async thuTien() {
@@ -197,6 +246,7 @@ export class BanTai {
 
   async khoiDong() {
     for (const u of VAI_TRO) if (!(await this.dangNhap(u))) throw new Error(`Không đăng nhập được ${u}: ${this.loi.at(-1)}`);
+    for (const hv of this.dsCong) if (!(await this.hvDangNhap(hv))) throw new Error(`Hội viên ${hv.code} không đăng nhập được: ${this.loi.at(-1)}`);
     for (const t of TRANG) for (let i = 0; i < 3; i++) await this.doTrang(t); // làm nóng JIT và cache của CSDL
   }
 
@@ -204,7 +254,7 @@ export class BanTai {
   async tungManHinh(lan) {
     const kq = (this.ghiNhan = {});
     for (const t of TRANG) for (let i = 0; i < lan; i++) await this.doTrang(t);
-    for (let i = 0; i < lan; i++) { await this.checkIn(); await this.checkOut(); await this.thuTien(); await this.dangNhap(); }
+    for (let i = 0; i < lan; i++) { await this.checkIn(); await this.checkOut(); await this.checkInQr(); await this.checkOut(); await this.thuTien(); await this.dangNhap(); await this.hvDangNhap(); await this.datLop(); }
     this.ghiNhan = null;
     return Object.fromEntries(Object.entries(kq).map(([k, v]) => [k, { ...tomTat(v.ms), loi: v.loi }]));
   }

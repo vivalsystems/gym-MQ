@@ -150,7 +150,7 @@ for (const c of CSDL) {
 }
 console.log(`\nKết quả: ${path.join(RA, "bao-cao.md")}`);
 if (CSDL.at(-1).ma === "pg") console.log("Prisma Client và .next đang ở bản PostgreSQL. Để chạy lại demo SQLite: npx prisma generate && npm run build");
-const sai = kq.dot.some((d) => d.boBan.checkIn !== d.doiChieu.checkInMoi || d.boBan.thuTien !== d.doiChieu.phieuThuMoi || d.doiChieu.hoiVienMoTrung || d.doiChieu.dangKyThuVuot);
+const sai = kq.dot.some((d) => d.boBan.checkIn !== d.doiChieu.checkInMoi || d.boBan.thuTien !== d.doiChieu.phieuThuMoi || d.doiChieu.hoiVienMoTrung || d.doiChieu.dangKyThuVuot || d.doiChieu.lopQuaTai);
 if (sai) {
   console.error("Đối chiếu CSDL KHÔNG khớp, xem mục Đối chiếu trong báo cáo");
   process.exitCode = 1;

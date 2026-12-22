@@ -53,7 +53,7 @@ export function vietBaoCao(kq, cu) {
   }
 
   muc("Đối chiếu dữ liệu sau khi ép tải");
-  out.push(bang(["Bộ dữ liệu", "Check-in: bộ bắn / CSDL", "Phiếu thu: bộ bắn / CSDL", "Hội viên có hai lượt mở", "Đăng ký thu vượt công nợ"], kq.dot.map((d) => [ten(d), `${n(d.boBan.checkIn)} / ${n(d.doiChieu.checkInMoi)}`, `${n(d.boBan.thuTien)} / ${n(d.doiChieu.phieuThuMoi)}`, n(d.doiChieu.hoiVienMoTrung), n(d.doiChieu.dangKyThuVuot)])));
+  out.push(bang(["Bộ dữ liệu", "Check-in: bộ bắn / CSDL", "Phiếu thu: bộ bắn / CSDL", "Hội viên có hai lượt mở", "Đăng ký thu vượt công nợ", "Buổi lớp quá sức chứa"], kq.dot.map((d) => [ten(d), `${n(d.boBan.checkIn)} / ${n(d.doiChieu.checkInMoi)}`, `${n(d.boBan.thuTien)} / ${n(d.doiChieu.phieuThuMoi)}`, n(d.doiChieu.hoiVienMoTrung), n(d.doiChieu.dangKyThuVuot), n(d.doiChieu.lopQuaTai)])));
 
   const loi = kq.dot.filter((d) => d.loiMau.length);
   if (loi.length) {
