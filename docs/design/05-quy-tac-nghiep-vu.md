@@ -82,6 +82,9 @@ Ký hiệu `[THAM_SO]` là tham số đọc từ bảng `Setting` theo ngày hi�
 - **BR-21 Phạm vi dữ liệu của nhân viên kinh doanh.** Vai trò SALES chỉ xem đăng ký gói do mình bán (theo `saleEmployeeId`), hoa hồng và phiếu lương của mình; không xem phiếu thu, công nợ toàn phòng, báo cáo doanh thu.
 - **BR-22 Chatbot tư vấn và dữ liệu cá nhân.** Chatbot chỉ phục vụ khách hàng, chỉ đọc dữ liệu công khai (gói, giá, lịch lớp, giờ mở cửa) và gói của chính hội viên. Hội viên tra cứu phải nhập đúng cả mã hội viên lẫn số điện thoại của cùng một hồ sơ; tối đa 5 lần tra cứu mỗi 15 phút trên một IP. Câu hỏi có mã hội viên hoặc số điện thoại, và câu trả lời tra cứu gói, chỉ xử lý trên máy chủ phòng tập, không gửi sang dịch vụ AI bên ngoài; lịch sử hội thoại gửi AI đã lọc bỏ các lượt này. Nhân viên không dùng chatbot để tra dữ liệu khách.
 - **BR-27 Đổi HLV dạy thay.** Quản lý/Lễ tân đổi HLV cho buổi lớp hoặc buổi PT đang lên lịch và chưa bắt đầu. Người dạy thay phải là HLV đang làm việc, không trùng lịch (BR-09); bắt buộc lý do; lưu HLV được xếp ban đầu, đổi về HLV ban đầu thì xóa dấu dạy thay. Hoa hồng buổi PT tính cho người dạy thực tế, gói PT vẫn thuộc HLV phụ trách. Chi tiết: ADR-010.
+- **BR-29 Giữ chân hội viên.** Chỉ xét gói thời hạn, đăng ký chưa hủy.
+  - `Tỷ lệ gia hạn tháng M = số hội viên đã gia hạn ÷ số hội viên có gói hết hạn trong tháng M`. Đã gia hạn khi có gói khác kết thúc muộn hơn và bắt đầu không quá `[RENEWAL_GRACE_DAYS]` ngày sau ngày hết hạn. Tháng còn người trong thời gian chờ ghi "tạm tính".
+  - Nguy cơ cao: số ngày nghỉ ≥ `[RISK_ABSENT_DAYS_HIGH]`. Nguy cơ trung bình: số ngày nghỉ ≥ `[RISK_ABSENT_DAYS_MEDIUM]`, hoặc `tần suất gần đây ≤ tần suất trước đó × (1 − [RISK_DROP_RATE])`, với tần suất gần đây tính trên `[RISK_RECENT_DAYS]` ngày, tần suất trước đó trên tối đa `[RISK_BASELINE_DAYS]` ngày liền trước. Chỉ đếm ngày được quyền tập, không tính ngày bảo lưu. Chi tiết: ADR-012.
 
 ## 9. Các câu hỏi thiết kế đã chốt
 

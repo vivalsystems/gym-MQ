@@ -127,6 +127,7 @@ Cơ chế: `proxy.ts` chặn route theo tiền tố; mỗi Server Action gọi `
 | SC16 | Hoa hồng | `/commissions` | lọc kỳ, tổng theo nhân viên, chi tiết |
 | SC17 | Bảng lương | `/payroll`, `/payroll/[period]` | lập kỳ, bảng lương, tính lại, duyệt, phiếu lương |
 | SC18 | Báo cáo | `/reports` | doanh thu theo tháng/gói/phương thức, hội viên mới, check-in theo khung giờ |
+| SC18b | Báo cáo giữ chân hội viên | `/reports/giu-chan` | tỷ lệ gia hạn theo tháng/gói, danh sách nguy cơ nghỉ tập theo mức (BR-29) |
 | SC19 | Tham số | `/settings` | bảng tham số, thêm giá trị mới có ngày hiệu lực |
 | SC20 | Phiếu thu in | `/payments/[id]/print` | phiếu thu nội bộ khổ A5: số phiếu, người nộp, lý do, số tiền bằng số và bằng chữ, chỗ ký; dấu ĐÃ HỦY nếu phiếu bị hủy; nút In / Lưu PDF |
 | SC21 | Nhật ký thao tác | `/audit` | lọc theo ngày, người, hành động, đối tượng; IP máy thực hiện |
