@@ -45,6 +45,8 @@ Công cụ: trình chạy kiểm thử có sẵn của Node.js (`node:test`, `no
 | Chatbot | Không lộ dữ liệu nội bộ | BR-22 | Tra cứu theo tên không trả mã hội viên; hỏi doanh thu: "chưa hiểu" |
 | Chatbot | Không gửi dữ liệu cá nhân cho AI | BR-22 | Có GEMINI_API_KEY (giả lập API): câu có mã HV/SĐT không gọi API; nội dung gửi API không chứa mã HV, SĐT, tên hội viên |
 | Chatbot | Ngoài phạm vi | – | "thời tiết hôm nay": "chưa hiểu" kèm câu hỏi gợi ý |
+| Doanh thu | Phân bổ theo ngày, theo buổi | BR-30 | Gói 600.000 đ/30 ngày: 20.000 đ/ngày; gói PT 1.000.000 đ/3 buổi: 333.333 đ sau buổi đầu; tổng các kỳ đúng bằng thành tiền khi chia lẻ |
+| Doanh thu | Bảo lưu, hủy phiếu, còn nợ, PT hết hạn | BR-30 | Ngày bảo lưu không phân bổ; hủy phiếu thì đối chiếu vẫn khớp; dùng 300.000 đ mới trả 100.000 đ: 200.000 đ đã dùng chưa thu; PT hết hạn: số dư về 0 |
 | Lương | Khóa sau khi duyệt | BR-16, BR-04a | Tính lại kỳ đã duyệt bị từ chối; hủy phiếu thu có hoa hồng thuộc kỳ đã duyệt bị từ chối |
 
 ## 2. Kiểm thử chức năng end-to-end
@@ -79,6 +81,7 @@ Môi trường lần chạy: Node.js 22, Next.js 16.5.3, SQLite, Chrome; ngày 2
 | TC22 | Quản lý xem nhật ký; kế toán mở /audit | BR-19, SC21 | Có dòng đăng nhập sai (TC01), hủy phiếu thu (TC12), bảo lưu (TC20); kế toán bị chặn | Đạt |
 | TC23 | Nhân viên kinh doanh xem đăng ký, mở /payments | BR-21 | Chỉ thấy đăng ký do mình bán; Phiếu thu bị chặn | Đạt |
 | TC24 | Khách chưa đăng nhập mở `/tu-van`, hỏi "Bảng giá gói tập", rồi nhập "HV0001 0900000000"; sau đó mở `/dashboard` | BR-22, SC22 | Trả bảng giá có "Gói 1 tháng"; mã/SĐT sai trả "không khớp"; `/dashboard` chuyển về đăng nhập | Đạt |
+| TC30 | Kế toán mở báo cáo doanh thu chưa thực hiện từ trang Báo cáo; lễ tân mở cùng địa chỉ | BR-30, SC18c | Nhãn đối chiếu "Khớp"; thực thu trong kỳ bằng số của báo cáo BR-17; lễ tân bị chặn | Đạt |
 
 Kiểm tra bổ sung: `npm run build` không lỗi kiểu (TypeScript strict), `eslint` không cảnh báo; 17 trang chính tải mã 200, không lỗi JavaScript phía trình duyệt; cài mới từ repo (`git clone` → `npm install` → `npm run setup` → `npm run build`) thành công.
 

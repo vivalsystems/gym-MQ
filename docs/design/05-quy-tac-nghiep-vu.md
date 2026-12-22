@@ -73,6 +73,13 @@ Ký hiệu `[THAM_SO]` là tham số đọc từ bảng `Setting` theo ngày hi�
 ## 7. Doanh thu
 
 - **BR-17** Doanh thu báo cáo là **doanh thu thực thu** (cơ sở tiền mặt): Σ Payment.amount theo `paidAt`. Giá trị hợp đồng ký mới (Σ finalAmount theo ngày tạo đăng ký) hiển thị riêng để so sánh.
+- **BR-30 Doanh thu chưa thực hiện.** Báo cáo quản trị đứng cạnh BR-17, không thay thế. Tại ngày chốt D (cuối tháng; tháng hiện tại là hôm nay), với mỗi đăng ký chưa hủy:
+
+  `Đã thực hiện = finalAmount × số ngày đã dùng ÷ durationDays` (gói thời hạn, không tính ngày bảo lưu)
+  `Đã thực hiện = finalAmount × số buổi DONE ÷ sessionsTotal` (gói PT)
+  `Chưa thực hiện = max(0, Đã thu − Đã thực hiện)`; `Đã dùng, chưa thu tiền = max(0, Đã thực hiện − Đã thu)`
+
+  Từ ngày kết thúc gói, Đã thực hiện = finalAmount (buổi PT không dùng ghi nhận nốt). Làm tròn trên số lũy kế; doanh thu thực hiện của kỳ = lũy kế cuối kỳ − lũy kế đầu kỳ. Phiếu thu hủy bị loại ở mọi kỳ. Căn cứ và các trường hợp: ADR-013.
 
 ## 8. Bảo lưu gói, phiếu thu, nhật ký
 
@@ -91,7 +98,7 @@ Ký hiệu `[THAM_SO]` là tham số đọc từ bảng `Setting` theo ngày hi�
 | 2 | Hủy phiếu thu | Chuyển trạng thái VOID, lưu lý do và thời điểm, không xóa (BR-04a) |
 | 3 | Công nợ tính động hay lưu cột | Tính động từ `finalAmount − Σ phiếu thu VALID` (GYM-TK-03 mục 4) |
 | 4 | Bảo lưu gói | Có, từ bản mở rộng ngày 20/12/2026: bảng SubscriptionFreeze, trạng thái FROZEN, giới hạn theo tham số (BR-18) |
-| 5 | Doanh thu thực thu hay phân bổ theo thời gian dùng gói | Thực thu (cơ sở tiền). Phân bổ doanh thu chưa thực hiện (doanh thu nhận trước theo thời gian sử dụng) nêu ở hướng phát triển (BR-17) |
+| 5 | Doanh thu thực thu hay phân bổ theo thời gian dùng gói | Cả hai, ở hai báo cáo riêng: thực thu (BR-17) và phân bổ theo thời gian sử dụng (BR-30), có đối chiếu tự động |
 | 6 | Làm thêm giờ | Không tính trong MVP (lương đơn giản hóa) |
 | 7 | Kiểu dữ liệu tiền | Số nguyên `Int`, đơn vị đồng; VND không có phần lẻ nên không cần Decimal; tỷ lệ lưu `Float`, kết quả làm tròn `Math.round` |
 | 8 | Reset dữ liệu demo | `npm run db:reset` xóa CSDL, chạy lại migration và seed |

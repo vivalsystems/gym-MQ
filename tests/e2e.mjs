@@ -1,5 +1,5 @@
 /**
- * Kịch bản kiểm thử chức năng tự động (end-to-end) GymApp - TC01..TC28.
+ * Kịch bản kiểm thử chức năng tự động (end-to-end) GymApp - TC01..TC28, TC30.
  * Yêu cầu: app đang chạy tại BASE_URL (mặc định http://localhost:3000) với dữ liệu mẫu vừa seed,
  * máy có Google Chrome. Chạy: npm run test:e2e
  * Biến môi trường: BASE_URL, CHROME_PATH (đường dẫn chrome nếu không dùng channel "chrome").
@@ -220,6 +220,21 @@ ok("TC23 Sale chỉ thấy đăng ký của mình, không vào Phiếu thu", ngu
   const c = await p.locator("main").innerText();
   ok("TC28 Đổi HLV dạy thay, buổi hiện trong danh sách dạy thay", soBuoi > 0 && c.includes("dạy thay") && c.includes("Nghỉ ốm (kiểm thử TC28)"), nguoiThay ?? "");
   await p.context().close();
+}
+// TC30 BR-30: báo cáo doanh thu chưa thực hiện khớp đối chiếu, tiền thu đúng bằng báo cáo thực thu; lễ tân bị chặn
+{
+  const p = await login("ketoan");
+  const so = async (nhan) => (await p.locator("main").getByText(nhan, { exact: true }).first().locator("xpath=following-sibling::div[1]").innerText()).trim();
+  await p.goto(B + "/reports");
+  const br17 = await so("Doanh thu thực thu");
+  await p.click("text=Doanh thu chưa thực hiện"); await p.waitForURL("**/reports/doanh-thu-chua-thuc-hien**");
+  const thu = await so("Thực thu trong kỳ");
+  const khop = await p.locator("main").getByText("Khớp", { exact: true }).count();
+  await p.context().close();
+  const q = await login("letan");
+  await q.goto(B + "/reports/doanh-thu-chua-thuc-hien");
+  ok("TC30 Doanh thu chưa thực hiện: đối chiếu khớp, tiền thu bằng báo cáo thực thu, lễ tân bị chặn", khop === 1 && thu === br17 && thu !== "0 đ" && q.url().includes("denied=1"), thu);
+  await q.context().close();
 }
 // TC27 BR-26: dò mật khẩu bị tạm khóa (tài khoản giả, không ảnh hưởng tài khoản demo; chạy cuối cùng)
 {

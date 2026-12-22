@@ -19,6 +19,7 @@ export default async function ReportsPage({ searchParams }: PageProps<"/reports"
         title={`Báo cáo tháng ${fmtPeriod(period)}`}
         subtitle="Doanh thu tính theo tiền thực thu (phiếu thu hợp lệ)"
         actions={<>
+          <LinkButton variant="secondary" href={`/reports/doanh-thu-chua-thuc-hien?period=${period}`}>Doanh thu chưa thực hiện</LinkButton>
           <LinkButton variant="secondary" href={`/reports?period=${addMonthsPeriod(period, -1)}`}>← Tháng trước</LinkButton>
           <LinkButton variant="secondary" href={`/reports?period=${addMonthsPeriod(period, 1)}`}>Tháng sau →</LinkButton>
         </>}
