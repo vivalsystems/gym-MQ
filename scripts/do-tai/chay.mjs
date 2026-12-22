@@ -6,7 +6,8 @@
  *   npm run load:test -- --quy-mo 1000 --giay 5                      chạy nhanh để thử công cụ
  *   npm run load:test -- --so-voi docs/do-tai/nen-20261223.json      thêm bảng so với lần đo trước
  *
- * Tham số: --quy-mo 0,1000,5000 (số hội viên thêm vào dữ liệu mẫu) · --bac 1,5,10,20,50 (số người dùng ảo gửi liên tục)
+ * Tham số: --quy-mo 0,1000,5000 (số hội viên thêm vào dữ liệu mẫu) · --bac 1,5,10,20,50,1 (số người dùng ảo gửi liên tục;
+ *          bậc 1 lặp lại ở cuối để thấy hệ thống có chậm dần theo dữ liệu phát sinh trong lúc đo không)
  *          --giay 15 (thời gian đo mỗi bậc) · --lan 20 (số lần mỗi màn hình) · --nhan-vien 20 (tình huống vận hành thường)
  *          --nguong 1000 (p95 chấp nhận được, ms) · --cong 3999 · --ra <thư mục> · --chi pg|sqlite
  *
@@ -24,7 +25,7 @@ import { vietBaoCao } from "./bao-cao.mjs";
 
 const { values: o } = parseArgs({
   options: {
-    "quy-mo": { type: "string", default: "0,1000,5000" }, bac: { type: "string", default: "1,5,10,20,50" }, giay: { type: "string", default: "15" },
+    "quy-mo": { type: "string", default: "0,1000,5000" }, bac: { type: "string", default: "1,5,10,20,50,1" }, giay: { type: "string", default: "15" },
     lan: { type: "string", default: "20" }, "nhan-vien": { type: "string", default: "20" }, nguong: { type: "string", default: "1000" },
     cong: { type: "string", default: "3999" }, ra: { type: "string" }, chi: { type: "string" }, "so-voi": { type: "string" },
   },

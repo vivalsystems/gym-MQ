@@ -29,17 +29,26 @@ export default async function MembersPage({ searchParams }: PageProps<"/members"
   const t = today();
   const warn = await getNumber("EXPIRY_WARNING_DAYS");
 
-  const members = await db.member.findMany({
-    where: within(memberScope(session), q ? { OR: [{ fullName: textContains(q) }, { phone: { contains: q } }, { code: { contains: q.toUpperCase() } }] } : undefined),
-    include: { subscriptions: { where: { status: { not: "CANCELLED" } }, include: { package: true }, orderBy: { endDate: "desc" } } },
-    orderBy: { code: "desc" },
-  });
-  const paid = await paidMap(members.flatMap((m) => m.subscriptions.map((s) => s.id)));
+  const where = within(memberScope(session), q ? { OR: [{ fullName: textContains(q) }, { phone: { contains: q } }, { code: { contains: q.toUpperCase() } }] } : undefined);
+  // Lấy đăng ký bằng điều kiện trên hội viên, không dùng include: include truyền từng id hội viên làm tham số,
+  // vượt giới hạn của SQLite khi có hơn khoảng 1.000 hội viên (ADR-014).
+  const [members, subs] = await Promise.all([
+    db.member.findMany({ where, orderBy: { code: "desc" } }),
+    db.subscription.findMany({ where: { status: { not: "CANCELLED" }, member: where }, orderBy: { endDate: "desc" } }),
+  ]);
+  const subsOf = new Map<number, typeof subs>();
+  for (const s of subs) {
+    const own = subsOf.get(s.memberId);
+    if (own) own.push(s);
+    else subsOf.set(s.memberId, [s]);
+  }
+  const paid = await paidMap(subs.map((s) => s.id));
 
   const rows = members
     .map((m) => {
-      const active = m.subscriptions.find((s) => s.status === "ACTIVE" && s.startDate <= t && s.endDate >= t);
-      const debt = m.subscriptions.reduce((sum, s) => sum + s.finalAmount - (paid.get(s.id) ?? 0), 0);
+      const own = subsOf.get(m.id) ?? [];
+      const active = own.find((s) => s.status === "ACTIVE" && s.startDate <= t && s.endDate >= t);
+      const debt = own.reduce((sum, s) => sum + s.finalAmount - (paid.get(s.id) ?? 0), 0);
       const expiring = active && active.endDate <= addDays(t, warn);
       return { m, active, debt, expiring };
     })

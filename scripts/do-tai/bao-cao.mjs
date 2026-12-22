@@ -35,7 +35,7 @@ export function vietBaoCao(kq, cu) {
   out.push(bang(["Bộ dữ liệu", "Đăng ký", "Phiếu thu", "Hoa hồng", "Check-in", "Check-in trong ngày"], kq.dot.map((d) => [ten(d), n(d.quyMo.dangKy), n(d.quyMo.phieuThu), n(d.quyMo.hoaHong), n(d.quyMo.checkIn), n(d.quyMo.checkInHomNay)])));
 
   muc("Tổng hợp");
-  out.push(`Sức chứa là số luồng gửi liên tục cao nhất trong các bậc ${t.bac.join(", ")} mà p95 không quá ${n(t.nguongMs)} ms và không có lỗi.`, "");
+  out.push(`Sức chứa là số luồng gửi liên tục cao nhất trong các bậc ${[...new Set(t.bac)].join(", ")} mà p95 không quá ${n(t.nguongMs)} ms và không có lỗi.`, "");
   out.push(bang(["Bộ dữ liệu", `${t.nhanVien} nhân viên dùng bình thường: p50 (ms)`, "p95 (ms)", "Lỗi", "Sức chứa (luồng)", "Thông lượng tại đó (yêu cầu/giây)", "p95 tại đó (ms)"], kq.dot.map((d) => {
     const s = sucChua(d, t.nguongMs);
     return [ten(d), n(d.thuong.chung.p50), n(d.thuong.chung.p95), n(d.thuong.loi), s ? n(s.vu) : "không đạt", n(s?.thongLuong, 1), n(s?.chung.p95)];
@@ -48,8 +48,8 @@ export function vietBaoCao(kq, cu) {
   muc("Ép tải theo bậc");
   out.push(`Mỗi luồng gửi yêu cầu kế tiếp ngay khi nhận xong, không nghỉ, ${t.giay} giây mỗi bậc. CPU ứng dụng tính theo một lõi (100% = hết một lõi).`);
   for (const d of kq.dot) {
-    out.push("", `**${ten(d)}**`, "", bang(["Số luồng", "Yêu cầu/giây", "p50 (ms)", "p95 (ms)", "p99 (ms)", "p95 đọc (ms)", "p95 ghi (ms)", "Lỗi", "CPU ứng dụng", "CPU cả máy", "CPU bộ bắn tải", "RAM ứng dụng (MB)"], d.epTai.map((r) => [
-      n(r.vu), n(r.thongLuong, 1), n(r.chung.p50), n(r.chung.p95), n(r.chung.p99), n(r.doc.p95), n(r.ghi.p95), n(r.loi), r.cpu.app == null ? "–" : `${n(r.cpu.app)}%`, `${n(r.cpu.may)}%`, `${n(r.cpu.boBanTai)}%`, n(r.ramAppMB)])));
+    out.push("", `**${ten(d)}**`, "", bang(["Số luồng", "Yêu cầu/giây", "p50 (ms)", "p95 (ms)", "p99 (ms)", "p95 đọc (ms)", "p95 ghi (ms)", "Lỗi", "CPU ứng dụng", "CPU cả máy", "CPU bộ bắn tải", "RAM ứng dụng (MB)"], d.epTai.map((r, i) => [
+      n(r.vu) + (d.epTai.findIndex((e) => e.vu === r.vu) < i ? " (đo lại)" : ""), n(r.thongLuong, 1), n(r.chung.p50), n(r.chung.p95), n(r.chung.p99), n(r.doc.p95), n(r.ghi.p95), n(r.loi), r.cpu.app == null ? "–" : `${n(r.cpu.app)}%`, `${n(r.cpu.may)}%`, `${n(r.cpu.boBanTai)}%`, n(r.ramAppMB)])));
   }
 
   muc("Đối chiếu dữ liệu sau khi ép tải");
@@ -72,7 +72,7 @@ export function vietBaoCao(kq, cu) {
         const y = c.manHinh[k];
         if (y?.p50 && x.p50) dong.push([`${ten(d)}: ${k}`, n(y.p50), n(x.p50), `${x.p50 >= y.p50 ? "+" : "−"}${n(Math.abs(x.p50 / y.p50 - 1) * 100)}%`]);
       }
-      for (const r of d.epTai) {
+      for (const r of d.epTai.filter((r, i) => d.epTai.findIndex((e) => e.vu === r.vu) === i)) {
         const y = c.epTai.find((e) => e.vu === r.vu);
         if (y) dong.push([`${ten(d)}: ép tải ${r.vu} luồng (p95)`, n(y.chung.p95), n(r.chung.p95), `${r.chung.p95 >= y.chung.p95 ? "+" : "−"}${n(Math.abs(r.chung.p95 / y.chung.p95 - 1) * 100)}%`]);
       }
