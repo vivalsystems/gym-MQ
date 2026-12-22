@@ -1,5 +1,5 @@
 /**
- * Kịch bản kiểm thử chức năng tự động (end-to-end) GymApp - TC01..TC30.
+ * Kịch bản kiểm thử chức năng tự động (end-to-end) GymApp - TC01..TC31.
  * Yêu cầu: app đang chạy tại BASE_URL (mặc định http://localhost:3000) với dữ liệu mẫu vừa seed,
  * máy có Google Chrome. Chạy: npm run test:e2e
  * Biến môi trường: BASE_URL, CHROME_PATH (đường dẫn chrome nếu không dùng channel "chrome").
@@ -48,7 +48,7 @@ await lt.click("button[type=submit]"); await lt.waitForTimeout(800);
 ok("TC03 Từ chối trùng số điện thoại", (await lt.content()).includes("Dữ liệu bị trùng"));
 // TC04 Check-in khi chưa có gói
 await lt.goto(B + "/checkin");
-await lt.fill("input[name=keyword]", phone); await lt.click("text=Check-in >> nth=-1"); await lt.waitForTimeout(800);
+await lt.fill("input[name=keyword]", phone); await lt.click("form:has(input[name=keyword]) button"); await lt.waitForTimeout(800);
 ok("TC04 Từ chối check-in khi không có gói", (await lt.content()).includes("không có gói tập còn hiệu lực"));
 // TC05 Giảm giá vượt mức
 await lt.goto(B + "/subscriptions/new?memberId=" + memberId);
@@ -70,11 +70,11 @@ await lt.fill("input[name=amount]", "400000"); await lt.click("text=Thu tiền")
 ok("TC07 Chặn thu vượt công nợ", (await lt.content()).includes("vượt công nợ"));
 // TC08 Check-in thành công, cảnh báo nợ
 await lt.goto(B + "/checkin");
-await lt.fill("input[name=keyword]", phone); await lt.click("text=Check-in >> nth=-1"); await lt.waitForTimeout(800);
+await lt.fill("input[name=keyword]", phone); await lt.click("form:has(input[name=keyword]) button"); await lt.waitForTimeout(800);
 let c = await lt.content();
 ok("TC08 Check-in thành công kèm cảnh báo còn nợ", c.includes("Mời vào") && c.includes("Còn nợ 300.000"));
 // TC09 Check-in lặp
-await lt.fill("input[name=keyword]", phone); await lt.click("text=Check-in >> nth=-1"); await lt.waitForTimeout(800);
+await lt.fill("input[name=keyword]", phone); await lt.click("form:has(input[name=keyword]) button"); await lt.waitForTimeout(800);
 ok("TC09 Chặn check-in hai lần khi chưa check-out", (await lt.content()).includes("chưa check-out"));
 // TC10 Thu nốt
 await lt.goto(subUrl);
@@ -289,6 +289,21 @@ ok("TC23 Sale chỉ thấy đăng ký của mình, không vào Phiếu thu", ngu
   await p.context().close();
   await lt.goto(B + "/reports/giu-chan");
   ok("TC30 Báo cáo giữ chân: tỷ lệ gia hạn, nguy cơ cao xếp trước, lễ tân bị chặn", muc.includes("HIGH") && dungThuTu && /Tỷ lệ gia hạn\s+\d+([.,]\d+)?%/i.test(c) && lt.url().includes("denied=1"), `${muc.length} hội viên có nguy cơ`);
+}
+// TC31 BR-30: báo cáo doanh thu chưa thực hiện khớp đối chiếu, tiền thu đúng bằng báo cáo thực thu; lễ tân bị chặn
+{
+  const p = await login("ketoan");
+  const so = async (nhan) => (await p.locator("main").getByText(nhan, { exact: true }).first().locator("xpath=following-sibling::div[1]").innerText()).trim();
+  await p.goto(B + "/reports");
+  const br17 = await so("Doanh thu thực thu");
+  await p.click("text=Doanh thu chưa thực hiện"); await p.waitForURL("**/reports/doanh-thu-chua-thuc-hien**");
+  const thu = await so("Thực thu trong kỳ");
+  const khop = await p.locator("main").getByText("Khớp", { exact: true }).count();
+  await p.context().close();
+  const q = await login("letan");
+  await q.goto(B + "/reports/doanh-thu-chua-thuc-hien");
+  ok("TC31 Doanh thu chưa thực hiện: đối chiếu khớp, tiền thu bằng báo cáo thực thu, lễ tân bị chặn", khop === 1 && thu === br17 && thu !== "0 đ" && q.url().includes("denied=1"), thu);
+  await q.context().close();
 }
 // TC27 BR-26: dò mật khẩu bị tạm khóa (tài khoản giả, không ảnh hưởng tài khoản demo; chạy cuối cùng)
 {

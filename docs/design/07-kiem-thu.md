@@ -45,6 +45,8 @@ Công cụ: trình chạy kiểm thử có sẵn của Node.js (`node:test`, `no
 | Chatbot | Không lộ dữ liệu nội bộ | BR-22 | Tra cứu theo tên không trả mã hội viên; hỏi doanh thu: "chưa hiểu" |
 | Chatbot | Không gửi dữ liệu cá nhân cho AI | BR-22 | Có GEMINI_API_KEY (giả lập API): câu có mã HV/SĐT không gọi API; nội dung gửi API không chứa mã HV, SĐT, tên hội viên |
 | Chatbot | Ngoài phạm vi | – | "thời tiết hôm nay": "chưa hiểu" kèm câu hỏi gợi ý |
+| Doanh thu | Phân bổ theo ngày, theo buổi | BR-30 | Gói 600.000 đ/30 ngày: 20.000 đ/ngày; gói PT 1.000.000 đ/3 buổi: 333.333 đ sau buổi đầu; tổng các kỳ đúng bằng thành tiền khi chia lẻ |
+| Doanh thu | Bảo lưu, hủy phiếu, còn nợ, PT hết hạn | BR-30 | Ngày bảo lưu không phân bổ; hủy phiếu thì đối chiếu vẫn khớp; dùng 300.000 đ mới trả 100.000 đ: 200.000 đ đã dùng chưa thu; PT hết hạn: số dư về 0 |
 | Lương | Khóa sau khi duyệt | BR-16, BR-04a | Tính lại kỳ đã duyệt bị từ chối; hủy phiếu thu có hoa hồng thuộc kỳ đã duyệt bị từ chối |
 | Cổng hội viên | Kích hoạt, đăng nhập, cấp lại mã, khóa (7 ca) | BR-28, BR-26 | Mã dùng một lần, hết hạn sau 48 giờ; cấp lại hoặc khóa thì mật khẩu, phiên, mã QR cũ hết dùng; token hội viên và nhân viên không dùng lẫn; không lộ tên người đặt khác |
 | Cổng hội viên | Mã QR (3 ca) | BR-31, BR-07, BR-08 | Hết hạn đúng giây thứ 60; sửa bất kỳ chữ số nào trong 40 chữ số đều bị từ chối; quét lần hai khi chưa check-out bị từ chối |
@@ -91,6 +93,7 @@ Môi trường lần chạy: Node.js 22, Next.js 16.5.3, SQLite, Chrome; ngày 2
 | TC29c | Hội viên tự đặt lớp, xem lịch sắp tới, rồi hủy | UC24, BR-32 | Lớp hiện trong lịch, hủy thành công | Đạt |
 | TC29d | Lễ tân khóa cổng khi hội viên đang mở phiên | BR-28 | Hội viên bị chuyển về trang đăng nhập ở lần tải trang kế tiếp | Đạt |
 | TC30 | Quản lý mở Báo cáo, vào Giữ chân hội viên | BR-29, SC18b | Có tỷ lệ gia hạn; danh sách nguy cơ xếp mức cao trước; lễ tân bị chặn | Đạt |
+| TC31 | Kế toán mở báo cáo doanh thu chưa thực hiện từ trang Báo cáo; lễ tân mở cùng địa chỉ | BR-30, SC18c | Nhãn đối chiếu "Khớp"; thực thu trong kỳ bằng số của báo cáo BR-17; lễ tân bị chặn | Đạt |
 
 Kiểm tra bổ sung: `npm run build` không lỗi kiểu (TypeScript strict), `eslint` không cảnh báo; 17 trang chính tải mã 200, không lỗi JavaScript phía trình duyệt; cài mới từ repo (`git clone` → `npm install` → `npm run setup` → `npm run build`) thành công.
 

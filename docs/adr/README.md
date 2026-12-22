@@ -16,5 +16,6 @@ Mỗi ADR ghi **một** quyết định thiết kế: bối cảnh, quyết đ�
 | [ADR-010](ADR-010-doi-hlv-day-thay.md) | Đổi HLV dạy thay: sửa buổi tại chỗ, lưu HLV ban đầu | BR-27 | Chấp nhận 21/12/2026 |
 | [ADR-011](ADR-011-cong-hoi-vien-va-qr.md) | Cổng hội viên: tài khoản riêng, mã QR có hạn, tự đặt lớp | BR-28, BR-31, BR-32 | Chấp nhận 22/12/2026 |
 | [ADR-012](ADR-012-bao-cao-giu-chan.md) | Báo cáo giữ chân: tính lúc xem, ngưỡng trong bảng tham số | BR-29 | Chấp nhận 23/12/2026 |
+| [ADR-013](ADR-013-doanh-thu-chua-thuc-hien.md) | Doanh thu chưa thực hiện: tính lại từ dữ liệu gốc, không lưu bút toán phân bổ | BR-30 | Chấp nhận 23/12/2026 |
 
 Mẫu một ADR: `Bối cảnh → Quyết định → Phương án đã cân nhắc → Hệ quả → Truy vết`. ADR đã chấp nhận không sửa nội dung; quyết định thay đổi thì viết ADR mới và ghi "Thay thế ADR-xxx".

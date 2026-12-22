@@ -66,7 +66,7 @@ Nên chạy `npm run db:seed` ngay trước buổi bảo vệ để dữ liệu 
 
 [![CI](https://github.com/vivalsystems/gym-MQ/actions/workflows/ci.yml/badge.svg)](https://github.com/vivalsystems/gym-MQ/actions/workflows/ci.yml)
 
-Kiểm thử tầng nghiệp vụ (83 ca, gồm test đếm câu truy vấn chống N+1, mỗi ca ứng với quy tắc BR-xx của GYM-TK-05, dùng CSDL SQLite tạm riêng, không đụng dữ liệu demo):
+Kiểm thử tầng nghiệp vụ (99 ca, gồm test đếm câu truy vấn chống N+1, mỗi ca ứng với quy tắc BR-xx của GYM-TK-05, dùng CSDL SQLite tạm riêng, không đụng dữ liệu demo):
 
 ```bash
 npm run test:logic
@@ -79,7 +79,7 @@ npm run build && npm start          # cửa sổ 1
 npm run db:seed && npm run test:e2e # cửa sổ 2, cần Google Chrome
 ```
 
-30 kịch bản TC01–TC30 trong `tests/e2e.mjs`: đăng nhập, trùng dữ liệu, giảm giá vượt mức, thu vượt công nợ, check-in (không có gói, cảnh báo nợ, check-in lặp), hủy phiếu thu có lưu vết, phân quyền theo vai trò, xác nhận buổi PT, tính và duyệt lương, khóa bảng lương đã duyệt, bảo lưu gói, in phiếu thu, nhật ký thao tác, phạm vi dữ liệu của Sale và HLV (đổi id trên URL bị chặn), ma trận quyền đầy đủ mọi trang × mọi vai trò (tự sinh từ `permissions.ts`), tạm khóa khi dò mật khẩu, chatbot tư vấn khách hàng công khai, đổi HLV dạy thay, cổng hội viên và check-in QR, báo cáo giữ chân hội viên.
+31 kịch bản TC01–TC31 trong `tests/e2e.mjs`: đăng nhập, trùng dữ liệu, giảm giá vượt mức, thu vượt công nợ, check-in (không có gói, cảnh báo nợ, check-in lặp), hủy phiếu thu có lưu vết, phân quyền theo vai trò, xác nhận buổi PT, tính và duyệt lương, khóa bảng lương đã duyệt, bảo lưu gói, in phiếu thu, nhật ký thao tác, phạm vi dữ liệu của Sale và HLV (đổi id trên URL bị chặn), ma trận quyền đầy đủ mọi trang × mọi vai trò (tự sinh từ `permissions.ts`), tạm khóa khi dò mật khẩu, chatbot tư vấn khách hàng công khai, đổi HLV dạy thay, cổng hội viên và check-in QR, báo cáo giữ chân hội viên, báo cáo doanh thu chưa thực hiện.
 
 Kiểm thử tranh chấp đồng thời trên PostgreSQL (BR-23, BR-24; xem [ADR-005](docs/adr/ADR-005-kiem-thu-tranh-chap-postgresql.md)): mỗi kịch bản bắn 8 yêu cầu cùng lúc (8 lễ tân check-in một hội viên, 8 lần thu cho cùng công nợ, 8 hội viên tranh 3 chỗ lớp...) và kiểm tra kết quả cuối vẫn đúng quy tắc.
 
@@ -150,7 +150,7 @@ scripts/mo-phong/         Script mô phỏng một ngày làm việc theo vai tr
 | [GYM-TK-06](docs/design/06-bang-tham-so.md) | Bảng tham số |
 | [GYM-TK-07](docs/design/07-kiem-thu.md) | Kiểm thử |
 
-Lý do của các quyết định thiết kế (khóa dòng, ràng buộc CSDL, chống gửi lặp, phạm vi dữ liệu, kiểm thử tranh chấp) ghi trong [docs/adr](docs/adr/README.md) (ADR-001..011).
+Lý do của các quyết định thiết kế (khóa dòng, ràng buộc CSDL, chống gửi lặp, phạm vi dữ liệu, kiểm thử tranh chấp) ghi trong [docs/adr](docs/adr/README.md) (ADR-001..013).
 
 ## Giới hạn của MVP
 
