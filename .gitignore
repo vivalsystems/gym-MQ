@@ -51,3 +51,7 @@ tests/unit/.db/
 # kết quả chạy mô phỏng (GYM-MP-02)
 /mo-phong-output
 screenshots-output/
+
+# Máy chủ: nhật ký và PID bản chạy tạm
+/logs/
+TAM_PID.txt
