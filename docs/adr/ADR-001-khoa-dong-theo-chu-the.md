@@ -31,7 +31,7 @@ PostgreSQL mặc định mức cô lập **READ COMMITTED**: hai transaction ch�
 |---|---|
 | Nâng cả hệ thống lên `SERIALIZABLE` | Đúng nhưng mọi transaction có thể bị hủy và phải thử lại; khó giải thích lỗi cho người dùng; chậm hơn khi đông |
 | Khóa cả bảng | Đơn giản nhưng hai hội viên khác nhau cũng phải xếp hàng |
-| Khóa dòng `User` của hội viên như FitCore | gym-MQ không có tài khoản cho hội viên; chọn đúng chủ thể của từng quy tắc (đăng ký, buổi lớp, HLV) thì khóa hẹp hơn |
+| Một khóa chung theo hội viên cho mọi thao tác | Khóa quá rộng: thu tiền gói này chặn cả đặt lớp, check-in của cùng hội viên. Chọn đúng chủ thể của từng quy tắc (đăng ký, buổi lớp, HLV) thì khóa hẹp hơn, ít chờ hơn |
 | Khóa lạc quan (cột `version`) | Phải thêm cột vào nhiều bảng và xử lý thử lại ở giao diện; thừa với quy mô một phòng gym |
 
 ## Hệ quả

@@ -24,7 +24,7 @@ Trước đây mọi test chạy trên SQLite. SQLite tuần tự hóa mọi tra
 
 | Phương án | Vì sao không chọn |
 |---|---|
-| Tiến trình riêng cho mỗi yêu cầu (như FitCore dùng worker PHP) | PHP mỗi request một tiến trình nên bắt buộc làm vậy; Node.js bất đồng bộ + pool kết nối đã tạo được tranh chấp thật trên nhiều kết nối, đơn giản hơn |
+| Tiến trình riêng cho mỗi yêu cầu (nhiều worker) | Cần khi nền tảng xử lý mỗi request bằng một tiến trình; Node.js bất đồng bộ + pool kết nối đã tạo được tranh chấp thật trên nhiều kết nối, đơn giản hơn |
 | Chạy test:logic trên PostgreSQL | Không thêm khả năng phát hiện lỗi tranh chấp; e2e trên PostgreSQL đã phủ đường chạy thật |
 
 ## Hệ quả
