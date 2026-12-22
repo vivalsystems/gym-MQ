@@ -9,7 +9,13 @@ import { getNumber } from "../settings";
  * Không khóa theo tài khoản đơn thuần, vì như vậy kẻ xấu cố ý gõ sai là khóa được tài khoản của lễ tân thật (từ chối dịch vụ).
  * Tham số lấy từ bảng Setting (GYM-TK-06), không hardcode.
  */
-export async function loginBlocked(username: string, ip: string | null, now: Date = new Date()) {
+export async function loginBlocked(
+  username: string,
+  ip: string | null,
+  now: Date = new Date(),
+  /** Cổng hội viên đếm riêng (BR-28): hội viên gõ sai trên wifi phòng tập không làm khóa IP của máy lễ tân. */
+  entity: "User" | "MemberAccount" = "User",
+) {
   const [maxFails, maxPerIp, lockMin] = await Promise.all([
     getNumber("LOGIN_MAX_FAILS", now),
     getNumber("LOGIN_MAX_FAILS_PER_IP", now),
@@ -18,15 +24,15 @@ export async function loginBlocked(username: string, ip: string | null, now: Dat
   const windowStart = new Date(now.getTime() - lockMin * 60_000);
   const name = username.slice(0, 50);
   const lastOk = await db.auditLog.findFirst({
-    where: { action: "LOGIN", entity: "User", entityId: name, at: { gte: windowStart } },
+    where: { action: "LOGIN", entity, entityId: name, at: { gte: windowStart } },
     orderBy: { at: "desc" },
     select: { at: true },
   });
   const since = lastOk && lastOk.at > windowStart ? lastOk.at : windowStart;
   const ipCond = ip ? { ip } : { ip: null };
   const [byAccount, byIp] = await Promise.all([
-    db.auditLog.count({ where: { action: "LOGIN_FAIL", entity: "User", entityId: name, at: { gt: since }, ...ipCond } }),
-    ip ? db.auditLog.count({ where: { action: "LOGIN_FAIL", entity: "User", ip, at: { gt: windowStart } } }) : Promise.resolve(0),
+    db.auditLog.count({ where: { action: "LOGIN_FAIL", entity, entityId: name, at: { gt: since }, ...ipCond } }),
+    ip ? db.auditLog.count({ where: { action: "LOGIN_FAIL", entity, ip, at: { gt: windowStart } } }) : Promise.resolve(0),
   ]);
   if (byAccount >= maxFails || byIp >= maxPerIp) return { blocked: true as const, minutes: lockMin };
   return { blocked: false as const, minutes: lockMin };

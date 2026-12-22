@@ -101,7 +101,7 @@ Cuối tháng (ngoài phạm vi một ngày, đã có trong kiểm thử TC13, T
 | # | Khoảng trống | Ảnh hưởng | Hướng xử lý đề xuất |
 |---|---|---|---|
 | 1 | Nhân viên Sale không có tài khoản | Sale không tự xem hoa hồng của mình | Thêm vai trò SALES, chỉ xem hội viên, đăng ký do mình tư vấn và hoa hồng của mình |
-| 2 | Không có cổng hội viên | Hội viên không tự xem hạn gói, công nợ, tự đặt lớp | Đã có trong danh sách mở rộng (mục 6, cổng hội viên) |
+| 2 | Không có cổng hội viên | Hội viên không tự xem hạn gói, công nợ, tự đặt lớp | Đã làm ngày 22/12/2026: `/hoi-vien` (ADR-011) |
 | 3 | Check-out phụ thuộc lễ tân bấm tay; hội viên ra về không qua quầy thì lượt vẫn mở | Hội viên quay lại trong ngày bị báo "đã check-in lúc trước và chưa check-out"; số "Đang có mặt" bị thổi phồng | Tự đóng lượt sau N giờ (N đặt ở bảng tham số) hoặc cho check-in mới tự đóng lượt cũ |
 | 4 | Chưa có bàn giao ca/chốt quỹ tiền mặt theo ca | Không đối chiếu được tiền mặt từng lễ tân | Báo cáo thu theo người thu và phương thức trong khoảng giờ ca |
 

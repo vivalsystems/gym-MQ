@@ -9,7 +9,7 @@ ngay: 20/12/2026
 
 ## 1. Mục tiêu và phạm vi
 
-Hệ thống **GymApp** là ứng dụng web quản lý vận hành cho **một phòng gym** (một chi nhánh), phục vụ nhân viên nội bộ. Hội viên không đăng nhập hệ thống trong phạm vi MVP.
+Hệ thống **GymApp** là ứng dụng web quản lý vận hành cho **một phòng gym** (một chi nhánh), phục vụ nhân viên nội bộ, kèm cổng dành cho hội viên trên điện thoại.
 
 Trong phạm vi:
 
@@ -25,8 +25,9 @@ Trong phạm vi:
 | M08 | Hoa hồng và lương | Hoa hồng sale, hoa hồng PT, bảng lương đơn giản hóa theo kỳ |
 | M09 | Báo cáo | Dashboard, doanh thu, công nợ, hội viên, check-in, hoa hồng |
 | M10 | Hệ thống | Đăng nhập, phân quyền theo vai trò, bảng tham số, nhật ký thao tác, chatbot tư vấn khách hàng |
+| M12 | Cổng hội viên | Hội viên xem gói, công nợ, lịch; tự đặt lớp; lấy mã QR check-in |
 
-Ngoài phạm vi (nêu trong phần hướng phát triển): app cho hội viên, thanh toán online, nhiều chi nhánh, BHXH bắt buộc và thuế TNCN trong bảng lương, tích hợp máy chấm công/cửa từ, hóa đơn điện tử.
+Ngoài phạm vi (nêu trong phần hướng phát triển): ứng dụng di động cài đặt cho hội viên, thanh toán online, nhiều chi nhánh, BHXH bắt buộc và thuế TNCN trong bảng lương, tích hợp máy chấm công/cửa từ, hóa đơn điện tử.
 
 ## 2. Tác nhân
 
@@ -37,6 +38,7 @@ Ngoài phạm vi (nêu trong phần hướng phát triển): app cho hội viên
 | A3 | Huấn luyện viên (PT) | TRAINER | Xem lịch dạy, điểm danh lớp, xác nhận buổi PT, xem hoa hồng của mình |
 | A4 | Kế toán | ACCOUNTANT | Thu tiền, công nợ, chấm công, hoa hồng, lương, báo cáo |
 | A5 | Nhân viên kinh doanh (Sale) | SALES | Xem khách do mình bán, khách sắp hết hạn để gọi gia hạn, hoa hồng và phiếu lương của mình |
+| A6 | Hội viên | Không thuộc bảng User (tài khoản MemberAccount) | Xem gói của mình, tự đặt và hủy lớp, lấy mã QR check-in |
 
 ## 3. Yêu cầu chức năng
 
@@ -65,6 +67,7 @@ Ngoài phạm vi (nêu trong phần hướng phát triển): app cho hội viên
 - FR-05.1 Lễ tân nhập mã/số điện thoại hội viên, hệ thống kiểm tra quyền tập và ghi lượt vào.
 - FR-05.2 Hiển thị cảnh báo: còn nợ, sắp hết hạn, hết buổi PT.
 - FR-05.3 Check-out (tùy chọn) và danh sách hội viên đang có mặt.
+- FR-05.4 Check-in bằng mã QR trên điện thoại hội viên: quét bằng máy quét USB hoặc camera của máy quầy (BR-31).
 
 ### M06. Lịch lớp và PT
 - FR-06.1 Quản lý loại lớp; tạo buổi lớp (loại lớp, HLV, phòng, giờ, sức chứa).
@@ -94,6 +97,12 @@ Ngoài phạm vi (nêu trong phần hướng phát triển): app cho hội viên
 - FR-10.4 Nhật ký thao tác: ghi người, thời điểm, hành động, đối tượng, IP của mọi thao tác ghi dữ liệu, đăng nhập, in phiếu; quản lý xem và lọc (BR-19).
 - FR-10.5 Chatbot tư vấn khách hàng (trang công khai `/tu-van`, không cần đăng nhập): hỏi đáp tiếng Việt về gói tập, bảng giá, lịch lớp nhóm, giờ mở cửa, cách đăng ký; hội viên tra cứu gói của mình bằng mã hội viên và số điện thoại; chạy offline, dùng AI (Gemini) khi có khóa API cho câu hỏi chung; dữ liệu cá nhân hội viên không gửi AI (BR-22).
 - FR-10.6 Vai trò Nhân viên kinh doanh chỉ xem dữ liệu của mình (BR-21).
+
+### M12. Cổng hội viên
+- FR-12.1 Lễ tân cấp mã kích hoạt dùng một lần, cấp lại khi hội viên quên mật khẩu, khóa và mở khóa tài khoản cổng (BR-28).
+- FR-12.2 Hội viên kích hoạt, tự đặt mật khẩu, đăng nhập bằng mã hội viên hoặc số điện thoại.
+- FR-12.3 Hội viên xem thẻ QR, gói, công nợ, phiếu thu, lượt vào và lịch sắp tới của chính mình.
+- FR-12.4 Hội viên tự đặt và hủy chỗ lớp nhóm (BR-32).
 
 ## 4. Yêu cầu phi chức năng
 

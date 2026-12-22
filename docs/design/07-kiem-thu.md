@@ -46,6 +46,9 @@ Công cụ: trình chạy kiểm thử có sẵn của Node.js (`node:test`, `no
 | Chatbot | Không gửi dữ liệu cá nhân cho AI | BR-22 | Có GEMINI_API_KEY (giả lập API): câu có mã HV/SĐT không gọi API; nội dung gửi API không chứa mã HV, SĐT, tên hội viên |
 | Chatbot | Ngoài phạm vi | – | "thời tiết hôm nay": "chưa hiểu" kèm câu hỏi gợi ý |
 | Lương | Khóa sau khi duyệt | BR-16, BR-04a | Tính lại kỳ đã duyệt bị từ chối; hủy phiếu thu có hoa hồng thuộc kỳ đã duyệt bị từ chối |
+| Cổng hội viên | Kích hoạt, đăng nhập, cấp lại mã, khóa (7 ca) | BR-28, BR-26 | Mã dùng một lần, hết hạn sau 48 giờ; cấp lại hoặc khóa thì mật khẩu, phiên, mã QR cũ hết dùng; token hội viên và nhân viên không dùng lẫn; không lộ tên người đặt khác |
+| Cổng hội viên | Mã QR (3 ca) | BR-31, BR-07, BR-08 | Hết hạn đúng giây thứ 60; sửa bất kỳ chữ số nào trong 40 chữ số đều bị từ chối; quét lần hai khi chưa check-out bị từ chối |
+| Cổng hội viên | Tự đặt, hủy lớp (3 ca) | BR-32, BR-10 | Quá 7 ngày, đã bắt đầu, chồng giờ: từ chối; hủy khi còn đúng 2 giờ: được, muộn hơn: từ chối; hủy chỗ người khác: "Không tìm thấy" |
 
 ## 2. Kiểm thử chức năng end-to-end
 
@@ -79,6 +82,10 @@ Môi trường lần chạy: Node.js 22, Next.js 16.5.3, SQLite, Chrome; ngày 2
 | TC22 | Quản lý xem nhật ký; kế toán mở /audit | BR-19, SC21 | Có dòng đăng nhập sai (TC01), hủy phiếu thu (TC12), bảo lưu (TC20); kế toán bị chặn | Đạt |
 | TC23 | Nhân viên kinh doanh xem đăng ký, mở /payments | BR-21 | Chỉ thấy đăng ký do mình bán; Phiếu thu bị chặn | Đạt |
 | TC24 | Khách chưa đăng nhập mở `/tu-van`, hỏi "Bảng giá gói tập", rồi nhập "HV0001 0900000000"; sau đó mở `/dashboard` | BR-22, SC22 | Trả bảng giá có "Gói 1 tháng"; mã/SĐT sai trả "không khớp"; `/dashboard` chuyển về đăng nhập | Đạt |
+| TC29 | Lễ tân cấp mã; hội viên kích hoạt trên khung điện thoại rồi mở `/dashboard` | UC22, BR-28 | Vào được cổng; trang nhân viên chuyển về đăng nhập | Đạt |
+| TC29b | Lễ tân quét mã QR đã sửa một chữ số, rồi quét mã đúng | UC23, BR-31 | Mã sửa bị từ chối; mã đúng: "Mời vào", cổng hiện giờ check-in | Đạt |
+| TC29c | Hội viên tự đặt lớp, xem lịch sắp tới, rồi hủy | UC24, BR-32 | Lớp hiện trong lịch, hủy thành công | Đạt |
+| TC29d | Lễ tân khóa cổng khi hội viên đang mở phiên | BR-28 | Hội viên bị chuyển về trang đăng nhập ở lần tải trang kế tiếp | Đạt |
 
 Kiểm tra bổ sung: `npm run build` không lỗi kiểu (TypeScript strict), `eslint` không cảnh báo; 17 trang chính tải mã 200, không lỗi JavaScript phía trình duyệt; cài mới từ repo (`git clone` → `npm install` → `npm run setup` → `npm run build`) thành công.
 

@@ -42,6 +42,10 @@ export async function seedBasics(db: Db) {
     ["LOGIN_MAX_FAILS", "5"],
     ["LOGIN_MAX_FAILS_PER_IP", "20"],
     ["LOGIN_LOCK_MINUTES", "15"],
+    ["PORTAL_ACTIVATION_HOURS", "48"],
+    ["QR_TTL_SECONDS", "60"],
+    ["SELF_BOOKING_DAYS_AHEAD", "7"],
+    ["SELF_CANCEL_HOURS", "2"],
   ];
   for (const [key, value] of rows) {
     await db.setting.create({ data: { key, value, description: key, effectiveFrom: from } });

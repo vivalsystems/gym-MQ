@@ -14,5 +14,6 @@ Mỗi ADR ghi **một** quyết định thiết kế: bối cảnh, quyết đ�
 | [ADR-008](ADR-008-khoa-ngoai-kep-va-ban-chup-goi.md) | Khóa ngoại kép (đăng ký, hội viên) và bản chụp gói lúc bán | BR-01, BR-03, BR-04 | Chấp nhận 21/12/2026 |
 | [ADR-009](ADR-009-chong-n-cong-1.md) | Chống truy vấn N+1 bằng test đếm câu truy vấn | — | Chấp nhận 21/12/2026 |
 | [ADR-010](ADR-010-doi-hlv-day-thay.md) | Đổi HLV dạy thay: sửa buổi tại chỗ, lưu HLV ban đầu | BR-27 | Chấp nhận 21/12/2026 |
+| [ADR-011](ADR-011-cong-hoi-vien-va-qr.md) | Cổng hội viên: tài khoản riêng, mã QR có hạn, tự đặt lớp | BR-28, BR-31, BR-32 | Chấp nhận 22/12/2026 |
 
 Mẫu một ADR: `Bối cảnh → Quyết định → Phương án đã cân nhắc → Hệ quả → Truy vết`. ADR đã chấp nhận không sửa nội dung; quyết định thay đổi thì viết ADR mới và ghi "Thay thế ADR-xxx".

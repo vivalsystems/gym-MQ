@@ -29,6 +29,10 @@ Các giá trị dưới đây là **chính sách nội bộ giả định của 
 | ATTENDANCE_BONUS_DEDUCT_PER_LATE | 50000 | đồng/lần | Mức giảm thưởng chuyên cần mỗi lần đi muộn | 01/01/2026 |
 | EXPIRY_WARNING_DAYS | 7 | ngày | Ngưỡng cảnh báo sắp hết hạn | 01/01/2026 |
 | GYM_NAME | MQ Fitness | | Tên phòng gym hiển thị | 01/01/2026 |
+| PORTAL_ACTIVATION_HOURS | 48 | giờ | Thời hạn của mã kích hoạt cổng hội viên (BR-28) | 01/01/2026 |
+| QR_TTL_SECONDS | 60 | giây | Thời hạn của một mã QR check-in (BR-31) | 01/01/2026 |
+| SELF_BOOKING_DAYS_AHEAD | 7 | ngày | Hội viên tự đặt lớp trước tối đa bao nhiêu ngày (BR-32) | 01/01/2026 |
+| SELF_CANCEL_HOURS | 2 | giờ | Tự hủy chỗ muộn nhất trước giờ lớp (BR-32) | 01/01/2026 |
 
 Dữ liệu mẫu có thêm một bản ghi `SALE_COMMISSION_RATE = 0.06` hiệu lực từ ngày 01 của tháng hiện tại (khi chạy seed) để minh họa cơ chế mốc hiệu lực trước hội đồng: phiếu thu tháng trước tính 5%, tháng này tính 6%. Các giá trị "Hiệu lực từ 01/01/2026" ở trên cũng được seed lùi về đầu năm của dữ liệu mẫu.
 

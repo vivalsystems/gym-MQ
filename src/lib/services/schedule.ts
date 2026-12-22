@@ -1,5 +1,5 @@
 import { db, type Tx } from "../db";
-import { periodOf, startOfDay } from "../dates";
+import { addDays, periodOf, startOfDay } from "../dates";
 import { getNumber } from "../settings";
 import { findAccessSubscription } from "./checkin";
 import { assertBiz } from "./errors";
@@ -55,23 +55,64 @@ export async function createClassSession(input: {
 
 /** BR-10, BR-23: đặt chỗ lớp. Khóa dòng buổi lớp rồi mới đếm chỗ: không vượt sức chứa khi nhiều người đặt cùng lúc. */
 export async function bookClass(sessionId: number, memberId: number) {
+  return runTx((tx) => bookClassTx(tx, sessionId, memberId));
+}
+
+/**
+ * BR-32: hội viên tự đặt chỗ trên cổng = BR-10 cộng thêm: lớp chưa bắt đầu, trong SELF_BOOKING_DAYS_AHEAD ngày tới,
+ * không chồng giờ với lớp khác mình đã đặt. Lễ tân đặt hộ thì không bị các ràng buộc thêm này.
+ */
+export async function selfBookClass(sessionId: number, memberId: number, now: Date = new Date()) {
+  const daysAhead = await getNumber("SELF_BOOKING_DAYS_AHEAD", now);
+  return runTx((tx) =>
+    bookClassTx(tx, sessionId, memberId, async (s) => {
+      assertBiz(s.startAt > now, "Lớp đã bắt đầu, không đặt chỗ được nữa");
+      assertBiz(s.startAt < addDays(startOfDay(now), daysAhead + 1), `Chỉ đặt trước tối đa ${daysAhead} ngày`);
+      // BR-23: khóa hội viên (sau buổi lớp) để hai thẻ trình duyệt đặt hai lớp chồng giờ cùng lúc không cùng lọt qua
+      await lockRow(tx, "member", memberId);
+      const clash = await tx.classBooking.findFirst({
+        where: { memberId, status: "BOOKED", sessionId: { not: s.id }, session: { status: "SCHEDULED", startAt: { lt: s.endAt }, endAt: { gt: s.startAt } } },
+        include: { session: { include: { classType: true } } },
+      });
+      assertBiz(!clash, `Trùng giờ với lớp ${clash?.session.classType.name} anh/chị đã đặt`);
+    }),
+  );
+}
+
+/** BR-32: hội viên tự hủy chỗ của chính mình, muộn nhất SELF_CANCEL_HOURS giờ trước giờ lớp. */
+export async function selfCancelBooking(bookingId: number, memberId: number, now: Date = new Date()) {
+  const hours = await getNumber("SELF_CANCEL_HOURS", now);
   return runTx(async (tx) => {
-    await lockRow(tx, "classSession", sessionId);
-    const s = await tx.classSession.findUnique({ where: { id: sessionId } });
-    assertBiz(s && s.status === "SCHEDULED", "Buổi lớp không còn nhận đặt chỗ");
-    const count = await tx.classBooking.count({
-      where: { sessionId, status: { in: ["BOOKED", "ATTENDED"] } },
-    });
-    assertBiz(count < s.capacity, "Lớp đã đủ chỗ");
-    const sub = await findAccessSubscription(memberId, s.startAt, tx);
-    assertBiz(sub, "Hội viên không có gói còn hiệu lực vào ngày diễn ra lớp");
-    const existed = await tx.classBooking.findUnique({ where: { sessionId_memberId: { sessionId, memberId } } });
-    if (existed) {
-      assertBiz(existed.status === "CANCELLED", "Hội viên đã đặt chỗ lớp này");
-      return tx.classBooking.update({ where: { id: existed.id }, data: { status: "BOOKED" } });
-    }
-    return tx.classBooking.create({ data: { sessionId, memberId } });
+    // Lọc theo memberId của phiên: đổi bookingId sang lượt của người khác thì như không tồn tại (BR-25, chống IDOR)
+    const b = await tx.classBooking.findFirst({ where: { id: bookingId, memberId }, include: { session: true } });
+    assertBiz(b, "Không tìm thấy lượt đặt chỗ");
+    await lockRow(tx, "classSession", b.sessionId);
+    assertBiz(b.session.startAt.getTime() - now.getTime() >= hours * 3_600_000, `Chỉ tự hủy được trước giờ lớp ít nhất ${hours} giờ. Vui lòng gọi lễ tân.`);
+    const r = await tx.classBooking.updateMany({ where: { id: b.id, status: "BOOKED" }, data: { status: "CANCELLED" } });
+    assertBiz(r.count === 1, "Lượt đặt chỗ này không còn hủy được");
+    return b;
   });
+}
+
+type SessionRow = NonNullable<Awaited<ReturnType<Tx["classSession"]["findUnique"]>>>;
+
+async function bookClassTx(tx: Tx, sessionId: number, memberId: number, extraRules?: (s: SessionRow) => Promise<void>) {
+  await lockRow(tx, "classSession", sessionId);
+  const s = await tx.classSession.findUnique({ where: { id: sessionId } });
+  assertBiz(s && s.status === "SCHEDULED", "Buổi lớp không còn nhận đặt chỗ");
+  await extraRules?.(s);
+  const count = await tx.classBooking.count({
+    where: { sessionId, status: { in: ["BOOKED", "ATTENDED"] } },
+  });
+  assertBiz(count < s.capacity, "Lớp đã đủ chỗ");
+  const sub = await findAccessSubscription(memberId, s.startAt, tx);
+  assertBiz(sub, "Hội viên không có gói còn hiệu lực vào ngày diễn ra lớp");
+  const existed = await tx.classBooking.findUnique({ where: { sessionId_memberId: { sessionId, memberId } } });
+  if (existed) {
+    assertBiz(existed.status === "CANCELLED", "Hội viên đã đặt chỗ lớp này");
+    return tx.classBooking.update({ where: { id: existed.id }, data: { status: "BOOKED" } });
+  }
+  return tx.classBooking.create({ data: { sessionId, memberId } });
 }
 
 export async function setBookingStatus(bookingId: number, status: "ATTENDED" | "NO_SHOW" | "CANCELLED", expectSessionId?: number) {

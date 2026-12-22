@@ -31,6 +31,9 @@ ngay: 20/12/2026
 | UC18 | In phiếu thu | Lễ tân, Kế toán, Quản lý | M04 |
 | UC19 | Xem nhật ký thao tác | Quản lý | M10 |
 | UC20 | Hỏi đáp chatbot tư vấn | Khách hàng (chưa là hội viên hoặc hội viên), không cần đăng nhập | M10 |
+| UC22 | Kích hoạt và sử dụng cổng hội viên | Hội viên; Lễ tân (cấp mã, khóa) | M12 |
+| UC23 | Check-in bằng mã QR | Hội viên, Lễ tân | M05, M12 |
+| UC24 | Tự đặt và hủy chỗ lớp | Hội viên | M12 |
 
 ## 2. Sơ đồ use case tổng quát
 
@@ -42,6 +45,7 @@ flowchart LR
   KT([Kế toán]):::actor
   SL([Nhân viên kinh doanh]):::actor
   KH([Khách hàng]):::actor
+  HV([Hội viên]):::actor
 
   subgraph GymApp
     UC01((UC01 Đăng nhập))
@@ -64,14 +68,18 @@ flowchart LR
     UC18((UC18 In phiếu thu))
     UC19((UC19 Nhật ký))
     UC20((UC20 Chatbot tư vấn))
+    UC22((UC22 Cổng hội viên))
+    UC23((UC23 Check-in QR))
+    UC24((UC24 Tự đặt lớp))
   end
 
-  LT --- UC01 & UC02 & UC04 & UC05 & UC07 & UC09 & UC10 & UC17 & UC18
+  LT --- UC01 & UC02 & UC04 & UC05 & UC07 & UC09 & UC10 & UC17 & UC18 & UC22 & UC23
   HLV --- UC01 & UC09 & UC10 & UC13
   KT --- UC01 & UC05 & UC06 & UC12 & UC13 & UC14 & UC15 & UC18
   SL --- UC01 & UC13
   QL --- UC01 & UC02 & UC03 & UC04 & UC06 & UC08 & UC11 & UC12 & UC14 & UC15 & UC16 & UC17 & UC18 & UC19
   KH --- UC20
+  HV --- UC22 & UC23 & UC24
   classDef actor fill:#fff,stroke:#333
 ```
 
@@ -128,3 +136,16 @@ Quan hệ include: UC04 «include» UC05 (thu tiền ngay khi đăng ký, tùy c
 - **Luồng chính:** khách mở trang Tư vấn `/tu-van` (có liên kết ở trang đăng nhập) → hỏi về gói tập, giá, lịch lớp, giờ mở cửa, cách đăng ký → hệ thống trả lời từ dữ liệu công khai, kèm nhãn chế độ (AI hoặc Offline).
 - **Luồng hội viên tra cứu gói:** hội viên nhập mã hội viên và số điện thoại trong một tin nhắn → nếu khớp cùng một hồ sơ, hệ thống trả gói còn hiệu lực, ngày hết hạn, số buổi PT còn lại, số tiền còn phải thanh toán của chính hội viên đó. Xử lý trên máy chủ phòng tập, không gửi AI (BR-22).
 - **Luồng thay thế:** chỉ có mã hoặc chỉ có số điện thoại → yêu cầu nhập đủ cả hai; không khớp → "không khớp", không cho biết sai ở đâu; tra cứu quá 5 lần trong 15 phút từ một địa chỉ IP → tạm chặn; không hiểu câu hỏi → gợi ý câu hỏi mẫu; AI lỗi kết nối → trả lời ở chế độ offline kèm ghi chú.
+
+### UC22. Kích hoạt và sử dụng cổng hội viên
+- **Luồng chính:** Lễ tân mở hồ sơ hội viên, bấm "Cấp mã kích hoạt", đọc mã 8 chữ số cho hội viên → hội viên mở `/hoi-vien/kich-hoat`, nhập mã hội viên (hoặc số điện thoại), mã kích hoạt và mật khẩu mới → vào cổng, xem thẻ QR, gói, công nợ, phiếu thu, lịch.
+- **Luồng thay thế:** quên mật khẩu hoặc mất điện thoại → lễ tân cấp lại mã, mật khẩu cũ và mọi phiên đang mở hết hiệu lực; mã sai hoặc hết hạn → báo chung, không nói sai ở đâu; sai quá số lần → tạm khóa (BR-26); lễ tân khóa cổng → hội viên bị đăng xuất ngay.
+
+### UC23. Check-in bằng mã QR
+- **Tiền điều kiện:** hội viên đã đăng nhập cổng, có gói dùng được trong ngày.
+- **Luồng chính:** hội viên mở Thẻ QR → lễ tân quét bằng máy quét USB hoặc camera → hệ thống kiểm chữ ký, thời hạn, tài khoản cổng → tiếp tục như UC07 từ bước 2.
+- **Luồng thay thế:** mã hết hạn (ảnh chụp cũ) → từ chối, đề nghị mở lại thẻ; mã bị sửa → "Mã QR không hợp lệ"; không quét được → lễ tân nhập mã hội viên như UC07.
+
+### UC24. Tự đặt và hủy chỗ lớp
+- **Luồng chính:** hội viên mở Đặt lớp → xem lớp trong số ngày được đặt trước, số chỗ còn → "Đặt chỗ" → hệ thống kiểm BR-10 và BR-32 → lớp hiện trong Lịch sắp tới.
+- **Luồng thay thế:** hết chỗ, chồng giờ lớp đã đặt, gói không còn hiệu lực vào ngày học → từ chối kèm lý do; hủy sát giờ lớp → nút Hủy không hiện, hội viên gọi lễ tân.

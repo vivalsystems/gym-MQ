@@ -110,6 +110,23 @@ model Member {
   checkIns      CheckIn[]
   bookings      ClassBooking[]
   ptSessions    PtSession[]
+  portalAccount MemberAccount?
+}
+
+/// Tài khoản cổng hội viên (BR-28, ADR-011), tách hẳn khỏi User của nhân viên. Đăng nhập bằng mã hội viên hoặc SĐT của Member.
+/// passwordHash NULL = chưa kích hoạt. Lễ tân cấp mã kích hoạt dùng một lần, hội viên tự đặt mật khẩu.
+/// sessionVersion nằm trong JWT: tăng lên 1 là mọi phiên đang mở của hội viên hết hiệu lực.
+model MemberAccount {
+  id                  Int       @id @default(autoincrement())
+  memberId            Int       @unique
+  member              Member    @relation(fields: [memberId], references: [id])
+  passwordHash        String?
+  activationHash      String?
+  activationExpiresAt DateTime?
+  isActive            Boolean   @default(true)
+  sessionVersion      Int       @default(1)
+  lastLoginAt         DateTime?
+  createdAt           DateTime  @default(now())
 }
 
 /// type: MEMBERSHIP (theo thời hạn) | PT (theo số buổi, kèm thời hạn sử dụng)

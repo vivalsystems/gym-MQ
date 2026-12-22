@@ -3,6 +3,9 @@
 export const ROLES = ["ADMIN", "RECEPTIONIST", "TRAINER", "ACCOUNTANT", "SALES"] as const;
 export type Role = (typeof ROLES)[number];
 
+/** Vai trò ghi trong nhật ký khi hội viên tự thao tác trên cổng (BR-28). Không phải vai trò nhân viên nên không nằm trong ROLES. */
+export const MEMBER_ACTOR = "MEMBER";
+
 /** Số dòng mỗi trang ở các danh sách dài (hội viên, phiếu thu, công nợ). Thiết lập giao diện, không phải tham số nghiệp vụ. */
 export const PAGE_SIZE = 20;
 
@@ -95,4 +98,9 @@ export const AUDIT_ACTION_LABEL: Record<string, string> = {
   STATUS: "Đổi trạng thái",
   PRINT: "In chứng từ",
   SUBSTITUTE: "Đổi HLV dạy thay",
+  ISSUE_CODE: "Cấp mã kích hoạt",
+  ACTIVATE: "Kích hoạt cổng",
+  LOCK: "Khóa cổng",
+  UNLOCK: "Mở khóa cổng",
+  BOOK: "Đặt chỗ lớp",
 };
