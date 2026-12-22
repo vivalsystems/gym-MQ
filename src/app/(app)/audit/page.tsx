@@ -2,16 +2,18 @@ import { db } from "@/lib/db";
 import { requireRole } from "@/lib/auth";
 import { fmtDateTime } from "@/lib/format";
 import { addDays, parseDateInput, toDateInput, today } from "@/lib/dates";
-import { AUDIT_ACTION_LABEL, PAGE_SIZE, ROLE_LABEL, type Role } from "@/lib/constants";
+import { AUDIT_ACTION_LABEL, MEMBER_ACTOR, PAGE_SIZE, ROLE_LABEL, type Role } from "@/lib/constants";
 import { Badge, Card, Field, FilterBar, PageHeader, Pagination, Table, inputCls, pageParam, td } from "@/components/ui";
 
 const ENTITY_LABEL: Record<string, string> = {
   User: "Tài khoản", Member: "Hội viên", Subscription: "Đăng ký gói", Payment: "Phiếu thu", CheckIn: "Check-in",
   PtSession: "Buổi PT", Payroll: "Bảng lương", Setting: "Tham số", Package: "Gói tập", Employee: "Nhân viên",
+  MemberAccount: "Cổng hội viên", ClassBooking: "Đặt chỗ lớp",
 };
 const TONE: Record<string, "green" | "red" | "amber" | "blue" | "slate"> = {
   LOGIN: "slate", LOGIN_FAIL: "red", LOGIN_BLOCKED: "red", CREATE: "green", UPDATE: "blue", CANCEL: "red", VOID: "red",
   FREEZE: "amber", UNFREEZE: "amber", APPROVE: "green", COMPUTE: "blue", PRINT: "slate", SUBSTITUTE: "amber",
+  ISSUE_CODE: "amber", ACTIVATE: "green", LOCK: "red", UNLOCK: "green", BOOK: "green",
 };
 
 /** SC21: Nhật ký thao tác (chỉ quản lý xem; bản ghi chỉ thêm, không sửa/xóa). */
@@ -73,7 +75,7 @@ export default async function AuditPage({ searchParams }: PageProps<"/audit">) {
               <td className={`${td} whitespace-nowrap`}>{fmtDateTime(r.at)}</td>
               <td className={td}>
                 {r.username}
-                {r.role && <div className="text-xs text-slate-500">{ROLE_LABEL[r.role as Role] ?? r.role}</div>}
+                {r.role && <div className="text-xs text-slate-500">{r.role === MEMBER_ACTOR ? "Hội viên" : (ROLE_LABEL[r.role as Role] ?? r.role)}</div>}
               </td>
               <td className={td}><Badge tone={TONE[r.action] ?? "slate"}>{AUDIT_ACTION_LABEL[r.action] ?? r.action}</Badge></td>
               <td className={td}>{ENTITY_LABEL[r.entity] ?? r.entity}{r.entityId && <span className="text-slate-500"> {r.entityId}</span>}</td>

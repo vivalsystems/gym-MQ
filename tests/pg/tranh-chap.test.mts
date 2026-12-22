@@ -25,7 +25,8 @@ describe("Tranh chấp đồng thời trên PostgreSQL", { skip }, async () => {
   const { createSubscription, paidAmount } = await import("../../src/lib/services/subscription");
   const { createPayment } = await import("../../src/lib/services/payment");
   const { checkIn, checkOut } = await import("../../src/lib/services/checkin");
-  const { bookClass, createPtSession, completePtSession } = await import("../../src/lib/services/schedule");
+  const { selfBookClass, bookClass, createPtSession, completePtSession } = await import("../../src/lib/services/schedule");
+  const { activatePortal, issueActivationCode } = await import("../../src/lib/services/portal-account");
   const { BusinessError } = await import("../../src/lib/services/errors");
   const { substituteTrainer } = await import("../../src/lib/services/day-thay");
   let base: Awaited<ReturnType<typeof seedBasics>>;
@@ -104,6 +105,28 @@ describe("Tranh chấp đồng thời trên PostgreSQL", { skip }, async () => {
     const rs = await settle(people.map((m) => () => bookClass(cs.id, m.id)));
     assert.equal(ok(rs).length, 3);
     assert.equal(await db.classBooking.count({ where: { sessionId: cs.id, status: "BOOKED" } }), 3);
+  });
+
+  test("BR-32/BR-23: một hội viên mở nhiều thẻ, tự đặt 8 lớp chồng giờ cùng lúc -> chỉ 1 lớp", async () => {
+    const { m } = await memberWithSub();
+    const ct = await db.classType.create({ data: { name: "Tự đặt tranh chấp" } });
+    const start = new Date(addDays(T, 3).getTime() + 9 * 3_600_000);
+    const ids: number[] = [];
+    for (let i = 0; i < N; i++) {
+      const st = new Date(start.getTime() + i * 5 * 60_000);
+      ids.push((await db.classSession.create({ data: { classTypeId: ct.id, trainerId: base.trainer.id, room: `P${i}`, startAt: st, endAt: new Date(st.getTime() + 3_600_000), capacity: 5 } })).id);
+    }
+    const rs = await settle(ids.map((id) => () => selfBookClass(id, m.id)));
+    assert.equal(ok(rs).length, 1);
+    for (const r of rs) if (r.status === "rejected") assert.ok(r.reason instanceof BusinessError, String(r.reason));
+    assert.equal(await db.classBooking.count({ where: { memberId: m.id, status: "BOOKED" } }), 1);
+  });
+
+  test("BR-28/BR-23: gửi cùng mã kích hoạt 8 lần cùng lúc -> chỉ 1 lần đặt được mật khẩu", async () => {
+    const { m } = await memberWithSub();
+    const { code } = await issueActivationCode(m.id);
+    const rs = await settle(Array.from({ length: N }, (_, i) => () => activatePortal(m.code, code, `mat-khau-${i}`)));
+    assert.equal(ok(rs).filter((r) => r.value).length, 1);
   });
 
   test("BR-11/BR-23: hai người cùng xác nhận một buổi PT -> trừ 1 buổi, 1 hoa hồng", async () => {

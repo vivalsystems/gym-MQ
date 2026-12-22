@@ -14,6 +14,7 @@ Mỗi ADR ghi **một** quyết định thiết kế: bối cảnh, quyết đ�
 | [ADR-008](ADR-008-khoa-ngoai-kep-va-ban-chup-goi.md) | Khóa ngoại kép (đăng ký, hội viên) và bản chụp gói lúc bán | BR-01, BR-03, BR-04 | Chấp nhận 21/12/2026 |
 | [ADR-009](ADR-009-chong-n-cong-1.md) | Chống truy vấn N+1 bằng test đếm câu truy vấn | — | Chấp nhận 21/12/2026 |
 | [ADR-010](ADR-010-doi-hlv-day-thay.md) | Đổi HLV dạy thay: sửa buổi tại chỗ, lưu HLV ban đầu | BR-27 | Chấp nhận 21/12/2026 |
+| [ADR-011](ADR-011-cong-hoi-vien-va-qr.md) | Cổng hội viên: tài khoản riêng, mã QR có hạn, tự đặt lớp | BR-28, BR-31, BR-32 | Chấp nhận 22/12/2026 |
 | [ADR-012](ADR-012-bao-cao-giu-chan.md) | Báo cáo giữ chân: tính lúc xem, ngưỡng trong bảng tham số | BR-29 | Chấp nhận 23/12/2026 |
 | [ADR-013](ADR-013-doanh-thu-chua-thuc-hien.md) | Doanh thu chưa thực hiện: tính lại từ dữ liệu gốc, không lưu bút toán phân bổ | BR-30 | Chấp nhận 23/12/2026 |
 

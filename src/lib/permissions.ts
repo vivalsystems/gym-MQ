@@ -31,6 +31,7 @@ export function canAccess(role: Role, pathname: string) {
 // Quyền thao tác (ghi) trong Server Action, chặt hơn quyền xem.
 export const ACTION_ROLES = {
   memberWrite: ["ADMIN", "RECEPTIONIST"],
+  portalAccountWrite: ["ADMIN", "RECEPTIONIST"],
   packageWrite: ["ADMIN"],
   subscriptionWrite: ["ADMIN", "RECEPTIONIST"],
   paymentWrite: ["ADMIN", "RECEPTIONIST", "ACCOUNTANT"],

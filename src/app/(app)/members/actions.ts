@@ -7,9 +7,11 @@ import { db } from "@/lib/db";
 import { requireRole } from "@/lib/auth";
 import { logAction } from "@/lib/audit-log";
 import { ACTION_ROLES } from "@/lib/permissions";
-import { formObject, run, zOptText, zText, type ActionState } from "@/lib/action";
+import { formObject, run, zOptText, zText, zId, type ActionState } from "@/lib/action";
 import { parseDateInput } from "@/lib/dates";
+import { fmtDateTime } from "@/lib/format";
 import { nextCode } from "@/lib/services/codes";
+import { issueActivationCode, setPortalActive } from "@/lib/services/portal-account";
 
 const schema = z.object({
   fullName: zText("họ tên", 2),
@@ -49,4 +51,30 @@ export async function updateMember(id: number, _: ActionState, fd: FormData): Pr
   if (res.error) return res;
   revalidatePath("/members");
   redirect(`/members/${id}`);
+}
+
+/** BR-28: cấp mã kích hoạt cổng hội viên. Mã chỉ hiện một lần trong kết quả trả về, không ghi vào nhật ký. */
+export async function issuePortalCodeAction(memberId: number, _: ActionState): Promise<ActionState> {
+  const res = await run(async () => {
+    const s = await requireRole(ACTION_ROLES.portalAccountWrite);
+    const r = await issueActivationCode(zId("hội viên").parse(memberId));
+    await logAction(s, "ISSUE_CODE", "MemberAccount", r.memberCode, `Cấp mã kích hoạt cổng hội viên cho ${r.memberCode}`);
+    return `Mã kích hoạt: ${r.code.slice(0, 4)} ${r.code.slice(4)} (dùng một lần, đến ${fmtDateTime(r.expiresAt)})`;
+  });
+  revalidatePath(`/members/${memberId}`);
+  return res;
+}
+
+export async function setPortalActiveAction(memberId: number, active: boolean, _: ActionState): Promise<ActionState> {
+  const res = await run(async () => {
+    const s = await requireRole(ACTION_ROLES.portalAccountWrite);
+    const id = zId("hội viên").parse(memberId);
+    const on = active === true; // tham số .bind do trình duyệt gửi lên (ADR-006)
+    await setPortalActive(id, on);
+    const m = await db.member.findUniqueOrThrow({ where: { id } });
+    await logAction(s, on ? "UNLOCK" : "LOCK", "MemberAccount", m.code, `${on ? "Mở khóa" : "Khóa"} cổng hội viên của ${m.code}`);
+    return on ? "Đã mở khóa" : "Đã khóa";
+  });
+  revalidatePath(`/members/${memberId}`);
+  return res;
 }

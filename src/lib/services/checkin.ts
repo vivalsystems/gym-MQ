@@ -3,6 +3,7 @@ import { addDays, diffDays, startOfDay, toDateInput } from "../dates";
 import { getNumber } from "../settings";
 import { assertBiz } from "./errors";
 import { paidAmount, syncSubscriptionStatuses } from "./subscription";
+import { QR_PATTERN, verifyQr } from "./qr-token";
 import { isUniqueViolation, lockRow, runTx } from "./concurrency";
 
 /** BR-07: đăng ký cho phép vào phòng tập tại ngày `at`, ưu tiên hạn xa nhất. */
@@ -34,7 +35,15 @@ export async function findMemberByKeyword(keyword: string) {
   });
 }
 
+/** BR-31: hội viên của mã QR. Mã đúng chữ ký, còn hạn, và tài khoản cổng chưa bị khóa. */
+async function findMemberByQr(token: string, at: Date) {
+  const member = await db.member.findUnique({ where: { id: verifyQr(token, at) }, include: { portalAccount: { select: { isActive: true } } } });
+  assertBiz(member?.portalAccount?.isActive, "Tài khoản cổng hội viên đã khóa, mã QR không dùng được");
+  return member;
+}
+
 export type CheckInResult = {
+  byQr: boolean;
   checkInId: number;
   memberName: string;
   memberCode: string;
@@ -45,14 +54,15 @@ export type CheckInResult = {
 };
 
 /**
- * UC07: check-in theo mã hội viên hoặc số điện thoại. BR-07, BR-08, BR-23
+ * UC07: check-in theo mã hội viên, số điện thoại hoặc mã QR trên cổng hội viên. BR-07, BR-08, BR-23, BR-31
  * Hai lớp bảo vệ chống check-in trùng khi hai lễ tân quét cùng lúc:
  * 1. Khóa dòng hội viên trong transaction (tuần tự hóa theo hội viên).
  * 2. UNIQUE(memberId, openDay) ở CSDL: dù code có sơ hở, CSDL vẫn từ chối lượt mở thứ hai trong ngày.
  */
 export async function checkIn(keyword: string, at: Date = new Date()): Promise<CheckInResult> {
   await syncSubscriptionStatuses();
-  const member = await findMemberByKeyword(keyword);
+  const byQr = QR_PATTERN.test(keyword.trim());
+  const member = byQr ? await findMemberByQr(keyword.trim(), at) : await findMemberByKeyword(keyword);
   assertBiz(member, "Không tìm thấy hội viên với mã/số điện thoại này");
   assertBiz(member.status === "ACTIVE", "Hội viên đã ngừng hoạt động");
   const day = startOfDay(at);
@@ -95,6 +105,7 @@ export async function checkIn(keyword: string, at: Date = new Date()): Promise<C
   if (ptRemaining !== null && ptRemaining <= 2) warnings.push(`Còn ${ptRemaining} buổi PT`);
 
   return {
+    byQr,
     checkInId: ci.id,
     memberName: member.fullName,
     memberCode: member.code,

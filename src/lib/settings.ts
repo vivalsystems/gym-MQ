@@ -29,6 +29,10 @@ export const SETTING_KEYS = [
   "LOGIN_MAX_FAILS",
   "LOGIN_MAX_FAILS_PER_IP",
   "LOGIN_LOCK_MINUTES",
+  "PORTAL_ACTIVATION_HOURS",
+  "QR_TTL_SECONDS",
+  "SELF_BOOKING_DAYS_AHEAD",
+  "SELF_CANCEL_HOURS",
 ] as const;
 export type SettingKey = (typeof SETTING_KEYS)[number];
 

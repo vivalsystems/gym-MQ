@@ -56,6 +56,7 @@ async function clear() {
   await db.subscription.deleteMany();
   await db.auditLog.deleteMany();
   await db.package.deleteMany();
+  await db.memberAccount.deleteMany();
   await db.member.deleteMany();
   await db.attendance.deleteMany();
   await db.user.deleteMany();
@@ -102,6 +103,10 @@ async function seedSettings() {
     ["LOGIN_MAX_FAILS", "5", "lần", "Số lần đăng nhập sai liên tiếp của một tài khoản từ một IP trước khi tạm khóa"],
     ["LOGIN_MAX_FAILS_PER_IP", "20", "lần", "Số lần đăng nhập sai từ một IP (mọi tài khoản) trước khi tạm khóa IP"],
     ["LOGIN_LOCK_MINUTES", "15", "phút", "Cửa sổ đếm và thời gian tạm khóa đăng nhập"],
+    ["PORTAL_ACTIVATION_HOURS", "48", "giờ", "Thời hạn của mã kích hoạt cổng hội viên"],
+    ["QR_TTL_SECONDS", "60", "giây", "Thời hạn của một mã QR check-in trên cổng hội viên"],
+    ["SELF_BOOKING_DAYS_AHEAD", "7", "ngày", "Hội viên tự đặt lớp trước tối đa bao nhiêu ngày"],
+    ["SELF_CANCEL_HOURS", "2", "giờ", "Hội viên tự hủy chỗ muộn nhất trước giờ lớp bắt đầu"],
   ];
   for (const [key, value, unit, description] of rows) {
     await db.setting.create({ data: { key, value, unit, description, effectiveFrom: from } });
@@ -117,6 +122,25 @@ async function seedSettings() {
       effectiveFrom: vnDate(p.year, p.month, 1),
     },
   });
+}
+
+/**
+ * Cổng hội viên (BR-28): HV đầu tiên còn gói thời hạn, không nợ, chưa vào tập hôm nay -> demo trọn luồng QR và đặt lớp.
+ * Mật khẩu demo 123456, giống tài khoản nhân viên mẫu.
+ */
+async function seedPortalAccounts() {
+  const list = await db.member.findMany({
+    where: {
+      status: "ACTIVE",
+      subscriptions: { some: { status: "ACTIVE", packageType: "MEMBERSHIP", startDate: { lte: T }, endDate: { gte: addDays(T, 10) } } },
+      checkIns: { none: { checkInAt: { gte: T } } },
+    },
+    orderBy: { id: "asc" },
+    take: 3,
+  });
+  const passwordHash = await bcrypt.hash("123456", 10);
+  for (const m of list) await db.memberAccount.create({ data: { memberId: m.id, passwordHash } });
+  return list.map((m) => m.code);
 }
 
 async function seedEmployees() {
@@ -392,6 +416,8 @@ async function main() {
   await seedFreezesAndAudit();
   await seedRiskMembers();
 
+  const portal = await seedPortalAccounts();
+
   const counts = {
     members: await db.member.count(),
     subscriptions: await db.subscription.count(),
@@ -402,6 +428,7 @@ async function main() {
   };
   console.log("Hoàn tất:", counts);
   console.log("Tài khoản demo (mật khẩu 123456): admin, letan, ketoan, pt1, sale1");
+  console.log(`Cổng hội viên /hoi-vien (mật khẩu 123456): ${portal.join(", ")}`);
 }
 
 /**
