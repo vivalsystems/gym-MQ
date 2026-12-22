@@ -66,7 +66,7 @@ Nên chạy `npm run db:seed` ngay trước buổi bảo vệ để dữ liệu 
 
 [![CI](https://github.com/vivalsystems/gym-MQ/actions/workflows/ci.yml/badge.svg)](https://github.com/vivalsystems/gym-MQ/actions/workflows/ci.yml)
 
-Kiểm thử tầng nghiệp vụ (99 ca, gồm test đếm câu truy vấn chống N+1, mỗi ca ứng với quy tắc BR-xx của GYM-TK-05, dùng CSDL SQLite tạm riêng, không đụng dữ liệu demo):
+Kiểm thử tầng nghiệp vụ (105 ca, gồm test đếm câu truy vấn chống N+1 và test với 1.200 hội viên, mỗi ca ứng với quy tắc BR-xx của GYM-TK-05, dùng CSDL SQLite tạm riêng, không đụng dữ liệu demo):
 
 ```bash
 npm run test:logic
@@ -117,6 +117,10 @@ SIM_HEADED=1 SIM_CHAM_MS=400 npm run sim:day   # mở cửa sổ trình duyệt,
 
 Kết quả ghi vào `mo-phong-output/<ngày-giờ>/`: `nhat-ky.md` (GYM-MP-03, dòng thời gian và tổng hợp) và ảnh chụp từng bước. Script ghi dữ liệu thật vào CSDL; chạy lại `npm run db:seed` để về dữ liệu mẫu. Các biến tùy chỉnh (số lượt check-in, hạt giống ngẫu nhiên...) ghi ở đầu file script.
 
+## Đo tải
+
+`npm run load:test` dựng CSDL riêng (90, 1.090 và 5.090 hội viên), chạy bản production, đo thời gian phản hồi từng màn hình và ép tải tới 50 luồng, rồi đối chiếu CSDL. Kết quả và cách chạy với PostgreSQL: [GYM-DT-01](docs/do-tai/GYM-DT-01-do-tai.md).
+
 ## Cấu trúc thư mục
 
 ```
@@ -135,6 +139,7 @@ src/lib/permissions.ts    Ma trận phân quyền
 tests/unit/               Kiểm thử tầng nghiệp vụ (npm run test:logic)
 tests/e2e.mjs             Kịch bản kiểm thử tự động
 docs/mo-phong/            Persona người dùng, kịch bản một ngày (GYM-MP-01)
+scripts/do-tai/           Đo tải và thời gian phản hồi (GYM-DT-01)
 scripts/mo-phong/         Script mô phỏng một ngày làm việc theo vai trò (GYM-MP-02)
 ```
 
@@ -149,8 +154,9 @@ scripts/mo-phong/         Script mô phỏng một ngày làm việc theo vai tr
 | [GYM-TK-05](docs/design/05-quy-tac-nghiep-vu.md) | Quy tắc nghiệp vụ và công thức |
 | [GYM-TK-06](docs/design/06-bang-tham-so.md) | Bảng tham số |
 | [GYM-TK-07](docs/design/07-kiem-thu.md) | Kiểm thử |
+| [GYM-DT-01](docs/do-tai/GYM-DT-01-do-tai.md) | Đo tải và thời gian phản hồi |
 
-Lý do của các quyết định thiết kế (khóa dòng, ràng buộc CSDL, chống gửi lặp, phạm vi dữ liệu, kiểm thử tranh chấp) ghi trong [docs/adr](docs/adr/README.md) (ADR-001..013).
+Lý do của các quyết định thiết kế (khóa dòng, ràng buộc CSDL, chống gửi lặp, phạm vi dữ liệu, kiểm thử tranh chấp) ghi trong [docs/adr](docs/adr/README.md) (ADR-001..014).
 
 ## Giới hạn của MVP
 

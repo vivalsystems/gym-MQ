@@ -8,7 +8,7 @@
  *
  * Tham số: --quy-mo 0,1000,5000 (số hội viên thêm vào dữ liệu mẫu) · --bac 1,5,10,20,50,1 (số người dùng ảo gửi liên tục;
  *          bậc 1 lặp lại ở cuối để thấy hệ thống có chậm dần theo dữ liệu phát sinh trong lúc đo không)
- *          --giay 15 (thời gian đo mỗi bậc) · --lan 20 (số lần mỗi màn hình) · --nhan-vien 20 (tình huống vận hành thường)
+ *          --giay 15 (thời gian đo mỗi bậc) · --lan 20 (số lần mỗi màn hình) · --nhan-vien 20 (số người trong tình huống vận hành thường, nghỉ 2–5 giây giữa hai thao tác)
  *          --nguong 1000 (p95 chấp nhận được, ms) · --cong 3999 · --ra <thư mục> · --chi pg|sqlite
  *
  * Mỗi quy mô: tạo CSDL đo tải mới -> migration -> seed -> nạp thêm dữ liệu -> bật server.mjs (bản production) ->

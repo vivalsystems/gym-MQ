@@ -36,7 +36,7 @@ export function vietBaoCao(kq, cu) {
 
   muc("Tổng hợp");
   out.push(`Sức chứa là số luồng gửi liên tục cao nhất trong các bậc ${[...new Set(t.bac)].join(", ")} mà p95 không quá ${n(t.nguongMs)} ms và không có lỗi.`, "");
-  out.push(bang(["Bộ dữ liệu", `${t.nhanVien} nhân viên dùng bình thường: p50 (ms)`, "p95 (ms)", "Lỗi", "Sức chứa (luồng)", "Thông lượng tại đó (yêu cầu/giây)", "p95 tại đó (ms)"], kq.dot.map((d) => {
+  out.push(bang(["Bộ dữ liệu", `${t.nhanVien} người dùng bình thường: p50 (ms)`, "p95 (ms)", "Lỗi", "Sức chứa (luồng)", "Thông lượng tại đó (yêu cầu/giây)", "p95 tại đó (ms)"], kq.dot.map((d) => {
     const s = sucChua(d, t.nguongMs);
     return [ten(d), n(d.thuong.chung.p50), n(d.thuong.chung.p95), n(d.thuong.loi), s ? n(s.vu) : "không đạt", n(s?.thongLuong, 1), n(s?.chung.p95)];
   })));

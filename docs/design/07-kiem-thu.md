@@ -97,4 +97,6 @@ Môi trường lần chạy: Node.js 22, Next.js 16.5.3, SQLite, Chrome; ngày 2
 
 Kiểm tra bổ sung: `npm run build` không lỗi kiểu (TypeScript strict), `eslint` không cảnh báo; 17 trang chính tải mã 200, không lỗi JavaScript phía trình duyệt; cài mới từ repo (`git clone` → `npm install` → `npm run setup` → `npm run build`) thành công.
 
+Đo tải và thời gian phản hồi: xem GYM-DT-01 (`docs/do-tai/`).
+
 Ảnh chụp màn hình các chức năng: thư mục `screenshots/` đi kèm bộ tài liệu (SC01–SC19).
