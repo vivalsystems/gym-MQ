@@ -23,7 +23,7 @@ Một số trang form (`/subscriptions/new`, `/members/[id]/edit`) chỉ kiểm 
 |---|---|
 | Kiểm tra sau khi đọc (`if (s.trainerId !== me) notFound()`) | Dễ quên ở trang danh sách; dữ liệu đã đọc lên bộ nhớ. Ghép vào `where` thì CSDL không trả bản ghi ngoài phạm vi |
 | Row-Level Security của PostgreSQL | Mạnh nhưng không chạy trên SQLite (demo) và phải truyền người dùng vào phiên CSDL; quá tầm đồ án |
-| Policy class cho từng model như Laravel (FitCore) | Cùng ý tưởng; TypeScript + Prisma thì một hàm trả `where` là tự nhiên hơn và tái dùng được cho cả danh sách lẫn chi tiết |
+| Lớp Policy riêng cho từng model (kiểu MVC truyền thống) | Cùng ý tưởng; với TypeScript + Prisma thì một hàm trả `where` là tự nhiên hơn và tái dùng được cho cả danh sách lẫn chi tiết |
 
 ## Hệ quả
 

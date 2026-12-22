@@ -18,7 +18,7 @@ Khóa dòng (ADR-001) chỉ đúng khi **mọi** đường ghi đều nhớ khó
 
 | Phương án | Vì sao không chọn |
 |---|---|
-| Cột ảo (generated column) + UNIQUE như FitCore | Cú pháp cột ảo khác nhau giữa MariaDB, PostgreSQL, SQLite; Prisma không mô tả được. Cột thường do ứng dụng ghi chạy được trên cả SQLite (demo) và PostgreSQL (máy chủ) với **một** schema |
+| Cột ảo (generated column) + UNIQUE | Cú pháp cột ảo khác nhau giữa các hệ quản trị CSDL (MySQL/MariaDB, PostgreSQL, SQLite); Prisma không mô tả được. Cột thường do ứng dụng ghi chạy được trên cả SQLite (demo) và PostgreSQL (máy chủ) với **một** schema |
 | Partial unique index `WHERE checkOutAt IS NULL` | Chặn cả trường hợp hôm qua quên check-out, hôm nay không vào được; khác quy tắc BR-08 hiện hành. Prisma cũng không mô tả được partial index |
 | CHECK trên cả SQLite | SQLite không thêm được CHECK vào bảng đã có (phải dựng lại bảng); bản demo dựa vào tầng nghiệp vụ và `test:logic` |
 
