@@ -124,8 +124,8 @@ export class BanTai {
       body = Buffer.from(Object.entries(form).map(([k, v]) => `--${b}\r\nContent-Disposition: form-data; name="${k}"\r\n\r\n${v}\r\n`).join("") + `--${b}--\r\n`);
       Object.assign(headers, { "content-type": `multipart/form-data; boundary=${b}`, "content-length": body.length, origin: this.url.origin });
     }
-    return new Promise((resolve, reject) => {
-      const t0 = performance.now();
+    const t0 = performance.now();
+    const gui = (thuLai) => new Promise((resolve, reject) => {
       const req = http.request({ host: this.url.hostname, port: this.url.port, path, method, headers, agent: this.agent, timeout: 60_000 }, (res) => {
         const parts = [];
         res.on("data", (d) => parts.push(d));
@@ -133,9 +133,11 @@ export class BanTai {
         res.on("end", () => resolve({ ms: performance.now() - t0, status: res.statusCode, headers: res.headers, html: Buffer.concat(parts).toString("utf8") }));
       });
       req.on("timeout", () => req.destroy(new Error("Quá 60 giây không có phản hồi")));
-      req.on("error", reject);
+      // Máy chủ đóng kết nối rảnh đúng lúc bộ bắn dùng lại nó: yêu cầu chưa được xử lý, gửi lại một lần như trình duyệt vẫn làm
+      req.on("error", (e) => (thuLai && req.reusedSocket && e.code === "ECONNRESET" ? gui(false).then(resolve, reject) : reject(e)));
       req.end(body);
     });
+    return gui(true);
   }
 
   /** Gửi một yêu cầu, ghi thời gian vào mục `ten`, kiểm tra nội dung trả về bằng `dat`. */

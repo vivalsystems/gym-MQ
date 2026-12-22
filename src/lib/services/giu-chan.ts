@@ -138,11 +138,10 @@ export async function riskReport(t = today()) {
   const to = addDays(t, 1);
 
   // Sáu truy vấn cố định, ghép trong bộ nhớ (ADR-009). Không dùng select lồng nhau từ hội viên: cách đó truyền từng id
-  // hội viên làm tham số, SQLite từ chối khi có hơn khoảng 1.000 hội viên đang tập (ADR-014). Lượt vào chỉ lọc theo ngày:
-  // lọc thêm theo hội viên bằng truy vấn con chậm hơn nhiều so với bỏ qua phần thừa trong bộ nhớ.
-  const member = { status: "ACTIVE", subscriptions: { some: { ...TERM_SUB, startDate: { lte: t }, endDate: { gte: t } } } };
+  // hội viên làm tham số, SQLite từ chối khi có hơn khoảng 1.000 hội viên đang tập. Cũng không lọc "hội viên có gói còn hạn"
+  // bằng truy vấn con: với 5.000 hội viên câu đó mất vài giây trên SQLite; hội viên hết hạn bị loại ở `entitled(t)` bên dưới (ADR-014).
   const [members, subs, checkIns, ptSessions, bookings, freezes] = await Promise.all([
-    db.member.findMany({ where: member, select: { id: true, code: true, fullName: true, phone: true } }),
+    db.member.findMany({ where: { status: "ACTIVE" }, select: { id: true, code: true, fullName: true, phone: true } }),
     db.subscription.findMany({
       where: { ...TERM_SUB, startDate: { lte: t }, endDate: { gte: from } },
       select: { id: true, memberId: true, startDate: true, endDate: true, packageName: true },
@@ -173,7 +172,7 @@ export async function riskReport(t = today()) {
     const own = subsOf.get(m.id) ?? [];
     const entitled = (day: Date) =>
       own.some((s) => s.startDate <= day && s.endDate >= day && !s.freezes.some((f) => f.fromDate <= day && f.toDate >= day));
-    if (!entitled(t)) continue; // đang bảo lưu
+    if (!entitled(t)) continue; // không có gói còn hạn, hoặc đang bảo lưu
     tracked++;
     const visits = (visitsOf.get(m.id) ?? []).map((v) => v.at);
     const present = new Set(visits.map((d) => startOfDay(d).getTime()));
