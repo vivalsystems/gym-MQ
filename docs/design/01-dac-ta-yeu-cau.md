@@ -87,6 +87,7 @@ Ngoài phạm vi (nêu trong phần hướng phát triển): app cho hội viên
 - FR-09.2 Báo cáo doanh thu theo tháng, theo gói, theo phương thức thanh toán.
 - FR-09.3 Báo cáo hội viên mới, lượt check-in theo ngày/khung giờ, hoa hồng theo nhân viên.
 - FR-09.4 Báo cáo giữ chân: tỷ lệ gia hạn theo tháng và theo gói; danh sách hội viên có nguy cơ nghỉ tập theo tần suất đến tập (BR-29).
+- FR-09.5 Báo cáo doanh thu chưa thực hiện theo tháng: phân bổ tiền gói theo ngày sử dụng hoặc theo buổi PT, đối chiếu với doanh thu thực thu (BR-30).
 
 ### M10. Hệ thống
 - FR-10.1 Đăng nhập/đăng xuất; khóa tài khoản.
