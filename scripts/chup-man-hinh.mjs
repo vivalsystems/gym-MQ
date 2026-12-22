@@ -74,6 +74,7 @@ await shot(admin, "SC17-bang-luong", { url: "/payroll" });
 const pr = await firstHref(admin, "/payroll", "a[href^='/payroll/']");
 if (pr) await shot(admin, "SC17b-chi-tiet-bang-luong", { url: pr, full: true });
 await shot(admin, "SC18-bao-cao", { url: "/reports", full: true });
+await shot(admin, "SC18b-giu-chan-hoi-vien", { url: "/reports/giu-chan", full: true });
 await shot(admin, "SC18c-doanh-thu-chua-thuc-hien", { url: "/reports/doanh-thu-chua-thuc-hien", full: true });
 await shot(admin, "SC19-tham-so", { url: "/settings", full: true });
 const print = await firstHref(admin, ptSub ?? "/subscriptions", "a[href*='/print']");

@@ -65,4 +65,4 @@ Chưa chắc chắn, cần kế toán xác nhận khi dùng thật:
 
 - Mã nguồn: `src/lib/services/doanh-thu-chua-thuc-hien.ts`, `src/app/(app)/reports/doanh-thu-chua-thuc-hien/page.tsx`, `src/components/deferred-chart.tsx`.
 - Quyền: kế thừa `/reports` (Quản lý, Kế toán), trang kiểm lại bằng `requireRole`.
-- Kiểm thử: `tests/unit/doanh-thu-chua-thuc-hien.test.mts` (15 ca), `tests/unit/so-truy-van.test.mts`, e2e TC30.
+- Kiểm thử: `tests/unit/doanh-thu-chua-thuc-hien.test.mts` (15 ca), `tests/unit/so-truy-van.test.mts`, e2e TC31.

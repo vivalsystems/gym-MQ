@@ -1,5 +1,5 @@
 /**
- * Kịch bản kiểm thử chức năng tự động (end-to-end) GymApp - TC01..TC28, TC30.
+ * Kịch bản kiểm thử chức năng tự động (end-to-end) GymApp - TC01..TC28, TC30, TC31.
  * Yêu cầu: app đang chạy tại BASE_URL (mặc định http://localhost:3000) với dữ liệu mẫu vừa seed,
  * máy có Google Chrome. Chạy: npm run test:e2e
  * Biến môi trường: BASE_URL, CHROME_PATH (đường dẫn chrome nếu không dùng channel "chrome").
@@ -221,7 +221,18 @@ ok("TC23 Sale chỉ thấy đăng ký của mình, không vào Phiếu thu", ngu
   ok("TC28 Đổi HLV dạy thay, buổi hiện trong danh sách dạy thay", soBuoi > 0 && c.includes("dạy thay") && c.includes("Nghỉ ốm (kiểm thử TC28)"), nguoiThay ?? "");
   await p.context().close();
 }
-// TC30 BR-30: báo cáo doanh thu chưa thực hiện khớp đối chiếu, tiền thu đúng bằng báo cáo thực thu; lễ tân bị chặn
+// TC30 BR-29: báo cáo giữ chân hội viên, mức cao xếp trước; lễ tân không vào được
+{
+  const p = await login("admin");
+  await p.goto(B + "/reports"); await p.click("a:has-text('Giữ chân hội viên')"); await p.waitForURL("**/reports/giu-chan");
+  const muc = await p.$$eval("tr[data-risk]", (r) => r.map((x) => x.dataset.risk));
+  const dungThuTu = muc.lastIndexOf("HIGH") < (muc.includes("MEDIUM") ? muc.indexOf("MEDIUM") : muc.length);
+  const c = await p.locator("main").innerText();
+  await p.context().close();
+  await lt.goto(B + "/reports/giu-chan");
+  ok("TC30 Báo cáo giữ chân: tỷ lệ gia hạn, nguy cơ cao xếp trước, lễ tân bị chặn", muc.includes("HIGH") && dungThuTu && /Tỷ lệ gia hạn\s+\d+([.,]\d+)?%/i.test(c) && lt.url().includes("denied=1"), `${muc.length} hội viên có nguy cơ`);
+}
+// TC31 BR-30: báo cáo doanh thu chưa thực hiện khớp đối chiếu, tiền thu đúng bằng báo cáo thực thu; lễ tân bị chặn
 {
   const p = await login("ketoan");
   const so = async (nhan) => (await p.locator("main").getByText(nhan, { exact: true }).first().locator("xpath=following-sibling::div[1]").innerText()).trim();
@@ -233,7 +244,7 @@ ok("TC23 Sale chỉ thấy đăng ký của mình, không vào Phiếu thu", ngu
   await p.context().close();
   const q = await login("letan");
   await q.goto(B + "/reports/doanh-thu-chua-thuc-hien");
-  ok("TC30 Doanh thu chưa thực hiện: đối chiếu khớp, tiền thu bằng báo cáo thực thu, lễ tân bị chặn", khop === 1 && thu === br17 && thu !== "0 đ" && q.url().includes("denied=1"), thu);
+  ok("TC31 Doanh thu chưa thực hiện: đối chiếu khớp, tiền thu bằng báo cáo thực thu, lễ tân bị chặn", khop === 1 && thu === br17 && thu !== "0 đ" && q.url().includes("denied=1"), thu);
   await q.context().close();
 }
 // TC27 BR-26: dò mật khẩu bị tạm khóa (tài khoản giả, không ảnh hưởng tài khoản demo; chạy cuối cùng)

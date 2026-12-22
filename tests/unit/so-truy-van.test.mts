@@ -36,6 +36,7 @@ const { computePayroll } = await import("../../src/lib/services/payroll");
 const { affectedSessions } = await import("../../src/lib/services/day-thay");
 const { deferredRevenueReport } = await import("../../src/lib/services/doanh-thu-chua-thuc-hien");
 const { debtList, expiringSoon, dashboardStats, revenueByMonth, periodReport } = await import("../../src/lib/services/report");
+const { renewalReport, riskReport } = await import("../../src/lib/services/giu-chan");
 
 let base: Awaited<ReturnType<typeof seedBasics>>;
 before(async () => {
@@ -85,6 +86,8 @@ describe("ADR-009: số truy vấn không tăng theo lượng dữ liệu (chố
     ["Doanh thu chưa thực hiện (deferredRevenueReport)", () => deferredRevenueReport(periodOf(T))],
     ["Tính bảng lương (computePayroll)", () => computePayroll(periodOf(T))],
     ["Tiện ích dạy thay (affectedSessions)", () => affectedSessions(base.trainer.id, addDays(T, 1), addDays(T, 2))],
+    ["Tỷ lệ gia hạn (renewalReport)", () => renewalReport(6)],
+    ["Nguy cơ nghỉ tập (riskReport)", () => riskReport()],
   ];
   const small = new Map<string, number>();
 

@@ -28,6 +28,12 @@ Các giá trị dưới đây là **chính sách nội bộ giả định của 
 | ATTENDANCE_BONUS | 300000 | đồng/tháng | Thưởng chuyên cần tối đa (quy chế thưởng nội bộ) | 01/01/2026 |
 | ATTENDANCE_BONUS_DEDUCT_PER_LATE | 50000 | đồng/lần | Mức giảm thưởng chuyên cần mỗi lần đi muộn | 01/01/2026 |
 | EXPIRY_WARNING_DAYS | 7 | ngày | Ngưỡng cảnh báo sắp hết hạn | 01/01/2026 |
+| RENEWAL_GRACE_DAYS | 15 | ngày | Thời gian chờ sau khi gói hết hạn, đăng ký lại trong thời gian này vẫn tính là gia hạn (BR-29) | 01/01/2026 |
+| RISK_ABSENT_DAYS_MEDIUM | 7 | ngày | Số ngày nghỉ tập để xếp nguy cơ trung bình (BR-29) | 01/01/2026 |
+| RISK_ABSENT_DAYS_HIGH | 14 | ngày | Số ngày nghỉ tập để xếp nguy cơ cao (BR-29) | 01/01/2026 |
+| RISK_RECENT_DAYS | 14 | ngày | Số ngày gần nhất tính tần suất tập hiện tại (BR-29) | 01/01/2026 |
+| RISK_BASELINE_DAYS | 42 | ngày | Số ngày trước đó dùng làm tần suất nền của chính hội viên (BR-29) | 01/01/2026 |
+| RISK_DROP_RATE | 0.5 | tỷ lệ | Mức giảm tần suất để xếp nguy cơ trung bình (BR-29) | 01/01/2026 |
 | GYM_NAME | MQ Fitness | | Tên phòng gym hiển thị | 01/01/2026 |
 
 Dữ liệu mẫu có thêm một bản ghi `SALE_COMMISSION_RATE = 0.06` hiệu lực từ ngày 01 của tháng hiện tại (khi chạy seed) để minh họa cơ chế mốc hiệu lực trước hội đồng: phiếu thu tháng trước tính 5%, tháng này tính 6%. Các giá trị "Hiệu lực từ 01/01/2026" ở trên cũng được seed lùi về đầu năm của dữ liệu mẫu.

@@ -64,7 +64,7 @@ Nên chạy `npm run db:seed` ngay trước buổi bảo vệ để dữ liệu 
 
 [![CI](https://github.com/vivalsystems/gym-MQ/actions/workflows/ci.yml/badge.svg)](https://github.com/vivalsystems/gym-MQ/actions/workflows/ci.yml)
 
-Kiểm thử tầng nghiệp vụ (74 ca, gồm test đếm câu truy vấn chống N+1, mỗi ca ứng với quy tắc BR-xx của GYM-TK-05, dùng CSDL SQLite tạm riêng, không đụng dữ liệu demo):
+Kiểm thử tầng nghiệp vụ (85 ca, gồm test đếm câu truy vấn chống N+1, mỗi ca ứng với quy tắc BR-xx của GYM-TK-05, dùng CSDL SQLite tạm riêng, không đụng dữ liệu demo):
 
 ```bash
 npm run test:logic
@@ -147,7 +147,7 @@ scripts/mo-phong/         Script mô phỏng một ngày làm việc theo vai tr
 | [GYM-TK-06](docs/design/06-bang-tham-so.md) | Bảng tham số |
 | [GYM-TK-07](docs/design/07-kiem-thu.md) | Kiểm thử |
 
-Lý do của các quyết định thiết kế (khóa dòng, ràng buộc CSDL, chống gửi lặp, phạm vi dữ liệu, kiểm thử tranh chấp) ghi trong [docs/adr](docs/adr/README.md) (ADR-001..010, ADR-013).
+Lý do của các quyết định thiết kế (khóa dòng, ràng buộc CSDL, chống gửi lặp, phạm vi dữ liệu, kiểm thử tranh chấp) ghi trong [docs/adr](docs/adr/README.md) (ADR-001..010, ADR-012, ADR-013).
 
 ## Giới hạn của MVP
 
