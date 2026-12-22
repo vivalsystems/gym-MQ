@@ -1,5 +1,5 @@
 /**
- * Kịch bản kiểm thử chức năng tự động (end-to-end) GymApp - TC01..TC29.
+ * Kịch bản kiểm thử chức năng tự động (end-to-end) GymApp - TC01..TC30.
  * Yêu cầu: app đang chạy tại BASE_URL (mặc định http://localhost:3000) với dữ liệu mẫu vừa seed,
  * máy có Google Chrome. Chạy: npm run test:e2e
  * Biến môi trường: BASE_URL, CHROME_PATH (đường dẫn chrome nếu không dùng channel "chrome").
@@ -278,6 +278,17 @@ ok("TC23 Sale chỉ thấy đăng ký của mình, không vào Phiếu thu", ngu
   await hv.goto(B + "/hoi-vien/goi-tap");
   ok("TC29d Lễ tân khóa cổng: phiên hội viên đang mở bị đẩy ra ngay", hv.url().endsWith("/hoi-vien/dang-nhap"));
   await hvCtx.close(); await p.context().close();
+}
+// TC30 BR-29: báo cáo giữ chân hội viên, mức cao xếp trước; lễ tân không vào được
+{
+  const p = await login("admin");
+  await p.goto(B + "/reports"); await p.click("a:has-text('Giữ chân hội viên')"); await p.waitForURL("**/reports/giu-chan");
+  const muc = await p.$$eval("tr[data-risk]", (r) => r.map((x) => x.dataset.risk));
+  const dungThuTu = muc.lastIndexOf("HIGH") < (muc.includes("MEDIUM") ? muc.indexOf("MEDIUM") : muc.length);
+  const c = await p.locator("main").innerText();
+  await p.context().close();
+  await lt.goto(B + "/reports/giu-chan");
+  ok("TC30 Báo cáo giữ chân: tỷ lệ gia hạn, nguy cơ cao xếp trước, lễ tân bị chặn", muc.includes("HIGH") && dungThuTu && /Tỷ lệ gia hạn\s+\d+([.,]\d+)?%/i.test(c) && lt.url().includes("denied=1"), `${muc.length} hội viên có nguy cơ`);
 }
 // TC27 BR-26: dò mật khẩu bị tạm khóa (tài khoản giả, không ảnh hưởng tài khoản demo; chạy cuối cùng)
 {

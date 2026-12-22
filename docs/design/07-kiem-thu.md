@@ -49,6 +49,10 @@ Công cụ: trình chạy kiểm thử có sẵn của Node.js (`node:test`, `no
 | Cổng hội viên | Kích hoạt, đăng nhập, cấp lại mã, khóa (7 ca) | BR-28, BR-26 | Mã dùng một lần, hết hạn sau 48 giờ; cấp lại hoặc khóa thì mật khẩu, phiên, mã QR cũ hết dùng; token hội viên và nhân viên không dùng lẫn; không lộ tên người đặt khác |
 | Cổng hội viên | Mã QR (3 ca) | BR-31, BR-07, BR-08 | Hết hạn đúng giây thứ 60; sửa bất kỳ chữ số nào trong 40 chữ số đều bị từ chối; quét lần hai khi chưa check-out bị từ chối |
 | Cổng hội viên | Tự đặt, hủy lớp (3 ca) | BR-32, BR-10 | Quá 7 ngày, đã bắt đầu, chồng giờ: từ chối; hủy khi còn đúng 2 giờ: được, muộn hơn: từ chối; hủy chỗ người khác: "Không tìm thấy" |
+| Giữ chân | Tỷ lệ gia hạn | BR-29 | 5 người đến hạn tháng 10: mua sớm và mua ngày chờ thứ 15 là gia hạn; ngày thứ 16, gói đã hủy, không mua là không gia hạn: 2/5 = 40% |
+| Giữ chân | Thời gian chờ, mốc hiệu lực tham số | BR-29 | Gói hết 31/05: ngày 15/06 "Đang chờ", ngày 16/06 "Không gia hạn"; đổi tham số từ 01/12 không đổi số liệu tháng 10 |
+| Giữ chân | Mức nguy cơ | BR-29 | Nghỉ 6 ngày: không; 7 và 13 ngày: trung bình; 14 ngày: cao; tần suất giảm đúng 50%: trung bình |
+| Giữ chân | Không báo nhầm | BR-29 | Người mới, đang bảo lưu, vừa hết bảo lưu, có buổi PT gần đây: không vào danh sách |
 
 ## 2. Kiểm thử chức năng end-to-end
 
@@ -86,6 +90,7 @@ Môi trường lần chạy: Node.js 22, Next.js 16.5.3, SQLite, Chrome; ngày 2
 | TC29b | Lễ tân quét mã QR đã sửa một chữ số, rồi quét mã đúng | UC23, BR-31 | Mã sửa bị từ chối; mã đúng: "Mời vào", cổng hiện giờ check-in | Đạt |
 | TC29c | Hội viên tự đặt lớp, xem lịch sắp tới, rồi hủy | UC24, BR-32 | Lớp hiện trong lịch, hủy thành công | Đạt |
 | TC29d | Lễ tân khóa cổng khi hội viên đang mở phiên | BR-28 | Hội viên bị chuyển về trang đăng nhập ở lần tải trang kế tiếp | Đạt |
+| TC30 | Quản lý mở Báo cáo, vào Giữ chân hội viên | BR-29, SC18b | Có tỷ lệ gia hạn; danh sách nguy cơ xếp mức cao trước; lễ tân bị chặn | Đạt |
 
 Kiểm tra bổ sung: `npm run build` không lỗi kiểu (TypeScript strict), `eslint` không cảnh báo; 17 trang chính tải mã 200, không lỗi JavaScript phía trình duyệt; cài mới từ repo (`git clone` → `npm install` → `npm run setup` → `npm run build`) thành công.
 

@@ -93,6 +93,12 @@ async function seedSettings() {
     ["ATTENDANCE_BONUS", "300000", "đồng/tháng", "Thưởng chuyên cần tối đa"],
     ["ATTENDANCE_BONUS_DEDUCT_PER_LATE", "50000", "đồng/lần", "Mức giảm thưởng chuyên cần mỗi lần đi muộn"],
     ["EXPIRY_WARNING_DAYS", "7", "ngày", "Ngưỡng cảnh báo sắp hết hạn"],
+    ["RENEWAL_GRACE_DAYS", "15", "ngày", "Số ngày chờ sau khi gói hết hạn, đăng ký lại trong thời gian này vẫn tính là gia hạn"],
+    ["RISK_ABSENT_DAYS_MEDIUM", "7", "ngày", "Số ngày không đến tập để xếp nguy cơ trung bình"],
+    ["RISK_ABSENT_DAYS_HIGH", "14", "ngày", "Số ngày không đến tập để xếp nguy cơ cao"],
+    ["RISK_RECENT_DAYS", "14", "ngày", "Số ngày gần nhất dùng tính tần suất tập hiện tại"],
+    ["RISK_BASELINE_DAYS", "42", "ngày", "Số ngày trước đó dùng làm tần suất tập nền của chính hội viên"],
+    ["RISK_DROP_RATE", "0.5", "tỷ lệ", "Mức giảm tần suất tập so với tần suất nền để xếp nguy cơ trung bình"],
     ["GYM_NAME", "MQ Fitness", null, "Tên phòng gym hiển thị"],
     ["LOGIN_MAX_FAILS", "5", "lần", "Số lần đăng nhập sai liên tiếp của một tài khoản từ một IP trước khi tạm khóa"],
     ["LOGIN_MAX_FAILS_PER_IP", "20", "lần", "Số lần đăng nhập sai từ một IP (mọi tài khoản) trước khi tạm khóa IP"],
@@ -408,6 +414,7 @@ async function main() {
 
   console.log("Bảo lưu gói và nhật ký mẫu...");
   await seedFreezesAndAudit();
+  await seedRiskMembers();
 
   const portal = await seedPortalAccounts();
 
@@ -422,6 +429,29 @@ async function main() {
   console.log("Hoàn tất:", counts);
   console.log("Tài khoản demo (mật khẩu 123456): admin, letan, ketoan, pt1, sale1");
   console.log(`Cổng hội viên /hoi-vien (mật khẩu 123456): ${portal.join(", ")}`);
+}
+
+/**
+ * Mẫu cho báo cáo giữ chân (BR-29): vài hội viên thôi đến tập từ 10–20 ngày trước. Check-in ở trên sinh ngẫu nhiên đều
+ * nên gần như không có ai nghỉ dài. Không gọi rand() để các dữ liệu mẫu khác giữ nguyên.
+ */
+async function seedRiskMembers() {
+  const members = await db.member.findMany({
+    where: {
+      subscriptions: {
+        some: { packageType: "MEMBERSHIP", status: "ACTIVE", startDate: { lte: addDays(T, -35) }, endDate: { gte: T }, freezes: { none: {} } },
+        none: { packageType: "PT" },
+      },
+    },
+    orderBy: { id: "asc" },
+    take: 5,
+  });
+  for (const [i, days] of [20, 16, 15, 11, 10].entries()) {
+    if (!members[i]) break;
+    const from = addDays(T, -days);
+    await db.checkIn.deleteMany({ where: { memberId: members[i].id, checkInAt: { gte: from } } });
+    await db.classBooking.updateMany({ where: { memberId: members[i].id, status: "ATTENDED", session: { startAt: { gte: from } } }, data: { status: "NO_SHOW" } });
+  }
 }
 
 /** Bảo lưu mẫu: 1 gói đang bảo lưu, 1 gói đã bảo lưu xong; nhật ký thao tác mẫu. */
