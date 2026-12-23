@@ -1,4 +1,5 @@
 import { db, type Tx } from "../db";
+import { isPostgres } from "../db-kind";
 import { addDays, startOfDay, today } from "../dates";
 import { getNumber } from "../settings";
 import { nextCode } from "./codes";
@@ -15,14 +16,24 @@ export async function paidAmount(subscriptionId: number, client: Tx | typeof db 
   return agg._sum.amount ?? 0;
 }
 
-/** Tổng đã thu theo nhiều đăng ký: Map<subscriptionId, đã thu>. */
+/**
+ * Số id tối đa trong một câu `IN (...)`. Mỗi CSDL giới hạn số tham số của một câu lệnh (Prisma báo P2029 khi vượt);
+ * đo tải phát hiện Tổng quan, Hội viên, Công nợ lỗi khi SQLite có hơn khoảng 1.000 đăng ký (docs/adr/ADR-014).
+ */
+const MAX_IN = isPostgres ? 30_000 : 900;
+
+/** Tổng đã thu theo nhiều đăng ký: Map<subscriptionId, đã thu>. Danh sách dài được chia lô theo MAX_IN. */
 export async function paidMap(ids: number[], client: Tx | typeof db = db) {
-  const rows = await client.payment.groupBy({
-    by: ["subscriptionId"],
-    where: { subscriptionId: { in: ids }, status: "VALID" },
-    _sum: { amount: true },
-  });
-  return new Map(rows.map((r) => [r.subscriptionId, r._sum.amount ?? 0]));
+  const out = new Map<number, number>();
+  for (let i = 0; i < ids.length; i += MAX_IN) {
+    const rows = await client.payment.groupBy({
+      by: ["subscriptionId"],
+      where: { subscriptionId: { in: ids.slice(i, i + MAX_IN) }, status: "VALID" },
+      _sum: { amount: true },
+    });
+    for (const r of rows) out.set(r.subscriptionId, r._sum.amount ?? 0);
+  }
+  return out;
 }
 
 /**

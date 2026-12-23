@@ -6,14 +6,16 @@ import { Card, PageHeader, Table, td } from "@/components/ui";
 import { CheckInBox } from "./checkin-box";
 import { checkOutAction } from "./actions";
 
+// Trang này được dựng lại sau mỗi lần check-in/check-out, nên chỉ hiện các lượt gần nhất; số lượt trong ngày đếm riêng (ADR-014)
+const RECENT = 50;
+
 export default async function CheckInPage() {
   const t = today();
-  const list = await db.checkIn.findMany({
-    where: { checkInAt: { gte: t } },
-    include: { member: true, subscription: { include: { package: true } } },
-    orderBy: { checkInAt: "desc" },
-  });
-  const present = list.filter((c) => !c.checkOutAt);
+  const [present, recent, total] = await Promise.all([
+    db.checkIn.findMany({ where: { checkInAt: { gte: t }, checkOutAt: null }, include: { member: true, subscription: true }, orderBy: { checkInAt: "desc" } }),
+    db.checkIn.findMany({ where: { checkInAt: { gte: t } }, include: { member: true }, orderBy: { checkInAt: "desc" }, take: RECENT }),
+    db.checkIn.count({ where: { checkInAt: { gte: t } } }),
+  ]);
   return (
     <div>
       <PageHeader title="Check-in hội viên" subtitle="Kiểm tra quyền tập theo gói còn hiệu lực, cảnh báo nợ và sắp hết hạn" />
@@ -33,9 +35,9 @@ export default async function CheckInPage() {
             ))}
           </Table>
         </Card>
-        <Card title={`Tất cả lượt hôm nay (${list.length})`}>
-          <Table head={["Vào", "Ra", "Hội viên"]} empty={list.length === 0}>
-            {list.map((c) => (
+        <Card title={total > RECENT ? `Lượt hôm nay (${total}), ${RECENT} lượt gần nhất` : `Tất cả lượt hôm nay (${total})`}>
+          <Table head={["Vào", "Ra", "Hội viên"]} empty={total === 0}>
+            {recent.map((c) => (
               <tr key={c.id}><td className={td}>{fmtTime(c.checkInAt)}</td><td className={td}>{fmtTime(c.checkOutAt)}</td><td className={td}>{c.member.fullName}</td></tr>
             ))}
           </Table>

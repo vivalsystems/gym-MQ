@@ -21,6 +21,7 @@
     "postinstall": "prisma generate",
     "setup": "prisma migrate deploy && tsx prisma/seed.ts",
     "test:e2e": "node --import tsx tests/e2e.mjs",
+    "load:test": "node scripts/do-tai/chay.mjs",
     "sim:day": "node scripts/mo-phong/mot-ngay.mjs",
     "test:unit": "node --test tests/trusted-proxy.test.mjs",
     "user:password": "tsx scripts/doi-mat-khau.ts",

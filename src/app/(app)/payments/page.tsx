@@ -11,19 +11,24 @@ export default async function PaymentsPage({ searchParams }: PageProps<"/payment
   const fromS = typeof sp.from === "string" && sp.from ? sp.from : toDateInput(monthStart);
   const toS = typeof sp.to === "string" && sp.to ? sp.to : toDateInput(today());
   const method = typeof sp.method === "string" ? sp.method : "";
-  const payments = await db.payment.findMany({
-    where: { paidAt: { gte: parseDateInput(fromS), lt: addDays(parseDateInput(toS), 1) }, method: method || undefined },
+  const where = { paidAt: { gte: parseDateInput(fromS), lt: addDays(parseDateInput(toS), 1) }, method: method || undefined };
+  // Tổng tính trên toàn bộ kết quả lọc bằng CSDL; chỉ đọc các phiếu của trang đang xem (ADR-014).
+  const [count, valid] = await Promise.all([
+    db.payment.count({ where }),
+    db.payment.aggregate({ where: { AND: [where, { status: "VALID" }] }, _count: true, _sum: { amount: true } }),
+  ]);
+  const total = valid._sum.amount ?? 0;
+  const page = Math.min(pageParam(sp.page), Math.max(1, Math.ceil(count / PAGE_SIZE)));
+  const pageRows = await db.payment.findMany({
+    where,
     include: { member: true, subscription: { include: { package: true } }, receivedBy: true },
-    orderBy: { paidAt: "desc" },
+    orderBy: [{ paidAt: "desc" }, { id: "desc" }],
+    skip: (page - 1) * PAGE_SIZE,
+    take: PAGE_SIZE,
   });
-  const valid = payments.filter((p) => p.status === "VALID");
-  const total = valid.reduce((s, p) => s + p.amount, 0);
-  // Tổng tính trên toàn bộ kết quả lọc; chỉ phần hiển thị được chia trang.
-  const page = Math.min(pageParam(sp.page), Math.max(1, Math.ceil(payments.length / PAGE_SIZE)));
-  const pageRows = payments.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
   return (
     <div>
-      <PageHeader title="Phiếu thu" subtitle={`${valid.length} phiếu hợp lệ, tổng ${money(total)}`} />
+      <PageHeader title="Phiếu thu" subtitle={`${valid._count} phiếu hợp lệ, tổng ${money(total)}`} />
       <Card>
         <FilterBar>
           <Field label="Từ ngày"><input type="date" name="from" defaultValue={fromS} className={inputCls} /></Field>
@@ -35,7 +40,7 @@ export default async function PaymentsPage({ searchParams }: PageProps<"/payment
             </select>
           </Field>
         </FilterBar>
-        <Table head={["Mã", "Thời gian", "Hội viên", "Đăng ký", "Số tiền", "Phương thức", "Người thu", "Trạng thái"]} empty={payments.length === 0}>
+        <Table head={["Mã", "Thời gian", "Hội viên", "Đăng ký", "Số tiền", "Phương thức", "Người thu", "Trạng thái"]} empty={count === 0}>
           {pageRows.map((p) => (
             <tr key={p.id} className={p.status === "VOID" ? "text-slate-400" : ""}>
               <td className={td}>{p.code}</td>
@@ -50,7 +55,7 @@ export default async function PaymentsPage({ searchParams }: PageProps<"/payment
           ))}
           <tr className="bg-slate-50 font-semibold"><td className={td} colSpan={4}>Tổng phiếu hợp lệ (toàn bộ kết quả lọc)</td><td className={tdNum}>{money(total)}</td><td colSpan={3} /></tr>
         </Table>
-        <Pagination total={payments.length} page={page} pageSize={PAGE_SIZE} basePath="/payments" params={sp} />
+        <Pagination total={count} page={page} pageSize={PAGE_SIZE} basePath="/payments" params={sp} />
       </Card>
     </div>
   );

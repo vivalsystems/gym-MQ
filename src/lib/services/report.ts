@@ -95,14 +95,18 @@ export async function dashboardStats() {
 /** Báo cáo trong kỳ: doanh thu theo gói, theo phương thức; check-in theo khung giờ và thứ. */
 export async function periodReport(period: string) {
   const { from, to } = periodRange(period);
-  const payments = await db.payment.findMany({
-    where: { status: "VALID", paidAt: { gte: from, lt: to } },
-    include: { subscription: { include: { package: true } } },
-  });
+  const inPeriod = { status: "VALID", paidAt: { gte: from, lt: to } };
+  // Tên gói lấy bằng truy vấn riêng: include qua khóa ngoại kép truyền từng cặp id, vượt giới hạn của SQLite khi tháng
+  // có hơn khoảng 1.000 phiếu thu (ADR-014)
+  const [payments, subs] = await Promise.all([
+    db.payment.findMany({ where: inPeriod, select: { subscriptionId: true, amount: true, method: true } }),
+    db.subscription.findMany({ select: { id: true, packageName: true } }),
+  ]);
+  const packageOf = new Map(subs.map((s) => [s.id, s.packageName]));
   const byPackage = new Map<string, number>();
   const byMethod = new Map<string, number>();
   for (const p of payments) {
-    const name = p.subscription.packageName;
+    const name = packageOf.get(p.subscriptionId) ?? "";
     byPackage.set(name, (byPackage.get(name) ?? 0) + p.amount);
     byMethod.set(p.method, (byMethod.get(p.method) ?? 0) + p.amount);
   }
