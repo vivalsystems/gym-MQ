@@ -7,6 +7,7 @@ import { assertBiz } from "./errors";
 
 // BR-28: vòng đời tài khoản cổng hội viên (ADR-011).
 // Chưa cấp -> chờ kích hoạt (có mã, chưa có mật khẩu) -> đang dùng -> khóa/mở khóa. Quên mật khẩu = cấp lại mã.
+// Khách đăng ký trực tuyến đã tự đặt mật khẩu thì duyệt xong là "đang dùng" luôn, không qua mã (BR-36).
 
 /** Độ dài mật khẩu tối thiểu của hội viên (thiết lập kỹ thuật). bcrypt chỉ dùng 72 byte đầu nên chặn trên. */
 export const PASSWORD_MIN = 8;
@@ -14,6 +15,20 @@ const PASSWORD_MAX_BYTES = 72;
 
 /** Băm giả để thời gian phản hồi khi không có tài khoản giống khi sai mật khẩu (không lộ mã hội viên nào đã có tài khoản). */
 const DUMMY_HASH = bcrypt.hashSync("khong-co-tai-khoan", 10);
+
+/** Kiểm tra mật khẩu hội viên tự đặt (kích hoạt bằng mã, đăng ký trực tuyến). */
+export function assertPortalPassword(password: string) {
+  assertBiz(password.length >= PASSWORD_MIN, `Mật khẩu tối thiểu ${PASSWORD_MIN} ký tự`);
+  assertBiz(Buffer.byteLength(password) <= PASSWORD_MAX_BYTES, "Mật khẩu quá dài");
+}
+
+export const hashPortalPassword = (password: string) => bcrypt.hash(password, 10);
+
+/** So mật khẩu với bản băm; không có bản băm thì vẫn băm giả để thời gian như nhau. */
+export async function matchPortalPassword(password: string, hash: string | null | undefined) {
+  const match = await bcrypt.compare(password, hash ?? DUMMY_HASH);
+  return !!hash && match;
+}
 
 /**
  * Lễ tân cấp (hoặc cấp lại) mã kích hoạt 8 chữ số, dùng một lần. CSDL chỉ lưu bản băm; mã gốc hiện đúng một lần cho lễ tân.
@@ -40,23 +55,22 @@ export async function issueActivationCode(memberId: number, now: Date = new Date
 
 /** Hội viên kích hoạt bằng mã lễ tân cấp và tự đặt mật khẩu. Trả null nếu mã sai/hết hạn (không nói rõ sai ở đâu). */
 export async function activatePortal(keyword: string, code: string, password: string, now: Date = new Date()) {
-  assertBiz(password.length >= PASSWORD_MIN, `Mật khẩu tối thiểu ${PASSWORD_MIN} ký tự`);
-  assertBiz(Buffer.byteLength(password) <= PASSWORD_MAX_BYTES, "Mật khẩu quá dài");
+  assertPortalPassword(password);
   const acc = await accountOf(keyword);
   const match = await bcrypt.compare(code.replace(/\D/g, ""), acc?.activationHash ?? DUMMY_HASH);
   if (!acc?.activationHash || !match || !acc.activationExpiresAt || acc.activationExpiresAt <= now) return null;
   // Cập nhật có điều kiện (BR-23): mã dùng một lần, hai yêu cầu cùng lúc chỉ một yêu cầu đặt được mật khẩu
   const r = await db.memberAccount.updateMany({
     where: { id: acc.id, activationHash: acc.activationHash, isActive: true },
-    data: { passwordHash: await bcrypt.hash(password, 10), activationHash: null, activationExpiresAt: null, lastLoginAt: now },
+    data: { passwordHash: await hashPortalPassword(password), activationHash: null, activationExpiresAt: null, lastLoginAt: now },
   });
   return r.count === 1 ? acc : null;
 }
 
 export async function verifyPortalLogin(keyword: string, password: string, now: Date = new Date()) {
   const acc = await accountOf(keyword);
-  const match = await bcrypt.compare(password, acc?.passwordHash ?? DUMMY_HASH);
-  if (!acc?.passwordHash || !match) return null;
+  const match = await matchPortalPassword(password, acc?.passwordHash);
+  if (!acc || !match) return null;
   await db.memberAccount.update({ where: { id: acc.id }, data: { lastLoginAt: now } });
   return acc;
 }

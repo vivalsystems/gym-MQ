@@ -49,7 +49,7 @@ Máy chủ Windows 10 dùng PostgreSQL, ba bản tách biệt, reverse proxy tr�
 | `pt1` | Huấn luyện viên | Lịch dạy của mình, xác nhận buổi PT, hoa hồng và phiếu lương của mình |
 | `sale1` | Nhân viên kinh doanh | Khách do mình bán, khách sắp hết hạn, hoa hồng và phiếu lương của mình |
 
-Cổng hội viên `/hoi-vien`: `HV0001`, mật khẩu `123456` (seed tạo sẵn tài khoản cho 3 hội viên, in mã ở cuối lệnh). Tại quầy, máy quét USB quét thẳng vào ô nhập của trang Check-in; nút "Quét QR bằng camera" cần HTTPS hoặc localhost.
+Cổng hội viên `/hoi-vien`: `HV0001`, mật khẩu `123456` (seed tạo sẵn tài khoản cho 3 hội viên, in mã ở cuối lệnh). Tại quầy, máy quét USB quét thẳng vào ô nhập của trang Check-in; nút "Quét QR bằng camera" cần HTTPS hoặc localhost. Hai đăng ký trực tuyến mẫu đang chờ duyệt đã đặt sẵn mật khẩu `matkhau123`, duyệt xong đăng nhập được ngay.
 
 ### Lệnh dữ liệu
 
@@ -66,7 +66,7 @@ Nên chạy `npm run db:seed` ngay trước buổi bảo vệ để dữ liệu 
 
 [![CI](https://github.com/vivalsystems/gym-MQ/actions/workflows/ci.yml/badge.svg)](https://github.com/vivalsystems/gym-MQ/actions/workflows/ci.yml)
 
-Kiểm thử tầng nghiệp vụ (133 ca, gồm test đếm câu truy vấn chống N+1 và test với 1.200 hội viên, mỗi ca ứng với quy tắc BR-xx của GYM-TK-05, dùng CSDL SQLite tạm riêng, không đụng dữ liệu demo):
+Kiểm thử tầng nghiệp vụ (146 ca, gồm test đếm câu truy vấn chống N+1 và test với 1.200 hội viên, mỗi ca ứng với quy tắc BR-xx của GYM-TK-05, dùng CSDL SQLite tạm riêng, không đụng dữ liệu demo):
 
 ```bash
 npm run test:logic

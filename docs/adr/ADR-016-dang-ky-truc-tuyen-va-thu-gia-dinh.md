@@ -21,9 +21,11 @@ Khách mới phải tới quầy mới có hồ sơ. Chủ đề tài muốn kh�
 |---|---|
 | Điều 9 khoản 2: đồng ý chỉ có hiệu lực khi tự nguyện và biết rõ loại dữ liệu, mục đích, bên kiểm soát, quyền của mình | Ô đồng ý ghi đủ các nội dung này |
 | Điều 9 khoản 3, khoản 4 điểm d: thể hiện rõ ràng; im lặng không phải là đồng ý | Ô không tích sẵn, máy chủ kiểm tra lại, lưu thời điểm và phiên bản nội dung |
-| Điều 14 khoản 1 điểm b: xóa khi đã hoàn thành mục đích xử lý | Từ chối thì xóa họ tên, số điện thoại, ghi chú; nhật ký không ghi các thông tin này |
+| Điều 14 khoản 1 điểm b: xóa khi đã hoàn thành mục đích xử lý | Từ chối thì xóa họ tên, số điện thoại, ghi chú, mật khẩu; nhật ký không ghi các thông tin này |
 
 Các điều khoản trên đối chiếu qua trang luật thứ cấp ngày 29/12/2026, chưa đối chiếu bản Công báo và nghị định hướng dẫn. Nội dung ô đồng ý cần người có chuyên môn pháp lý xem trước khi dùng thật.
+
+**5. Khách tự đặt mật khẩu trên form (bổ sung 29/12/2026).** Dùng thử cho thấy khách được duyệt gói rồi mà không biết phải xin mã để có mật khẩu. Bản băm nằm ở bảng chờ, khi duyệt chuyển sang `MemberAccount` rồi xóa khỏi bảng chờ. Rủi ro: người lạ gửi trước bằng số của khách và đặt mật khẩu của mình. Xử lý: cùng số mà gửi hai mật khẩu khác nhau thì bỏ mật khẩu đã lưu, duyệt cấp mã kích hoạt; màn hình duyệt nhắc lễ tân chỉ duyệt khi khách nhận chính mình đã gửi.
 
 ## Phương án đã cân nhắc
 
@@ -32,6 +34,7 @@ Các điều khoản trên đối chiếu qua trang luật thứ cấp ngày 29/
 | Khách gửi là thành hội viên ngay | Ai cũng tạo được hồ sơ bằng số của người khác |
 | Báo "số điện thoại đã tồn tại" cho khách | Người lạ dò được ai là hội viên |
 | Ghi phiếu giả định là Tiền mặt | Doanh thu thực thu bị thổi lên, quỹ không khớp |
+| Lễ tân đặt mật khẩu mặc định (ví dụ 123456) | Ai biết số điện thoại của hội viên cũng đăng nhập được |
 | Kích hoạt gói mà không lập phiếu | Gói hiện còn nợ, trái với giả định đã thu |
 
 ## Hệ quả
@@ -39,11 +42,11 @@ Các điều khoản trên đối chiếu qua trang luật thứ cấp ngày 29/
 - (+) Bỏ giả định sau này chỉ cần thay bước lập phiếu bằng kết quả từ cổng thanh toán.
 - (−) Nhận tiền thật thì kế toán hoặc quản lý phải hủy phiếu giả định rồi lập phiếu thu; chưa có nút chuyển một bước.
 - (−) Lễ tân thấy đăng ký mới khi tải trang (menu, Tổng quan), chưa có thông báo đẩy.
-- (−) Chưa xác thực số điện thoại bằng OTP; bước gọi xác nhận thay cho OTP. Đăng ký chờ chưa tự hết hạn.
+- (−) Chưa xác thực số điện thoại bằng OTP; bước gọi xác nhận thay cho OTP. Lễ tân duyệt mà không hỏi khách có gửi đăng ký hay không thì người gửi giả số vẫn vào được cổng. Đăng ký chờ chưa tự hết hạn.
 - (−) Giới hạn gửi theo IP chỉ tách được từng khách khi chạy bằng `server.mjs`; chạy `npm start` thì mọi khách dùng chung một hạn mức.
 
 ## Truy vết
 
 - Mã nguồn: `src/lib/services/{registration,payment,report,doanh-thu-chua-thuc-hien}.ts`, `src/app/dang-ky/`, `src/app/(app)/duyet-dang-ky/`.
-- Migration: `20261229120000_dang_ky_truc_tuyen` (SQLite và PostgreSQL).
-- Kiểm thử: `tests/unit/dang-ky-truc-tuyen.test.mts` (10 ca), `tests/pg/tranh-chap.test.mts` (BR-36), e2e TC34, TC35, TC35b.
+- Migration: `20261229120000_dang_ky_truc_tuyen`, `20261229160000_mat_khau_khi_dang_ky` (SQLite và PostgreSQL).
+- Kiểm thử: `tests/unit/dang-ky-truc-tuyen.test.mts` (12 ca), `tests/pg/tranh-chap.test.mts` (BR-36), e2e TC34, TC35, TC35b.
