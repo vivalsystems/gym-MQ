@@ -416,6 +416,7 @@ ok("TC23 Sale chỉ thấy đăng ký của mình, không vào Phiếu thu", ngu
   await t.getByText("Khách đăng nhập cổng hội viên được ngay").waitFor();
   await t.getByText("Đã duyệt", { exact: true }).waitFor(); // trang đã tải lại mà kết quả vẫn còn trên thẻ
   const kq = await t.innerText();
+  const tin = await t.locator("[data-testid=buoc-tiep]").innerText();
   await t.locator("dd div", { hasText: "PT 12 buổi" }).locator("a").click(); await p.waitForURL(/\/subscriptions\/\d+/);
   const dk = await p.locator("main").innerText();
   await p.goto(B + (await p.locator("a[href*='/print']").first().getAttribute("href")));
@@ -428,7 +429,7 @@ ok("TC23 Sale chỉ thấy đăng ký của mình, không vào Phiếu thu", ngu
   await kh.goto(B + "/hoi-vien/dang-nhap");
   await kh.fill("input[name=keyword]", sdt); await kh.fill("input[name=password]", "matkhau-e2e");
   await kh.click("button[type=submit]"); await kh.waitForURL(/\/hoi-vien$/);
-  ok("TC35b Khách đăng nhập cổng ngay sau khi duyệt bằng mật khẩu đặt lúc đăng ký", await (async () => { await kh.goto(B + "/hoi-vien/goi-tap"); const x = await kh.locator("main").innerText(); return ["Gói 1 tháng", "Yoga 1 tháng", "PT 12 buổi"].every((g) => x.includes(g)); })());
+  ok("TC35b Khách đăng nhập cổng ngay sau khi duyệt bằng mật khẩu đặt lúc đăng ký; lễ tân có sẵn tin nhắn gửi khách", tin.includes("/hoi-vien/dang-nhap") && tin.includes(sdt) && !tin.includes("matkhau-e2e") && await (async () => { await kh.goto(B + "/hoi-vien/goi-tap"); const x = await kh.locator("main").innerText(); return ["Gói 1 tháng", "Yoga 1 tháng", "PT 12 buổi"].every((g) => x.includes(g)); })());
   await ctx.close(); await p.context().close();
 }
 // TC36 Định hướng trên máy tính bảng dọc: tài khoản, vai trò, mục đang mở, nút quay lại, tên tab; hai tab đổi tài khoản

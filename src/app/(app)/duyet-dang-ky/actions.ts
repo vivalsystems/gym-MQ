@@ -7,9 +7,11 @@ import { logAction } from "@/lib/audit-log";
 import { requireRole } from "@/lib/auth";
 import { parseDateInput } from "@/lib/dates";
 import { fmtDateTime, money } from "@/lib/format";
+import { siteOrigin } from "@/lib/origin";
 import { ACTION_ROLES } from "@/lib/permissions";
 import { patternFromForm } from "@/lib/pt-pattern";
 import { approveRegistration, rejectRegistration } from "@/lib/services/registration";
+import { getSetting } from "@/lib/settings";
 
 const schema = z.object({ startDate: zDate("ngày bắt đầu"), trainerId: zOptId });
 
@@ -30,14 +32,21 @@ export async function approveAction(id: number, _: ActionState, fd: FormData): P
     }
     if (activation) await logAction(s, "ISSUE_CODE", "MemberAccount", member.code, `Cấp mã kích hoạt cổng hội viên cho ${member.code}`);
     else await logAction(s, "ACTIVATE", "MemberAccount", member.code, `Mở cổng hội viên cho ${member.code} bằng mật khẩu khách đặt khi đăng ký`);
-    return [
+    const maKichHoat = activation && `${activation.code.slice(0, 4)} ${activation.code.slice(4)}`;
+    const ok = [
       `Đã tạo hội viên ${member.code} với ${items.length} gói:`,
       ...items.map(({ sub, payment }) => `- ${sub.packageName} (${sub.code})${payment ? `, phiếu thu giả định ${payment.code}: ${money(payment.amount)}` : ""}`),
       r.planText && `${r.planText}.`,
       activation
-        ? `Mã kích hoạt: ${activation.code.slice(0, 4)} ${activation.code.slice(4)} (dùng một lần, đến ${fmtDateTime(activation.expiresAt)}). Mã chỉ hiện lần này, đọc cho khách kèm mã hội viên.`
+        ? `Mã kích hoạt: ${maKichHoat} (dùng một lần, đến ${fmtDateTime(activation.expiresAt)}). Mã chỉ hiện lần này, đọc cho khách kèm mã hội viên.`
         : `Khách đăng nhập cổng hội viên được ngay bằng số ${member.phone} hoặc mã ${member.code}, với mật khẩu đã đặt khi đăng ký.`,
     ].filter(Boolean).join("\n");
+    // Bước tiếp theo (GYM-TK-04 mục 6.2): tin nhắn soạn sẵn gửi khách, không bao giờ chứa mật khẩu
+    const gym = await getSetting("GYM_NAME").catch(() => "Phòng gym");
+    const copy = activation
+      ? `${gym}: đăng ký của anh/chị đã được duyệt. Mở ${await siteOrigin()}/hoi-vien/kich-hoat, nhập mã hội viên ${member.code} và mã kích hoạt ${maKichHoat} để đặt mật khẩu. Mã dùng một lần, đến ${fmtDateTime(activation.expiresAt)}.`
+      : `${gym}: đăng ký của anh/chị đã được duyệt. Mở ${await siteOrigin()}/hoi-vien/dang-nhap, đăng nhập bằng số ${member.phone} hoặc mã ${member.code} và mật khẩu anh/chị đã đặt khi đăng ký để xem gói và lịch tập.`;
+    return { ok, copy };
   });
   if (!res.error) revalidatePath("/", "layout");
   return res;
