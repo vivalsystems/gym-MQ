@@ -1,6 +1,6 @@
 import { randomInt } from "node:crypto";
 import bcrypt from "bcryptjs";
-import { db } from "../db";
+import { db, type Tx } from "../db";
 import { getNumber } from "../settings";
 import { findMemberByKeyword } from "./checkin";
 import { assertBiz } from "./errors";
@@ -19,8 +19,8 @@ const DUMMY_HASH = bcrypt.hashSync("khong-co-tai-khoan", 10);
  * Lễ tân cấp (hoặc cấp lại) mã kích hoạt 8 chữ số, dùng một lần. CSDL chỉ lưu bản băm; mã gốc hiện đúng một lần cho lễ tân.
  * Cấp lại đồng thời xóa mật khẩu cũ và đẩy mọi phiên đang mở ra ngoài (trường hợp mất điện thoại).
  */
-export async function issueActivationCode(memberId: number, now: Date = new Date()) {
-  const member = await db.member.findUnique({ where: { id: memberId }, include: { portalAccount: true } });
+export async function issueActivationCode(memberId: number, now: Date = new Date(), client: Tx | typeof db = db) {
+  const member = await client.member.findUnique({ where: { id: memberId }, include: { portalAccount: true } });
   assertBiz(member, "Không tìm thấy hội viên");
   assertBiz(member.status === "ACTIVE", "Hội viên đã ngừng hoạt động");
   assertBiz(member.portalAccount?.isActive !== false, "Tài khoản cổng đang khóa, mở khóa trước khi cấp mã");
@@ -28,9 +28,9 @@ export async function issueActivationCode(memberId: number, now: Date = new Date
   const data = {
     passwordHash: null,
     activationHash: await bcrypt.hash(code, 10),
-    activationExpiresAt: new Date(now.getTime() + (await getNumber("PORTAL_ACTIVATION_HOURS", now)) * 3_600_000),
+    activationExpiresAt: new Date(now.getTime() + (await getNumber("PORTAL_ACTIVATION_HOURS", now, client)) * 3_600_000),
   };
-  await db.memberAccount.upsert({
+  await client.memberAccount.upsert({
     where: { memberId },
     create: { memberId, ...data },
     update: { ...data, sessionVersion: { increment: 1 } },

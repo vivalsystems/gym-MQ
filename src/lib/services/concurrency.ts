@@ -18,6 +18,7 @@ const LOCKABLE = {
   classSession: "ClassSession",
   employee: "Employee",
   payment: "Payment",
+  registration: "OnlineRegistration",
 } as const;
 
 export type LockTarget = keyof typeof LOCKABLE;

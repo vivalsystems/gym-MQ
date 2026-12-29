@@ -8,6 +8,8 @@ export type PtPattern = { weekdays: number[]; startTime: string; durationMin: nu
 export const WEEKDAYS = [1, 2, 3, 4, 5, 6, 0];
 export const WEEKDAY_SHORT: Record<number, string> = { 1: "T2", 2: "T3", 3: "T4", 4: "T5", 5: "T6", 6: "T7", 0: "CN" };
 export const PT_DURATIONS = [60, 90];
+/** Giờ bắt đầu chọn được trên form: 05:00 đến 21:30, cách 30 phút. */
+export const START_TIMES = Array.from({ length: 34 }, (_, i) => `${String(5 + Math.floor(i / 2)).padStart(2, "0")}:${i % 2 ? "30" : "00"}`);
 
 const order = (d: number) => (d === 0 ? 7 : d);
 const minutes = (t: string) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3));

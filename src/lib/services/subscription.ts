@@ -70,6 +70,8 @@ export type CreateSubscriptionInput = {
   trainerId: number | null;
   initialPayment: number;
   paymentMethod: string;
+  /** Ghi chú trên phiếu thu đầu tiên; mặc định "Thu khi đăng ký" */
+  paymentNote?: string;
   receivedById: number | null;
   createdAt?: Date; // dùng cho dữ liệu mẫu
   /** Khóa chống gửi lặp do form sinh (BR-24). */
@@ -135,7 +137,7 @@ export async function createSubscriptionTx(tx: Tx, input: CreateSubscriptionInpu
       method: input.paymentMethod,
       paidAt: input.createdAt ?? new Date(),
       receivedById: input.receivedById,
-      note: "Thu khi đăng ký",
+      note: input.paymentNote ?? "Thu khi đăng ký",
     });
   }
   let plan: PlanResult | null = null;

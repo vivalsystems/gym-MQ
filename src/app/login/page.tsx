@@ -76,6 +76,10 @@ export default async function LoginPage() {
             <Icon name="qr-code" className="h-4 w-4" />
             Hội viên: xem gói, đặt lớp, mã QR check-in
           </Link>
+          <Link href="/dang-ky" className="mt-2 flex items-center gap-2 text-sm font-medium text-brand-600 hover:text-brand-700">
+            <Icon name="id-card" className="h-4 w-4" />
+            Khách mới: đăng ký hội viên trực tuyến
+          </Link>
           <Link href="/tu-van" className="mt-2 flex items-center gap-2 text-sm font-medium text-brand-600 hover:text-brand-700">
             <Icon name="message-circle" className="h-4 w-4" />
             Khách hàng: hỏi đáp gói tập, lịch lớp, tra cứu gói

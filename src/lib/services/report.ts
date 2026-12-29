@@ -1,6 +1,7 @@
 import { db } from "../db";
 import { addDays, addMonthsPeriod, periodOf, periodRange, today, vnParts } from "../dates";
 import { getNumber } from "../settings";
+import { ASSUMED_PAYMENT, REAL_PAYMENT } from "./payment";
 import { paidMap, syncSubscriptionStatuses } from "./subscription";
 
 /** Danh sách công nợ: đăng ký chưa hủy có finalAmount > đã thu. BR-04 */
@@ -42,7 +43,7 @@ export async function revenueByMonth(months = 6) {
   const firstPeriod = addMonthsPeriod(current, -(months - 1));
   const { from } = periodRange(firstPeriod);
   const payments = await db.payment.findMany({
-    where: { status: "VALID", paidAt: { gte: from } },
+    where: { ...REAL_PAYMENT, paidAt: { gte: from } },
     select: { amount: true, paidAt: true },
   });
   const subs = await db.subscription.findMany({
@@ -66,8 +67,9 @@ export async function dashboardStats() {
   await syncSubscriptionStatuses();
   const t = today();
   const { from, to } = periodRange(periodOf(t));
-  const [revAgg, checkinsToday, activeMembers, debts, expiring, newMembers, recentCheckins] = await Promise.all([
-    db.payment.aggregate({ where: { status: "VALID", paidAt: { gte: from, lt: to } }, _sum: { amount: true } }),
+  const [revAgg, assumedAgg, checkinsToday, activeMembers, debts, expiring, newMembers, recentCheckins] = await Promise.all([
+    db.payment.aggregate({ where: { ...REAL_PAYMENT, paidAt: { gte: from, lt: to } }, _sum: { amount: true } }),
+    db.payment.aggregate({ where: { ...ASSUMED_PAYMENT, paidAt: { gte: from, lt: to } }, _sum: { amount: true } }),
     db.checkIn.count({ where: { checkInAt: { gte: t, lt: addDays(t, 1) } } }),
     activeMemberCount(),
     debtList(),
@@ -82,6 +84,8 @@ export async function dashboardStats() {
   ]);
   return {
     revenueMonth: revAgg._sum.amount ?? 0,
+    /** BR-37: không nằm trong revenueMonth */
+    assumedMonth: assumedAgg._sum.amount ?? 0,
     checkinsToday,
     activeMembers,
     totalDebt: debts.reduce((s, d) => s + d.debt, 0),
@@ -95,11 +99,12 @@ export async function dashboardStats() {
 /** Báo cáo trong kỳ: doanh thu theo gói, theo phương thức; check-in theo khung giờ và thứ. */
 export async function periodReport(period: string) {
   const { from, to } = periodRange(period);
-  const inPeriod = { status: "VALID", paidAt: { gte: from, lt: to } };
+  const paidAt = { gte: from, lt: to };
   // Tên gói lấy bằng truy vấn riêng: include qua khóa ngoại kép truyền từng cặp id, vượt giới hạn của SQLite khi tháng
   // có hơn khoảng 1.000 phiếu thu (ADR-014)
-  const [payments, subs] = await Promise.all([
-    db.payment.findMany({ where: inPeriod, select: { subscriptionId: true, amount: true, method: true } }),
+  const [payments, assumed, subs] = await Promise.all([
+    db.payment.findMany({ where: { ...REAL_PAYMENT, paidAt }, select: { subscriptionId: true, amount: true, method: true } }),
+    db.payment.aggregate({ where: { ...ASSUMED_PAYMENT, paidAt }, _sum: { amount: true }, _count: true }),
     db.subscription.findMany({ select: { id: true, packageName: true } }),
   ]);
   const packageOf = new Map(subs.map((s) => [s.id, s.packageName]));
@@ -130,6 +135,8 @@ export async function periodReport(period: string) {
   return {
     total: payments.reduce((s, p) => s + p.amount, 0),
     paymentCount: payments.length,
+    /** BR-37: phiếu giả định, đứng ngoài mọi số doanh thu ở trên */
+    assumed: { total: assumed._sum.amount ?? 0, count: assumed._count },
     byPackage: [...byPackage].map(([name, amount]) => ({ name, amount })).sort((a, b) => b.amount - a.amount),
     byMethod: [...byMethod].map(([method, amount]) => ({ method, amount })),
     byHour: byHour.filter((h) => h.hour >= 5 && h.hour <= 22),

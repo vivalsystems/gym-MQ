@@ -1,5 +1,5 @@
 /**
- * Kịch bản kiểm thử chức năng tự động (end-to-end) GymApp - TC01..TC33.
+ * Kịch bản kiểm thử chức năng tự động (end-to-end) GymApp - TC01..TC35.
  * Yêu cầu: app đang chạy tại BASE_URL (mặc định http://localhost:3000) với dữ liệu mẫu vừa seed,
  * máy có Google Chrome. Chạy: npm run test:e2e
  * Biến môi trường: BASE_URL, CHROME_PATH (đường dẫn chrome nếu không dùng channel "chrome").
@@ -369,6 +369,58 @@ ok("TC23 Sale chỉ thấy đăng ký của mình, không vào Phiếu thu", ngu
   await hv.getByText("buổi bù").waitFor();
   const sau = await hv.locator("[data-testid=buoi-pt]").allInnerTexts();
   ok("TC33b Hội viên báo nghỉ trước hạn: không trừ buổi, có buổi bù", sau.length === 12 && !sau.some((x) => x.split("\n")[0] === cuoi) && (await hv.locator("main").innerText()).includes("12/12 buổi"));
+  await ctx.close(); await p.context().close();
+}
+// TC34–TC35 (BR-36, BR-37): khách tự đăng ký, lễ tân duyệt, app giả định đã thu đủ tiền
+{
+  const ctx = await b.newContext({ viewport: { width: 390, height: 844 } });
+  const kh = await ctx.newPage();
+  kh.on("pageerror", (e) => results.push("PAGEERROR " + e.message));
+  const gui = async (ten, sdt, goi) => {
+    await kh.goto(B + "/dang-ky");
+    await kh.fill("input[name=fullName]", ten); await kh.fill("input[name=phone]", sdt);
+    await kh.locator("label", { hasText: goi }).click();
+    for (const t of ["T2", "T4", "T6"]) await kh.locator("label:has(input[name=weekdays])", { hasText: t }).click();
+    await kh.selectOption("select[name=startTime]", "11:00");
+    await kh.check("input[name=consent]");
+    await kh.click("button:has-text('Gửi đăng ký')");
+    return kh.locator("[role=status]").innerText();
+  };
+  const sdt = "05" + String(Date.now()).slice(-8);
+  const moi = await gui("Đỗ Đăng Ký Mới", sdt, "PT 12 buổi");
+  const trung = await gui("Người Lạ Dò Số", phone, "Gói 1 tháng"); // số của hội viên TC02
+  await kh.goto(B + "/duyet-dang-ky");
+  ok("TC34 Khách đăng ký không cần đăng nhập; số đã là hội viên nhận câu trả lời y hệt", moi.includes("đã nhận thông tin") && moi === trung && kh.url().includes("/login"));
+
+  const p = await login("letan");
+  const baoTin = await p.locator("main").innerText();
+  await p.goto(B + "/duyet-dang-ky");
+  const the = (ten) => p.locator("[data-testid=dang-ky]", { hasText: ten });
+  const biChan = (await the("Người Lạ Dò Số").innerText()).includes("đã có hồ sơ") && (await the("Người Lạ Dò Số").locator("button:has-text('Duyệt')").count()) === 0;
+  const t = the("Đỗ Đăng Ký Mới");
+  await t.locator("button:has-text('Kiểm tra HLV rảnh')").click();
+  const goiY = t.locator("select[name=trainerId] option", { hasText: "đủ 12 buổi" });
+  await goiY.first().waitFor({ state: "attached" });
+  await t.locator("select[name=trainerId]").selectOption(await goiY.first().getAttribute("value"));
+  await t.locator("button:has-text('Duyệt')").click();
+  await t.getByText("Mã kích hoạt:").waitFor();
+  await t.getByText("Đã duyệt", { exact: true }).waitFor(); // trang đã tải lại mà mã vẫn còn trên thẻ
+  const kq = await t.innerText();
+  const ma = kq.match(/Mã kích hoạt: (\d{4} \d{4})/)?.[1] ?? "";
+  await t.locator("a[href^='/subscriptions/']").click(); await p.waitForURL(/\/subscriptions\/\d+/);
+  const dk = await p.locator("main").innerText();
+  await p.goto(B + (await p.locator("a[href*='/print']").first().getAttribute("href")));
+  const phieu = await p.locator("article").innerText();
+  await p.goto(B + "/payments");
+  const ds = await p.locator("main").innerText();
+  ok("TC35 Duyệt: tạo hồ sơ, gói hiệu lực hết nợ, đủ 12 buổi, phiếu thu giả định tách khỏi doanh thu; số trùng bị chặn",
+    baoTin.includes("đăng ký hội viên trực tuyến chờ") && biChan && kq.includes("Đã xếp 12 buổi") && dk.includes("Đang hiệu lực") && /Còn nợ\s+0 đ/.test(dk) && phieu.includes("GIẢ ĐỊNH") && ds.includes("1 phiếu giả định đã thu, 3.600.000 đ"));
+
+  await kh.goto(B + "/hoi-vien/kich-hoat");
+  await kh.fill("input[name=keyword]", sdt); await kh.fill("input[name=code]", ma);
+  await kh.fill("input[name=password]", "matkhau-e2e"); await kh.fill("input[name=confirm]", "matkhau-e2e");
+  await kh.click("button[type=submit]"); await kh.waitForURL(/\/hoi-vien$/);
+  ok("TC35b Khách kích hoạt cổng bằng mã vừa nhận", (await kh.locator("main").innerText()).includes("PT 12 buổi"));
   await ctx.close(); await p.context().close();
 }
 // TC27 BR-26: dò mật khẩu bị tạm khóa (tài khoản giả, không ảnh hưởng tài khoản demo; chạy cuối cùng)

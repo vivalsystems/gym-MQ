@@ -3,6 +3,8 @@ import { requireSession } from "@/lib/auth";
 import { dashboardStats, revenueByMonth } from "@/lib/services/report";
 import { money, fmtDate, fmtTime, fmtPeriod } from "@/lib/format";
 import { addDays, diffDays, periodOf, today } from "@/lib/dates";
+import { canAccess } from "@/lib/permissions";
+import { pendingRegistrationCount } from "@/lib/services/registration";
 import { getNumber } from "@/lib/settings";
 import { paidMap } from "@/lib/services/subscription";
 import { db } from "@/lib/db";
@@ -109,14 +111,23 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
     );
   }
 
-  const [s, rev] = await Promise.all([dashboardStats(), revenueByMonth(6)]);
+  const [s, rev, waiting] = await Promise.all([
+    dashboardStats(),
+    revenueByMonth(6),
+    canAccess(session.role, "/duyet-dang-ky") ? pendingRegistrationCount() : 0,
+  ]);
   const t = today();
   return (
     <div>
       {deniedBanner}
       <PageHeader title="Tổng quan" subtitle={`Hôm nay ${fmtDate(t)}`} />
+      {waiting > 0 && (
+        <Link href="/duyet-dang-ky" className="mb-4 block rounded-lg bg-amber-50 p-3 text-sm font-medium text-amber-800 hover:bg-amber-100">
+          Có {waiting} đăng ký hội viên trực tuyến chờ gọi xác nhận. Mở danh sách
+        </Link>
+      )}
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        <Stat label="Doanh thu thực thu tháng này" value={money(s.revenueMonth)} tone="green" icon="banknote" />
+        <Stat label="Doanh thu thực thu tháng này" value={money(s.revenueMonth)} hint={s.assumedMonth > 0 ? `Chưa gồm ${money(s.assumedMonth)} giả định đã thu` : undefined} tone="green" icon="banknote" />
         <Stat label="Hội viên đang tập" value={s.activeMembers} hint={`${s.newMembers} hội viên mới trong tháng`} icon="users" />
         <Stat label="Lượt check-in hôm nay" value={s.checkinsToday} tone="amber" icon="user-check" />
         <Stat label="Tổng công nợ" value={money(s.totalDebt)} hint={`${s.debtCount} đăng ký còn nợ`} tone="red" icon="wallet" />

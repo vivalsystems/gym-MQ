@@ -3,14 +3,17 @@
 import { useState } from "react";
 import { PtSlotPicker, type SlotSearch } from "@/components/pt-slot-picker";
 import { Field, inputCls } from "@/components/ui";
+import type { PtPattern } from "@/lib/pt-pattern";
 
 type Pkg = { id: number; label: string; type: string };
 
 /** Ô chọn gói; gói PT thì hiện thêm phần chọn HLV và khung giờ cố định (BR-33). */
-export function PackageFields({ packages, trainers, search }: {
+export function PackageFields({ packages, trainers, search, initial }: {
   packages: Pkg[]; trainers: { id: number; fullName: string }[]; search: (fd: FormData) => Promise<SlotSearch>;
+  /** Gói và khung giờ khách đã chọn khi đăng ký trực tuyến (BR-36) */
+  initial?: { packageId: number; pattern: PtPattern };
 }) {
-  const [packageId, setPackageId] = useState("");
+  const [packageId, setPackageId] = useState(String(initial?.packageId ?? ""));
   const [fixed, setFixed] = useState(true);
   const isPt = packages.find((p) => String(p.id) === packageId)?.type === "PT";
   return (
@@ -28,7 +31,7 @@ export function PackageFields({ packages, trainers, search }: {
             Chốt lịch PT cố định theo giờ của học viên
           </label>
           {fixed ? (
-            <PtSlotPicker trainers={trainers} search={search} />
+            <PtSlotPicker trainers={trainers} search={search} initial={initial?.pattern} />
           ) : (
             <Field label="Huấn luyện viên (bắt buộc với gói PT)">
               <select name="trainerId" className={inputCls}>

@@ -56,6 +56,8 @@ Công cụ: trình chạy kiểm thử có sẵn của Node.js (`node:test`, `no
 | Giữ chân | Mức nguy cơ | BR-29 | Nghỉ 6 ngày: không; 7 và 13 ngày: trung bình; 14 ngày: cao; tần suất giảm đúng 50%: trung bình |
 | Giữ chân | Không báo nhầm | BR-29 | Người mới, đang bảo lưu, vừa hết bảo lưu, có buổi PT gần đây: không vào danh sách |
 | Lịch PT | Lịch cố định (11 ca) | BR-33, BR-01, BR-18, BR-27 | Gói 6 buổi, 2 thứ: sinh đúng 6 buổi; HLV vướng 1 ngày: báo ngày đó, dời sang ngày sau; khung không đủ chỗ: không bán; đổi khung giữa khóa: buổi đã tập và buổi trong 12 giờ tới giữ nguyên; bảo lưu 7 ngày: các buổi tự dời |
+| Đăng ký trực tuyến | Khách gửi (4 ca), lễ tân duyệt (4 ca) | BR-36 | Thiếu đồng ý bị từ chối; số trùng không lộ cho khách và bị chặn khi duyệt; duyệt lỗi thì không tạo gì; từ chối xóa dữ liệu cá nhân |
+| Phiếu giả định | Báo cáo, thay bằng tiền thật (2 ca) | BR-37, BR-17, BR-30 | Phiếu giả định 600.000 đ: doanh thu không đổi, báo riêng 600.000 đ; hủy rồi thu tiền mặt: doanh thu tăng 600.000 đ |
 | Lịch PT | Vắng, báo nghỉ (4 ca) | BR-35, BR-30 | Báo đúng 12 giờ trước: không trừ, có buổi bù; trễ hơn: từ chối; vắng: trừ 1 buổi, hoa hồng 300.000 × 40% = 120.000 đ, tham số 0.5 thì 60.000 đ; tắt trừ buổi: gói giữ nguyên |
 | Lịch PT | Yêu cầu lịch tập (3 ca) | BR-34, BR-25 | Đủ vòng gửi, đề nghị, gửi lại, đồng ý; đồng ý phương án cũ bị từ chối; hội viên khác không đọc, không thao tác được |
 
@@ -100,6 +102,9 @@ Môi trường lần chạy: Node.js 22, Next.js 16.5.3, SQLite, Chrome; ngày 2
 | TC32 | Lễ tân bán gói PT 12 buổi, khung Thứ 2, 4, 6 lúc 13:00 | UC25, BR-33 | Gợi ý HLV rảnh; sinh đủ 12 buổi | Đạt |
 | TC33 | Hội viên xin 14:00, lễ tân đề nghị 12:00, hội viên đồng ý | UC26, BR-34 | Các buổi chưa tập chuyển sang 12:00 | Đạt |
 | TC33b | Hội viên báo nghỉ buổi cuối | UC27, BR-35 | Không trừ buổi, có buổi bù | Đạt |
+| TC34 | Khách chưa đăng nhập gửi đăng ký bằng số mới, rồi bằng số của một hội viên; mở `/duyet-dang-ky` | UC28, BR-36 | Hai câu trả lời giống hệt nhau; trang duyệt chuyển về đăng nhập | Đạt |
+| TC35 | Lễ tân duyệt đăng ký gói PT 12 buổi | UC29, BR-36, BR-37 | Tạo hồ sơ, gói hiệu lực, còn nợ 0 đ, xếp 12 buổi; phiếu in có dấu "GIẢ ĐỊNH", không vào tổng thực thu; số trùng không duyệt được | Đạt |
+| TC35b | Khách kích hoạt cổng bằng mã vừa nhận | UC22, BR-28 | Vào được cổng, thấy gói PT 12 buổi | Đạt |
 
 Kiểm tra bổ sung: `npm run build` không lỗi kiểu (TypeScript strict), `eslint` không cảnh báo; 17 trang chính tải mã 200, không lỗi JavaScript phía trình duyệt; cài mới từ repo (`git clone` → `npm install` → `npm run setup` → `npm run build`) thành công.
 

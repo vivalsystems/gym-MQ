@@ -94,6 +94,7 @@ Ký hiệu: **F** toàn quyền, **C** tạo + xem, **R** chỉ xem, **O** chỉ
 | Lịch lớp `/classes` | F | C (đặt chỗ) | O (điểm danh) | – | – |
 | Buổi PT `/pt` | F | C | O (xác nhận) | – | – |
 | Yêu cầu lịch tập `/yeu-cau-lich`, lịch PT cố định | F | F | – | – | – |
+| Đăng ký trực tuyến `/duyet-dang-ky` | F | F | – | – | – |
 | Nhân viên `/employees` | F | – | – | R | – |
 | Chấm công `/attendance` | F | – | – | F | – |
 | Hoa hồng `/commissions` | F | – | O | F | O |
@@ -101,6 +102,8 @@ Ký hiệu: **F** toàn quyền, **C** tạo + xem, **R** chỉ xem, **O** chỉ
 | Báo cáo `/reports` | F | – | – | F | – |
 | Tham số `/settings` | F | – | – | R | – |
 | Nhật ký thao tác `/audit` | R | – | – | – | – |
+
+Trang đăng ký hội viên `/dang-ky` là trang công khai (BR-36): chỉ ghi vào bảng chờ `OnlineRegistration`, không đọc hay trả lời gì về hội viên.
 
 Chatbot tư vấn `/tu-van` là trang công khai dành cho khách hàng, nằm ngoài ma trận trên: `proxy.ts` cho qua không cần phiên đăng nhập; chỉ đọc dữ liệu công khai và gói của chính hội viên khi khớp mã + số điện thoại (BR-22).
 
@@ -143,6 +146,8 @@ Cổng hội viên `/hoi-vien` cũng nằm ngoài ma trận (BR-28, ADR-011): t�
 | SC28 | Cổng hội viên: gói của tôi | `/hoi-vien/goi-tap` | gói, công nợ, phiếu thu, lượt vào |
 | SC29 | Yêu cầu lịch tập | `/yeu-cau-lich` | phương án đang chờ, HLV rảnh hay vướng, đồng ý / đề nghị giờ khác / ghi chú / từ chối (BR-34) |
 | SC30 | Cổng hội viên: lịch PT | `/hoi-vien/lich-pt` | buổi sắp tới, báo nghỉ, gửi và trả lời yêu cầu lịch tập (BR-34, BR-35) |
+| SC31 | Đăng ký hội viên trực tuyến | `/dang-ky` (công khai) | họ tên, số điện thoại, gói, giờ muốn tập, ô đồng ý xử lý dữ liệu cá nhân (BR-36) |
+| SC32 | Duyệt đăng ký trực tuyến | `/duyet-dang-ky` | đăng ký chờ, hồ sơ trùng số, chọn gói, HLV, khung giờ, duyệt / từ chối; mã kích hoạt hiện một lần (BR-36, BR-37) |
 
 ## 7. Chatbot tư vấn khách hàng
 

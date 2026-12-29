@@ -113,6 +113,38 @@ model Member {
   ptSessions    PtSession[]
   ptRequests    PtScheduleRequest[]
   portalAccount MemberAccount?
+  registration  OnlineRegistration?
+}
+
+/// Đăng ký hội viên trực tuyến (BR-36, ADR-016): khách tự điền trên trang công khai /dang-ky, lễ tân gọi xác nhận rồi duyệt.
+/// status: PENDING | APPROVED | REJECTED. Chỉ khi duyệt mới sinh Member, Subscription, Payment.
+model OnlineRegistration {
+  id             Int           @id @default(autoincrement())
+  status         String        @default("PENDING")
+  /// Từ chối thì xóa họ tên, số điện thoại, ghi chú (đã hết mục đích xử lý dữ liệu)
+  fullName       String?
+  phone          String?
+  packageId      Int
+  package        Package       @relation(fields: [packageId], references: [id])
+  /// Giờ muốn tập, cùng cách ghi với lịch PT cố định (BR-33)
+  weekdays       String
+  startTime      String
+  note           String?
+  /// Thời điểm khách tích ô đồng ý và phiên bản nội dung đã đồng ý
+  consentAt      DateTime
+  consentVersion String
+  /// = phone khi còn chờ, NULL khi đã xử lý: CSDL chặn hai đăng ký chờ cùng một số (giống CheckIn.openDay)
+  openPhone      String?       @unique
+  createdAt      DateTime      @default(now())
+  handledAt      DateTime?
+  handledBy      String?
+  rejectReason   String?
+  memberId       Int?          @unique
+  member         Member?       @relation(fields: [memberId], references: [id])
+  subscriptionId Int?          @unique
+  subscription   Subscription? @relation(fields: [subscriptionId], references: [id])
+
+  @@index([status])
 }
 
 /// Tài khoản cổng hội viên (BR-28, ADR-011), tách hẳn khỏi User của nhân viên. Đăng nhập bằng mã hội viên hoặc SĐT của Member.
@@ -144,6 +176,7 @@ model Package {
   isActive     Boolean @default(true)
 
   subscriptions Subscription[]
+  registrations OnlineRegistration[]
 }
 
 /// Hợp đồng/đăng ký gói của hội viên.
@@ -181,11 +214,12 @@ model Subscription {
   ptStartTime    String?
   ptDurationMin  Int?
 
-  payments   Payment[]
-  checkIns   CheckIn[]
-  ptSessions PtSession[]
-  freezes    SubscriptionFreeze[]
-  ptRequests PtScheduleRequest[]
+  payments     Payment[]
+  checkIns     CheckIn[]
+  ptSessions   PtSession[]
+  freezes      SubscriptionFreeze[]
+  ptRequests   PtScheduleRequest[]
+  registration OnlineRegistration?
 
   /// Đích của khóa ngoại kép (ADR-008): phiếu thu, lượt check-in, buổi PT tham chiếu (id, memberId)
   @@unique([id, memberId])
@@ -208,7 +242,7 @@ model SubscriptionFreeze {
   @@index([subscriptionId])
 }
 
-/// Phiếu thu. method: CASH | TRANSFER | CARD. status: VALID | VOID
+/// Phiếu thu. method: CASH | TRANSFER | CARD | ASSUMED (giả định đã thu khi duyệt đăng ký trực tuyến, BR-37). status: VALID | VOID
 /// Không xóa phiếu thu: hủy bằng status = VOID, lưu lý do và thời điểm.
 model Payment {
   id             Int          @id @default(autoincrement())

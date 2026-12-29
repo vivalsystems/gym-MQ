@@ -25,7 +25,7 @@ Trong phạm vi:
 | M08 | Hoa hồng và lương | Hoa hồng sale, hoa hồng PT, bảng lương đơn giản hóa theo kỳ |
 | M09 | Báo cáo | Dashboard, doanh thu, công nợ, hội viên, check-in, hoa hồng |
 | M10 | Hệ thống | Đăng nhập, phân quyền theo vai trò, bảng tham số, nhật ký thao tác, chatbot tư vấn khách hàng |
-| M12 | Cổng hội viên | Hội viên xem gói, công nợ, lịch; tự đặt lớp; lấy mã QR check-in |
+| M12 | Cổng hội viên | Khách mới đăng ký trực tuyến; hội viên xem gói, công nợ, lịch; tự đặt lớp; lấy mã QR check-in |
 
 Ngoài phạm vi (nêu trong phần hướng phát triển): ứng dụng di động cài đặt cho hội viên, thanh toán online, nhiều chi nhánh, BHXH bắt buộc và thuế TNCN trong bảng lương, tích hợp máy chấm công/cửa từ, hóa đơn điện tử.
 
@@ -109,6 +109,8 @@ Ngoài phạm vi (nêu trong phần hướng phát triển): ứng dụng di đ�
 - FR-12.4 Hội viên tự đặt và hủy chỗ lớp nhóm (BR-32).
 - FR-12.5 Hội viên gửi yêu cầu lịch tập PT, thương lượng khung giờ với lễ tân, đồng ý để hệ thống xếp lịch (BR-34).
 - FR-12.6 Hội viên xem lịch PT và báo nghỉ trước hạn (BR-35).
+- FR-12.7 Khách chưa có tài khoản đăng ký hội viên tại `/dang-ky`: họ tên, số điện thoại, gói, giờ muốn tập, đồng ý xử lý dữ liệu cá nhân (BR-36).
+- FR-12.8 Lễ tân nhận báo có đăng ký mới, gọi xác nhận, duyệt hoặc từ chối; duyệt thì hệ thống giả định đã thu đủ tiền và kích hoạt gói (BR-36, BR-37).
 
 ## 4. Yêu cầu phi chức năng
 

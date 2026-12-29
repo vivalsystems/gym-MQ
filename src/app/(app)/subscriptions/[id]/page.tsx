@@ -8,7 +8,7 @@ import { ACTION_ROLES } from "@/lib/permissions";
 import { fmtDate, fmtDateTime, money } from "@/lib/format";
 import { getNumber } from "@/lib/settings";
 import { addDays, parseDateInput, toDateInput, toDateTimeInput, today } from "@/lib/dates";
-import { FREEZE_STATUS_LABEL, PAYMENT_METHOD_LABEL, SESSION_STATUS_LABEL, SUB_STATUS_LABEL } from "@/lib/constants";
+import { FREEZE_STATUS_LABEL, ASSUMED_METHOD, PAYMENT_METHOD_LABEL, SESSION_STATUS_LABEL, SUB_STATUS_LABEL } from "@/lib/constants";
 import { paidAmount, syncSubscriptionStatuses } from "@/lib/services/subscription";
 import { ActionForm } from "@/components/action-form";
 import { Badge, Card, Field, PageHeader, Table, inputCls, td, tdNum } from "@/components/ui";
@@ -106,6 +106,11 @@ export default async function SubscriptionDetailPage({ params, searchParams }: P
               </tr>
             ))}
           </Table>
+          {s.payments.some((p) => p.status === "VALID" && p.method === ASSUMED_METHOD) && (
+            <p className="mt-3 rounded-lg bg-amber-50 p-3 text-sm text-amber-800">
+              Phiếu giả định đã thu không tính vào doanh thu. Khi nhận tiền thật: Kế toán hoặc Quản lý hủy phiếu này, rồi lập phiếu thu theo số tiền thực nhận.
+            </p>
+          )}
           {debt > 0 && s.status !== "CANCELLED" && has(ACTION_ROLES.paymentWrite, session.role) && (
             <div className="mt-4 border-t pt-3">
               <h3 className="mb-2 text-sm font-semibold">Lập phiếu thu</h3>

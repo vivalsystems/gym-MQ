@@ -44,6 +44,15 @@ export const PAYMENT_METHOD_LABEL: Record<string, string> = {
   CASH: "Tiền mặt",
   TRANSFER: "Chuyển khoản",
   CARD: "Thẻ",
+  ASSUMED: "Giả định đã thu",
+};
+/** BR-37: phiếu thu do hệ thống giả định khi duyệt đăng ký trực tuyến. Không nằm trong PAYMENT_METHODS nên không form thu tiền nào chọn được. */
+export const ASSUMED_METHOD = "ASSUMED";
+
+export const REGISTRATION_STATUS_LABEL: Record<string, string> = {
+  PENDING: "Chờ xác nhận",
+  APPROVED: "Đã duyệt",
+  REJECTED: "Đã từ chối",
 };
 
 export const SESSION_STATUS_LABEL: Record<string, string> = {
@@ -105,6 +114,7 @@ export const AUDIT_ACTION_LABEL: Record<string, string> = {
   BOOK: "Đặt chỗ lớp",
   SCHEDULE: "Xếp lịch PT",
   NEGOTIATE: "Trao đổi lịch tập",
+  REJECT: "Từ chối",
 };
 
 export const PT_REQUEST_STATUS_LABEL: Record<string, string> = {

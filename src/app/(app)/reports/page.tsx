@@ -26,7 +26,7 @@ export default async function ReportsPage({ searchParams }: PageProps<"/reports"
         </>}
       />
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        <Stat label="Doanh thu thực thu" value={money(r.total)} tone="green" icon="banknote" />
+        <Stat label="Doanh thu thực thu" value={money(r.total)} hint={r.assumed.count > 0 ? `Chưa gồm ${money(r.assumed.total)} giả định đã thu (${r.assumed.count} phiếu)` : undefined} tone="green" icon="banknote" />
         <Stat label="Số phiếu thu" value={r.paymentCount} icon="clipboard-list" />
         <Stat label="Hội viên mới" value={r.newMembers} tone="amber" icon="trending-up" />
         <Stat label="Lượt check-in" value={r.checkinCount} icon="user-check" />

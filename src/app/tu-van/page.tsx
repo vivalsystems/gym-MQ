@@ -28,6 +28,7 @@ export default async function ConsultPage() {
               {[hours && `Mở cửa ${hours}`, phone && `Hotline ${phone}`].filter(Boolean).join(" · ")}
             </div>
           </div>
+          <Link href="/dang-ky" className="rounded-lg bg-brand-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-brand-700">Đăng ký hội viên</Link>
           <Link href="/hoi-vien/dang-nhap" className="text-xs text-slate-300 hover:text-white">Cổng hội viên</Link>
           <Link href="/login" className="text-xs text-slate-400 hover:text-white">Nhân viên đăng nhập</Link>
         </div>

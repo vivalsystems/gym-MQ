@@ -29,6 +29,7 @@ describe("Tranh chấp đồng thời trên PostgreSQL", { skip }, async () => {
   const { activatePortal, issueActivationCode } = await import("../../src/lib/services/portal-account");
   const { BusinessError } = await import("../../src/lib/services/errors");
   const { acceptRequest, submitRequest } = await import("../../src/lib/services/pt-request");
+  const { approveRegistration, submitRegistration } = await import("../../src/lib/services/registration");
   const { substituteTrainer } = await import("../../src/lib/services/day-thay");
   let base: Awaited<ReturnType<typeof seedBasics>>;
   const T = today();
@@ -187,5 +188,21 @@ describe("Tranh chấp đồng thời trên PostgreSQL", { skip }, async () => {
     const day = "2099-01-01";
     await db.checkIn.create({ data: { memberId: m.id, subscriptionId: s.id, checkInAt: new Date(), openDay: day } });
     await assert.rejects(db.checkIn.create({ data: { memberId: m.id, subscriptionId: s.id, checkInAt: new Date(), openDay: day } }));
+  });
+
+  // Đặt cuối: duyệt sinh mã hội viên kế tiếp, còn memberWithSub đặt mã cố định
+  test("BR-36/BR-23: gửi 8 đăng ký cùng số -> 1 đăng ký chờ; 8 lễ tân cùng duyệt -> 1 hội viên, 1 phiếu thu", async () => {
+    const phone = "0977000001";
+    const form = { fullName: "Khách Tranh Chấp", phone, packageId: base.month.id, weekdays: [1], startTime: "18:00", note: null, consent: true };
+    const sent = ok(await settle(Array.from({ length: N }, () => () => submitRegistration(form))));
+    assert.equal(sent.length, N, "khách nào cũng nhận kết quả bình thường");
+    assert.equal(sent.filter((r) => r.value).length, 1);
+    const { id } = await db.onlineRegistration.findUniqueOrThrow({ where: { openPhone: phone } });
+    const rs = await settle(Array.from({ length: N }, () => () =>
+      approveRegistration({ id, packageId: base.month.id, startDate: T, trainerId: null, ptPattern: null, staff: { name: "LT", employeeId: null } })));
+    assert.equal(ok(rs).length, 1);
+    for (const r of rs) if (r.status === "rejected") assert.ok(r.reason instanceof BusinessError, String(r.reason));
+    assert.equal(await db.member.count({ where: { phone } }), 1);
+    assert.equal(await db.payment.count({ where: { member: { phone }, method: "ASSUMED" } }), 1);
   });
 });
