@@ -379,6 +379,7 @@ ok("TC23 Sale chỉ thấy đăng ký của mình, không vào Phiếu thu", ngu
   const gui = async (ten, sdt, goi) => {
     await kh.goto(B + "/dang-ky");
     await kh.fill("input[name=fullName]", ten); await kh.fill("input[name=phone]", sdt);
+    await kh.fill("input[name=password]", "matkhau-e2e"); await kh.fill("input[name=confirm]", "matkhau-e2e");
     await kh.locator("label", { hasText: goi }).click();
     for (const t of ["T2", "T4", "T6"]) await kh.locator("label:has(input[name=weekdays])", { hasText: t }).click();
     await kh.selectOption("select[name=startTime]", "11:00");
@@ -403,10 +404,9 @@ ok("TC23 Sale chỉ thấy đăng ký của mình, không vào Phiếu thu", ngu
   await goiY.first().waitFor({ state: "attached" });
   await t.locator("select[name=trainerId]").selectOption(await goiY.first().getAttribute("value"));
   await t.locator("button:has-text('Duyệt')").click();
-  await t.getByText("Mã kích hoạt:").waitFor();
-  await t.getByText("Đã duyệt", { exact: true }).waitFor(); // trang đã tải lại mà mã vẫn còn trên thẻ
+  await t.getByText("Khách đăng nhập cổng hội viên được ngay").waitFor();
+  await t.getByText("Đã duyệt", { exact: true }).waitFor(); // trang đã tải lại mà kết quả vẫn còn trên thẻ
   const kq = await t.innerText();
-  const ma = kq.match(/Mã kích hoạt: (\d{4} \d{4})/)?.[1] ?? "";
   await t.locator("a[href^='/subscriptions/']").click(); await p.waitForURL(/\/subscriptions\/\d+/);
   const dk = await p.locator("main").innerText();
   await p.goto(B + (await p.locator("a[href*='/print']").first().getAttribute("href")));
@@ -416,11 +416,10 @@ ok("TC23 Sale chỉ thấy đăng ký của mình, không vào Phiếu thu", ngu
   ok("TC35 Duyệt: tạo hồ sơ, gói hiệu lực hết nợ, đủ 12 buổi, phiếu thu giả định tách khỏi doanh thu; số trùng bị chặn",
     baoTin.includes("đăng ký hội viên trực tuyến chờ") && biChan && kq.includes("Đã xếp 12 buổi") && dk.includes("Đang hiệu lực") && /Còn nợ\s+0 đ/.test(dk) && phieu.includes("GIẢ ĐỊNH") && ds.includes("1 phiếu giả định đã thu, 3.600.000 đ"));
 
-  await kh.goto(B + "/hoi-vien/kich-hoat");
-  await kh.fill("input[name=keyword]", sdt); await kh.fill("input[name=code]", ma);
-  await kh.fill("input[name=password]", "matkhau-e2e"); await kh.fill("input[name=confirm]", "matkhau-e2e");
+  await kh.goto(B + "/hoi-vien/dang-nhap");
+  await kh.fill("input[name=keyword]", sdt); await kh.fill("input[name=password]", "matkhau-e2e");
   await kh.click("button[type=submit]"); await kh.waitForURL(/\/hoi-vien$/);
-  ok("TC35b Khách kích hoạt cổng bằng mã vừa nhận", (await kh.locator("main").innerText()).includes("PT 12 buổi"));
+  ok("TC35b Khách đăng nhập cổng ngay sau khi duyệt bằng mật khẩu đặt lúc đăng ký", (await kh.locator("main").innerText()).includes("PT 12 buổi"));
   await ctx.close(); await p.context().close();
 }
 // TC27 BR-26: dò mật khẩu bị tạm khóa (tài khoản giả, không ảnh hưởng tài khoản demo; chạy cuối cùng)

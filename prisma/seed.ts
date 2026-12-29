@@ -172,11 +172,12 @@ async function seedPtRequest() {
 }
 
 /** Hai đăng ký trực tuyến đang chờ duyệt (BR-36): một gói thời hạn, một gói PT. Không gọi rand(), không phát sinh tiền. */
+const REG_PASSWORD = "matkhau123"; // mật khẩu cổng của hai khách mẫu, đăng nhập được sau khi duyệt
 async function seedRegistrations() {
   const pkgs = await db.package.findMany({ orderBy: { id: "asc" } });
   const id = (type: string) => pkgs.find((p) => p.type === type)!.id;
-  await submitRegistration({ fullName: "Trịnh Hoài An", phone: "0868000101", packageId: id("MEMBERSHIP"), weekdays: [2, 4, 6], startTime: "06:30", note: null, consent: true });
-  await submitRegistration({ fullName: "Lương Gia Hân", phone: "0868000102", packageId: id("PT"), weekdays: [1, 3, 5], startTime: "14:00", note: "Lần đầu tập gym, muốn HLV nữ", consent: true });
+  await submitRegistration({ fullName: "Trịnh Hoài An", phone: "0868000101", packageId: id("MEMBERSHIP"), weekdays: [2, 4, 6], startTime: "06:30", note: null, consent: true, password: REG_PASSWORD });
+  await submitRegistration({ fullName: "Lương Gia Hân", phone: "0868000102", packageId: id("PT"), weekdays: [1, 3, 5], startTime: "14:00", note: "Lần đầu tập gym, muốn HLV nữ", consent: true, password: REG_PASSWORD });
 }
 
 async function seedEmployees() {
