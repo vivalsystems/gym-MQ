@@ -3,7 +3,9 @@ import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
-import { crumbsOf } from "../../src/lib/menu";
+import { ROLES } from "../../src/lib/constants";
+import { crumbsOf, MENU, menuOf } from "../../src/lib/menu";
+import { canAccess } from "../../src/lib/permissions";
 
 const APP = join(fileURLToPath(import.meta.url), "..", "..", "..", "src", "app");
 const pages = (dir: string): string[] =>
@@ -34,5 +36,14 @@ test("Mọi trang đều đặt tên tab trình duyệt", () => {
   for (const f of pages(APP)) {
     if (relative(APP, f) === "page.tsx") continue; // chỉ chuyển hướng
     assert.match(readFileSync(f, "utf8"), /export (const metadata|async function generateMetadata)/, `${relative(APP, f)}: thiếu metadata.title`);
+  }
+});
+
+test("Menu mỗi vai: đủ và chỉ gồm mục vai đó có quyền, Việc hôm nay đứng đầu", () => {
+  for (const role of ROLES) {
+    const shown = menuOf(role).flatMap((g) => g.items.map((i) => i.href));
+    const allowed = MENU.map((m) => m.href).filter((h) => canAccess(role, h));
+    assert.deepEqual([...shown].sort(), [...allowed].sort(), role);
+    assert.equal(shown[0], "/dashboard");
   }
 });

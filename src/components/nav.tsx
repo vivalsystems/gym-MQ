@@ -3,24 +3,18 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
-import { crumbsOf, MENU } from "@/lib/menu";
+import { crumbsOf, MENU, type NavGroup } from "@/lib/menu";
 import { Icon } from "./icons";
 
-/** `count`: số việc đang chờ, hiện trong ngoặc sau tên mục. */
-export type NavItem = { href: string; label: string; icon: string; group: string; count?: number };
-
-function NavLinks({ items }: { items: NavItem[] }) {
+function NavLinks({ groups }: { groups: NavGroup[] }) {
   const pathname = usePathname();
-  const groups = [...new Set(items.map((i) => i.group))];
   return (
     <nav className="space-y-3">
       {groups.map((g) => (
-        <div key={g}>
-          <div className="px-3 pb-1 text-[11px] font-semibold uppercase tracking-wider text-slate-500">{g}</div>
+        <div key={g.title}>
+          <div className="px-3 pb-1 text-[11px] font-semibold uppercase tracking-wider text-slate-500">{g.title}</div>
           <div className="space-y-0.5">
-            {items
-              .filter((i) => i.group === g)
-              .map((i) => {
+            {g.items.map((i) => {
                 const active = pathname === i.href || pathname.startsWith(i.href + "/");
                 return (
                   <Link
@@ -32,7 +26,8 @@ function NavLinks({ items }: { items: NavItem[] }) {
                     }`}
                   >
                     <Icon name={i.icon} className={`h-[18px] w-[18px] shrink-0 ${active ? "text-white" : "text-slate-400"}`} />
-                    {i.label}{i.count ? ` (${i.count})` : ""}
+                    <span className="min-w-0 flex-1 truncate">{i.label}</span>
+                    {!!i.count && <span aria-label={`${i.count} việc chờ`} className="rounded-full bg-amber-400 px-2 text-xs font-semibold text-slate-900 tabular-nums">{i.count}</span>}
                   </Link>
                 );
               })}
@@ -76,8 +71,8 @@ function LocationBar() {
  * Khung điều hướng: màn hình >= lg hiện sidebar cố định; màn nhỏ hiện thanh trên cùng (nút menu, tài khoản
  * đang dùng) và ngăn kéo (drawer). `brand` và `footer` do layout (server) truyền vào.
  */
-export function Shell({ items, brand, footer, account, children }: {
-  items: NavItem[];
+export function Shell({ groups, brand, footer, account, children }: {
+  groups: NavGroup[];
   brand: React.ReactNode;
   footer: React.ReactNode;
   account: { name: string; role: string; initials: string };
@@ -89,7 +84,7 @@ export function Shell({ items, brand, footer, account, children }: {
       <div className="mb-4 px-3 pt-1">{brand}</div>
       {/* Bấm một mục menu thì đóng ngăn kéo (màn nhỏ). */}
       <div className="-mx-1 flex-1 overflow-y-auto px-1" onClick={() => setOpen(false)}>
-        <NavLinks items={items} />
+        <NavLinks groups={groups} />
       </div>
       <div className="mt-3 border-t border-white/10 px-3 pt-3">{footer}</div>
     </div>

@@ -107,6 +107,8 @@ Môi trường lần chạy: Node.js 22, Next.js 16.5.3, SQLite, Chrome; ngày 2
 | TC35b | Khách kích hoạt cổng bằng mã vừa nhận | UC22, BR-28 | Vào được cổng, thấy gói PT 12 buổi | Đạt |
 | TC36 | Lễ tân mở hồ sơ hội viên trên khung máy tính bảng dọc 800 × 1280, bấm nút quay lại | NFR giao diện, GYM-TK-04 mục 6 | Thanh trên cùng có tên, vai trò; thanh vị trí ghi "Hội viên / Hồ sơ hội viên"; tên tab là tên hội viên; quay lại về danh sách | Đạt |
 | TC36b | Tab khác đăng nhập tài khoản Quản lý | GYM-TK-04 mục 6 | Tab đang mở tự đổi sang tên và vai trò mới | Đạt |
+| TC37 | Lễ tân và Quản lý đăng nhập | GYM-TK-04 mục 6.1 | Lễ tân thấy việc của mình, không có doanh thu và Tham số; Quản lý có nhóm Thiết lập và số liệu | Đạt |
+| TC37b | Thêm hội viên, đăng ký gói thu trước 100.000 đ, thu nốt, cấp mã cổng | GYM-TK-04 mục 6.2 | Mỗi bước hiện đúng bước kế; tin nhắn gửi khách có đường dẫn kích hoạt | Đạt |
 
 Kiểm tra bổ sung: `npm run build` không lỗi kiểu (TypeScript strict), `eslint` không cảnh báo; 17 trang chính tải mã 200, không lỗi JavaScript phía trình duyệt; cài mới từ repo (`git clone` → `npm install` → `npm run setup` → `npm run build`) thành công.
 

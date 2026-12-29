@@ -1,7 +1,9 @@
 "use client";
 
 import { startTransition, useActionState, useEffect, useRef } from "react";
+import Link from "next/link";
 import type { ActionState } from "@/lib/action";
+import { CopyButton } from "./copy-button";
 
 type Props = {
   action: (prev: ActionState, fd: FormData) => Promise<ActionState>;
@@ -47,7 +49,7 @@ export function ActionForm({
   }, [state, resetOnSuccess]);
 
   if (doneView && state.ok) {
-    return <div role="status" className="rounded-lg bg-emerald-50 p-4 text-sm leading-relaxed whitespace-pre-line text-emerald-800">{state.ok}</div>;
+    return <div role="status" className="rounded-lg bg-emerald-50 p-4 text-sm leading-relaxed whitespace-pre-line text-emerald-800">{state.ok}<FollowUp state={state} /></div>;
   }
   if (closed) return null;
   return (
@@ -76,6 +78,21 @@ export function ActionForm({
         {state.error && <span className="text-sm text-red-600">{state.error}</span>}
         {state.ok && <span className="text-sm text-green-700">{state.ok}</span>}
       </div>
+      <FollowUp state={state} />
     </form>
+  );
+}
+
+/** Việc nên làm ngay sau khi thao tác thành công. */
+function FollowUp({ state }: { state: ActionState }) {
+  if (!state.ok || (!state.next && !state.copy)) return null;
+  return (
+    <div data-testid="buoc-tiep" className="mt-2 rounded-lg border border-brand-200 bg-brand-50 p-3 text-sm text-slate-700">
+      <div className="font-semibold text-brand-700">Bước tiếp theo</div>
+      {state.copy && <><p className="my-2">Gửi khách tin nhắn này:</p><p className="mb-2 rounded-md bg-white p-2.5 break-words whitespace-pre-line select-all">{state.copy}</p><CopyButton text={state.copy} /></>}
+      {state.next && (
+        <Link href={state.next.href} target={state.next.newTab ? "_blank" : undefined} className="mt-2 inline-flex rounded-lg bg-brand-600 px-3.5 py-2 font-medium text-white hover:bg-brand-700">{state.next.label}</Link>
+      )}
+    </div>
   );
 }

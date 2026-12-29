@@ -11,6 +11,7 @@ import { getNumber } from "@/lib/settings";
 import { addDays, parseDateInput, toDateInput, toDateTimeInput, today } from "@/lib/dates";
 import { FREEZE_STATUS_LABEL, ASSUMED_METHOD, PAYMENT_METHOD_LABEL, SESSION_STATUS_LABEL, SUB_STATUS_LABEL } from "@/lib/constants";
 import { paidAmount, syncSubscriptionStatuses } from "@/lib/services/subscription";
+import { NextStep } from "@/components/next-step";
 import { ActionForm } from "@/components/action-form";
 import { Badge, Card, Field, PageHeader, Table, inputCls, td, tdNum } from "@/components/ui";
 import { PtSlotPicker } from "@/components/pt-slot-picker";
@@ -35,7 +36,7 @@ export default async function SubscriptionDetailPage({ params, searchParams }: P
   const s = await db.subscription.findFirst({
     where: within(subscriptionScope(session), { id: Number(id) || -1 }),
     include: {
-      member: true, package: true, saleEmployee: true, trainer: true,
+      member: { include: { portalAccount: { select: { id: true } } } }, package: true, saleEmployee: true, trainer: true,
       payments: { include: { receivedBy: true, commissions: true }, orderBy: { paidAt: "asc" } },
       ptSessions: { include: { trainer: true }, orderBy: { startAt: "asc" } },
       ptRequests: { where: { status: { in: ["PENDING", "OFFERED"] } }, select: { id: true } },
@@ -58,9 +59,17 @@ export default async function SubscriptionDetailPage({ params, searchParams }: P
   const { vuong } = await searchParams;
   const blocked = typeof vuong === "string" ? vuong.split("_").filter((d) => /^\d{4}-\d{2}-\d{2}$/.test(d)) : [];
 
+  const unplanned = left - scheduled;
+  const step =
+    s.status !== "CANCELLED" && debt > 0 && has(ACTION_ROLES.paymentWrite, session.role) ? { text: `thu nốt ${money(debt)}.`, label: "Tới ô thu tiền", href: "#thu-tien" }
+    : s.status === "ACTIVE" && s.packageType === "PT" && unplanned > 0 && canSchedule ? { text: `xếp lịch cho ${unplanned} buổi PT còn lại.`, label: "Xếp lịch", href: "#lich-pt" }
+    : s.status === "ACTIVE" && !s.member.portalAccount && has(ACTION_ROLES.portalAccountWrite, session.role) ? { text: "cấp mã cổng hội viên để khách tự xem gói, đặt lớp và lấy mã QR.", label: "Mở hồ sơ để cấp mã", href: `/members/${s.memberId}#cong-hoi-vien` }
+    : null;
+
   return (
     <div>
       <PageHeader title={`Đăng ký ${s.code}`} subtitle={`Lập ngày ${fmtDateTime(s.createdAt)}`} />
+      {step && <NextStep {...step} />}
       <div className="grid gap-4 lg:grid-cols-3">
         <Card title="Thông tin đăng ký">
           <dl className="grid grid-cols-2 gap-y-1.5 text-sm">
@@ -121,7 +130,7 @@ export default async function SubscriptionDetailPage({ params, searchParams }: P
             </p>
           )}
           {debt > 0 && s.status !== "CANCELLED" && has(ACTION_ROLES.paymentWrite, session.role) && (
-            <div className="mt-4 border-t pt-3">
+            <div id="thu-tien" className="mt-4 border-t pt-3">
               <h3 className="mb-2 text-sm font-semibold">Lập phiếu thu</h3>
               <ActionForm action={addPaymentAction.bind(null, s.id)} submitLabel="Thu tiền" resetOnSuccess>
                 {/* BR-24: khóa chống gửi lặp, sinh mới mỗi lần trang được hiển thị lại */}
@@ -173,7 +182,7 @@ export default async function SubscriptionDetailPage({ params, searchParams }: P
         )}
 
         {s.packageType === "PT" && (
-          <Card title="Buổi PT" className="lg:col-span-3">
+          <div id="lich-pt" className="lg:col-span-3"><Card title="Buổi PT">
             <div className="mb-4 text-sm">
               <p><span className="text-slate-500">Lịch cố định:</span> <span className="font-medium">{pattern ? describePattern(pattern) : "Chưa có, đang xếp từng buổi"}</span></p>
               <p className="mt-1 text-slate-500">Đã dùng {s.sessionsUsed}, đã lên lịch {scheduled}, chưa xếp {Math.max(0, left - scheduled)} buổi.</p>
@@ -223,7 +232,7 @@ export default async function SubscriptionDetailPage({ params, searchParams }: P
                 </ActionForm>
               </div>
             )}
-          </Card>
+          </Card></div>
         )}
       </div>
     </div>

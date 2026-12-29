@@ -1,27 +1,72 @@
-import type { NavItem } from "@/components/nav";
+import type { Role } from "./constants";
 
-/** Menu khu nhân viên. Mỗi vai trò chỉ thấy mục mình có quyền (permissions.ts). */
+/** `count`: số việc đang chờ, hiện cạnh tên mục. */
+export type NavItem = { href: string; label: string; icon: string; count?: number };
+export type NavGroup = { title: string; items: NavItem[] };
+
+/** Mọi mục của khu nhân viên. Vai nào thấy mục nào, theo thứ tự nào: ROLE_MENU bên dưới. */
 export const MENU: NavItem[] = [
-  { href: "/dashboard", label: "Tổng quan", icon: "layout-dashboard", group: "Chung" },
-  { href: "/checkin", label: "Check-in", icon: "user-check", group: "Lễ tân" },
-  { href: "/duyet-dang-ky", label: "Đăng ký trực tuyến", icon: "id-card", group: "Lễ tân" },
-  { href: "/members", label: "Hội viên", icon: "users", group: "Lễ tân" },
-  { href: "/subscriptions", label: "Đăng ký gói", icon: "clipboard-list", group: "Lễ tân" },
-  { href: "/packages", label: "Gói tập", icon: "ticket", group: "Lễ tân" },
-  { href: "/classes", label: "Lịch lớp", icon: "calendar-days", group: "Lịch tập" },
-  { href: "/pt", label: "Lịch PT", icon: "dumbbell", group: "Lịch tập" },
-  { href: "/yeu-cau-lich", label: "Yêu cầu lịch tập", icon: "message-circle", group: "Lịch tập" },
-  { href: "/day-thay", label: "Dạy thay", icon: "repeat", group: "Lịch tập" },
-  { href: "/payments", label: "Phiếu thu", icon: "banknote", group: "Tài chính" },
-  { href: "/debts", label: "Công nợ", icon: "wallet", group: "Tài chính" },
-  { href: "/reports", label: "Báo cáo", icon: "chart-column", group: "Tài chính" },
-  { href: "/employees", label: "Nhân viên", icon: "id-card", group: "Nhân sự" },
-  { href: "/attendance", label: "Chấm công", icon: "clock", group: "Nhân sự" },
-  { href: "/commissions", label: "Hoa hồng", icon: "percent", group: "Nhân sự" },
-  { href: "/payroll", label: "Bảng lương", icon: "calculator", group: "Nhân sự" },
-  { href: "/settings", label: "Tham số", icon: "settings", group: "Hệ thống" },
-  { href: "/audit", label: "Nhật ký thao tác", icon: "history", group: "Hệ thống" },
+  { href: "/dashboard", label: "Việc hôm nay", icon: "layout-dashboard" },
+  { href: "/checkin", label: "Check-in", icon: "user-check" },
+  { href: "/duyet-dang-ky", label: "Đăng ký trực tuyến", icon: "id-card" },
+  { href: "/members", label: "Hội viên", icon: "users" },
+  { href: "/subscriptions", label: "Đăng ký gói", icon: "clipboard-list" },
+  { href: "/packages", label: "Gói tập", icon: "ticket" },
+  { href: "/classes", label: "Lịch lớp", icon: "calendar-days" },
+  { href: "/pt", label: "Lịch PT", icon: "dumbbell" },
+  { href: "/yeu-cau-lich", label: "Yêu cầu lịch tập", icon: "message-circle" },
+  { href: "/day-thay", label: "Dạy thay", icon: "repeat" },
+  { href: "/payments", label: "Phiếu thu", icon: "banknote" },
+  { href: "/debts", label: "Công nợ", icon: "wallet" },
+  { href: "/reports", label: "Báo cáo", icon: "chart-column" },
+  { href: "/employees", label: "Nhân viên", icon: "id-card" },
+  { href: "/attendance", label: "Chấm công", icon: "clock" },
+  { href: "/commissions", label: "Hoa hồng", icon: "percent" },
+  { href: "/payroll", label: "Bảng lương", icon: "calculator" },
+  { href: "/settings", label: "Tham số", icon: "settings" },
+  { href: "/audit", label: "Nhật ký thao tác", icon: "history" },
 ];
+
+/**
+ * Menu của từng vai: việc làm hằng giờ ở trên cùng, việc thỉnh thoảng mới dùng ở dưới.
+ * Đây chỉ là cách sắp xếp; quyền nằm ở permissions.ts. tests/unit/dinh-huong.test.mts bắt hai bên phải khớp nhau.
+ */
+const ROLE_MENU: Record<Role, [title: string, hrefs: string[]][]> = {
+  ADMIN: [
+    ["Việc chính", ["/dashboard", "/reports", "/members", "/subscriptions", "/checkin"]],
+    ["Chờ trả lời", ["/duyet-dang-ky", "/yeu-cau-lich"]],
+    ["Lịch tập", ["/classes", "/pt", "/day-thay"]],
+    ["Tiền và lương", ["/payments", "/debts", "/attendance", "/commissions", "/payroll"]],
+    ["Thiết lập", ["/packages", "/employees", "/settings", "/audit"]],
+  ],
+  RECEPTIONIST: [
+    ["Việc chính", ["/dashboard", "/checkin", "/members", "/subscriptions", "/payments"]],
+    ["Chờ trả lời", ["/duyet-dang-ky", "/yeu-cau-lich"]],
+    ["Lịch tập", ["/classes", "/pt", "/day-thay"]],
+    ["Tra cứu", ["/debts", "/packages"]],
+  ],
+  TRAINER: [
+    ["Việc chính", ["/dashboard", "/pt", "/classes"]],
+    ["Thu nhập của tôi", ["/commissions", "/payroll"]],
+    ["Tra cứu", ["/members", "/subscriptions", "/packages"]],
+  ],
+  ACCOUNTANT: [
+    ["Việc chính", ["/dashboard", "/payments", "/debts", "/attendance", "/payroll"]],
+    ["Báo cáo", ["/reports", "/commissions"]],
+    ["Tra cứu", ["/members", "/subscriptions", "/packages", "/employees", "/settings"]],
+  ],
+  SALES: [
+    ["Việc chính", ["/dashboard", "/members", "/subscriptions", "/packages"]],
+    ["Thu nhập của tôi", ["/commissions", "/payroll"]],
+  ],
+};
+
+export function menuOf(role: Role, counts: Record<string, number> = {}): NavGroup[] {
+  return ROLE_MENU[role].map(([title, hrefs]) => ({
+    title,
+    items: hrefs.map((href) => ({ ...MENU.find((m) => m.href === href)!, count: counts[href] })),
+  }));
+}
 
 /** Tên các trang con nằm trong một mục. Khóa là khuôn route, `*` thay cho mã trên URL. */
 const SUB_PAGES: Record<string, string> = {

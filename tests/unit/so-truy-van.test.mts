@@ -37,6 +37,7 @@ const { affectedSessions } = await import("../../src/lib/services/day-thay");
 const { memberClasses } = await import("../../src/lib/services/portal");
 const { deferredRevenueReport } = await import("../../src/lib/services/doanh-thu-chua-thuc-hien");
 const { debtList, expiringSoon, dashboardStats, revenueByMonth, periodReport } = await import("../../src/lib/services/report");
+const { agenda, todayTasks } = await import("../../src/lib/services/today");
 const { renewalReport, riskReport } = await import("../../src/lib/services/giu-chan");
 
 let base: Awaited<ReturnType<typeof seedBasics>>;
@@ -82,6 +83,9 @@ describe("ADR-009: số truy vấn không tăng theo lượng dữ liệu (chố
     ["Danh sách công nợ (debtList)", () => debtList()],
     ["Sắp hết hạn (expiringSoon)", () => expiringSoon()],
     ["Bảng điều khiển (dashboardStats)", () => dashboardStats()],
+    ["Việc hôm nay của quản lý (todayTasks)", () => todayTasks({ role: "ADMIN", employeeId: null })],
+    ["Việc hôm nay của kế toán (todayTasks)", () => todayTasks({ role: "ACCOUNTANT", employeeId: null })],
+    ["Lịch hôm nay (agenda)", () => agenda(T, 2)],
     ["Doanh thu 6 tháng (revenueByMonth)", () => revenueByMonth(6)],
     ["Báo cáo kỳ (periodReport)", () => periodReport(periodOf(T))],
     ["Doanh thu chưa thực hiện (deferredRevenueReport)", () => deferredRevenueReport(periodOf(T))],

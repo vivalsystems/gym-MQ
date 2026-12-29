@@ -1,3 +1,4 @@
+import type { Prisma } from "@/generated/prisma/client";
 import { db } from "../db";
 import { addDays, addMonthsPeriod, periodOf, periodRange, today, vnParts } from "../dates";
 import { getNumber } from "../settings";
@@ -5,9 +6,9 @@ import { ASSUMED_PAYMENT, REAL_PAYMENT } from "./payment";
 import { paidMap, syncSubscriptionStatuses } from "./subscription";
 
 /** Danh sách công nợ: đăng ký chưa hủy có finalAmount > đã thu. BR-04 */
-export async function debtList() {
+export async function debtList(where: Prisma.SubscriptionWhereInput = {}) {
   const subs = await db.subscription.findMany({
-    where: { status: { not: "CANCELLED" } },
+    where: { ...where, status: { not: "CANCELLED" } },
     include: { member: true, package: true },
     orderBy: { startDate: "desc" },
   });

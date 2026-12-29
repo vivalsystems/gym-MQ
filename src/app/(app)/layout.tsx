@@ -4,7 +4,7 @@ import { ROLE_LABEL } from "@/lib/constants";
 import { pendingRequestCount } from "@/lib/services/pt-request";
 import { pendingRegistrationCount } from "@/lib/services/registration";
 import { getSetting } from "@/lib/settings";
-import { MENU } from "@/lib/menu";
+import { menuOf } from "@/lib/menu";
 import { AccountSync } from "@/components/account-sync";
 import { Shell } from "@/components/nav";
 import { Icon } from "@/components/icons";
@@ -17,10 +17,7 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
     canAccess(session.role, "/yeu-cau-lich") ? pendingRequestCount() : 0,
     canAccess(session.role, "/duyet-dang-ky") ? pendingRegistrationCount() : 0,
   ]);
-  const waiting: Record<string, number> = { "/yeu-cau-lich": requests, "/duyet-dang-ky": registrations };
-  const items = MENU.filter((m) => canAccess(session.role, m.href)).map((m) =>
-    ({ ...m, count: waiting[m.href] }),
-  );
+  const groups = menuOf(session.role, { "/yeu-cau-lich": requests, "/duyet-dang-ky": registrations });
   const brand = (
     <div className="flex items-center gap-2.5">
       <div className="hidden h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-brand-600 text-white sm:flex">
@@ -49,7 +46,7 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
     </div>
   );
   return (
-    <Shell items={items} brand={brand} footer={footer} account={{ name: session.fullName, role: ROLE_LABEL[session.role], initials: initials(session.fullName) }}>
+    <Shell groups={groups} brand={brand} footer={footer} account={{ name: session.fullName, role: ROLE_LABEL[session.role], initials: initials(session.fullName) }}>
       <AccountSync storageKey="gymapp-nhan-vien" account={`${session.userId}:${session.role}`} />
       {children}
     </Shell>
