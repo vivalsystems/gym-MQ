@@ -1,6 +1,7 @@
-import { db } from "../db";
+import { db, type Tx } from "../db";
 import { startOfDay } from "../dates";
 import { ASSUMED_METHOD } from "../constants";
+import { comboError } from "../package-access";
 import { encodeWeekdays, patternError, type PtPattern } from "../pt-pattern";
 import { nextCode } from "./codes";
 import { isUniqueViolation, lockRow, runTx } from "./concurrency";
@@ -12,7 +13,7 @@ import { createSubscriptionTx } from "./subscription";
 /**
  * BR-36, BR-37 (docs/adr/ADR-016): khách tự đăng ký trên trang công khai, lễ tân gọi xác nhận rồi duyệt.
  *
- *   PENDING --duyệt--> APPROVED (sinh hội viên, đăng ký gói, phiếu thu giả định, tài khoản cổng trong một transaction)
+ *   PENDING --duyệt--> APPROVED (sinh hội viên, đăng ký từng gói, phiếu thu giả định cho từng gói, tài khoản cổng trong một transaction)
  *   PENDING --từ chối--> REJECTED (xóa họ tên, số điện thoại, ghi chú, mật khẩu)
  */
 
@@ -26,7 +27,7 @@ const ASSUMED_NOTE = "Giả định đã thu đủ khi duyệt đăng ký trực
 export const normalizePhone = (raw: string) => raw.replace(/[\s.\-()]/g, "").replace(/^\+?84(?=\d{9}$)/, "0");
 
 export type RegistrationInput = {
-  fullName: string; phone: string; packageId: number; weekdays: number[]; startTime: string; note: string | null; consent: boolean;
+  fullName: string; phone: string; packageIds: number[]; weekdays: number[]; startTime: string; note: string | null; consent: boolean;
   /** Mật khẩu cổng hội viên khách tự đặt; CSDL chỉ lưu bản băm */
   password: string;
 };
@@ -50,14 +51,13 @@ export async function submitRegistration(input: RegistrationInput, now = new Dat
   assertBiz(!err, err ?? "");
   assertBiz(input.consent, "Vui lòng tích ô đồng ý để phòng gym được liên hệ lại");
   assertPortalPassword(input.password);
-  const pkg = await db.package.findUnique({ where: { id: input.packageId } });
-  assertBiz(pkg?.isActive, "Chọn gói tập đang bán");
+  const packages = await chosenPackages(input.packageIds);
   const open = await db.onlineRegistration.findUnique({ where: { openPhone: phone } });
   if (open) return keepFirst(phone, input.password, open.passwordHash);
   try {
     await db.onlineRegistration.create({
       data: {
-        fullName, phone, openPhone: phone, packageId: pkg.id, weekdays: encodeWeekdays(input.weekdays), startTime: input.startTime, note,
+        fullName, phone, openPhone: phone, packages: { create: packages.map((p) => ({ packageId: p.id })) }, weekdays: encodeWeekdays(input.weekdays), startTime: input.startTime, note,
         consentAt: now, consentVersion: CONSENT_VERSION, passwordHash: await hashPortalPassword(input.password),
       },
     });
@@ -76,14 +76,25 @@ async function keepFirst(phone: string, password: string, hash: string | null): 
   return false;
 }
 
+/** Các gói đang bán theo danh sách id (bỏ id lặp); báo lỗi nếu có gói ngừng bán hoặc các gói không mua cùng nhau được (BR-36). */
+async function chosenPackages(ids: number[], client: Tx | typeof db = db) {
+  const unique = [...new Set(ids)];
+  const packages = await client.package.findMany({ where: { id: { in: unique }, isActive: true }, orderBy: { id: "asc" } });
+  assertBiz(packages.length === unique.length, "Chọn gói tập đang bán");
+  const err = comboError(packages);
+  assertBiz(!err, err ?? "");
+  return packages;
+}
+
 /** Khung giờ khách mong muốn; thời lượng mặc định 60 phút, lễ tân đổi được khi duyệt. */
 export const wishPattern = (r: { weekdays: number[]; startTime: string }): PtPattern => ({ weekdays: r.weekdays, startTime: r.startTime, durationMin: 60 });
 
 export type ApproveInput = {
   id: number;
-  /** Gói chốt sau khi gọi xác nhận, có thể khác gói khách chọn lúc đầu */
-  packageId: number;
+  /** Các gói chốt sau khi gọi xác nhận, có thể khác gói khách chọn lúc đầu */
+  packageIds: number[];
   startDate: Date;
+  /** HLV và khung giờ chỉ áp dụng cho gói PT (nhiều nhất một gói) */
   trainerId: number | null;
   ptPattern: PtPattern | null;
   staff: { name: string; employeeId: number | null };
@@ -102,25 +113,32 @@ export async function approveRegistration(input: ApproveInput, now = new Date())
     assertBiz(startOfDay(input.startDate) >= startOfDay(now), "Ngày bắt đầu không được ở quá khứ");
     const existed = await tx.member.findUnique({ where: { phone: r.phone } });
     assertBiz(!existed, `Số điện thoại đã có hồ sơ ${existed?.code}. Đăng ký gói trên hồ sơ đó, không tạo hồ sơ thứ hai.`);
-    const pkg = await tx.package.findUnique({ where: { id: input.packageId } });
-    assertBiz(pkg, "Chọn gói tập");
+    const packages = await chosenPackages(input.packageIds, tx);
+    assertBiz(!input.ptPattern || packages.some((p) => p.type === "PT"), "Chỉ gói PT mới có lịch tập cố định");
 
     const member = await tx.member.create({
       data: { code: await nextCode(tx, "member"), fullName: r.fullName, phone: r.phone, note: r.note, joinedAt: now },
     });
     // BR-37: giả định lễ tân đã thu đủ tiền. Không gán nhân viên tư vấn nên không sinh hoa hồng sale trên tiền giả định.
-    const sub = await createSubscriptionTx(tx, {
-      memberId: member.id, packageId: pkg.id, startDate: input.startDate, discount: 0, saleEmployeeId: null, trainerId: input.trainerId,
-      initialPayment: pkg.price, paymentMethod: ASSUMED_METHOD, paymentNote: ASSUMED_NOTE, receivedById: input.staff.employeeId, ptPattern: input.ptPattern,
-    });
-    const payment = await tx.payment.findFirst({ where: { subscriptionId: sub.id }, select: { code: true, amount: true } });
+    const items = [];
+    let planText: string | null = null;
+    for (const pkg of packages) {
+      const isPt = pkg.type === "PT";
+      const sub = await createSubscriptionTx(tx, {
+        memberId: member.id, packageId: pkg.id, startDate: input.startDate, discount: 0, saleEmployeeId: null, trainerId: isPt ? input.trainerId : null,
+        initialPayment: pkg.price, paymentMethod: ASSUMED_METHOD, paymentNote: ASSUMED_NOTE, receivedById: input.staff.employeeId, ptPattern: isPt ? input.ptPattern : null,
+        registrationId: r.id,
+      });
+      if ("plan" in sub && sub.plan) planText = planMessage(sub.plan);
+      items.push({ sub, payment: await tx.payment.findFirst({ where: { subscriptionId: sub.id }, select: { code: true, amount: true } }) });
+    }
     if (r.passwordHash) await tx.memberAccount.create({ data: { memberId: member.id, passwordHash: r.passwordHash } });
     const activation = r.passwordHash ? null : await issueActivationCode(member.id, now, tx);
     await tx.onlineRegistration.update({
       where: { id: r.id },
-      data: { status: "APPROVED", openPhone: null, passwordHash: null, handledAt: now, handledBy: input.staff.name, memberId: member.id, subscriptionId: sub.id },
+      data: { status: "APPROVED", openPhone: null, passwordHash: null, handledAt: now, handledBy: input.staff.name, memberId: member.id },
     });
-    return { member, subscription: sub, payment, activation, planText: "plan" in sub && sub.plan ? planMessage(sub.plan) : null };
+    return { member, items, activation, planText };
   });
 }
 
@@ -149,7 +167,7 @@ const MAX_PENDING = 50;
 
 /** Trang lễ tân: đăng ký chờ (cũ trước) kèm hồ sơ trùng số điện thoại nếu có, rồi 10 đăng ký xử lý gần nhất. */
 export async function staffRegistrations() {
-  const include = { package: { select: { name: true, type: true, price: true } }, member: { select: { id: true, code: true } }, subscription: { select: { id: true, code: true } } };
+  const include = { packages: { select: { packageId: true, package: { select: { name: true } } }, orderBy: { packageId: "asc" as const } }, member: { select: { id: true, code: true } }, subscriptions: { select: { id: true, code: true, packageName: true }, orderBy: { id: "asc" as const } } };
   const [pending, handled] = await Promise.all([
     db.onlineRegistration.findMany({ where: { status: "PENDING" }, include, orderBy: { id: "asc" }, take: MAX_PENDING }),
     db.onlineRegistration.findMany({ where: { status: { not: "PENDING" } }, include, orderBy: { handledAt: "desc" }, take: 10 }),

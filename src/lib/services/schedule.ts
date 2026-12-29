@@ -2,7 +2,7 @@ import { db, type Tx } from "../db";
 import { addDays, periodOf, startOfDay } from "../dates";
 import { getNumber } from "../settings";
 import { findAccessSubscription } from "./checkin";
-import { assertBiz } from "./errors";
+import { assertBiz, BusinessError } from "./errors";
 import { lockRow, runTx } from "./concurrency";
 import { appendMakeupTx } from "./pt-schedule";
 
@@ -106,8 +106,11 @@ async function bookClassTx(tx: Tx, sessionId: number, memberId: number, extraRul
     where: { sessionId, status: { in: ["BOOKED", "ATTENDED"] } },
   });
   assertBiz(count < s.capacity, "Lớp đã đủ chỗ");
-  const sub = await findAccessSubscription(memberId, s.startAt, tx);
-  assertBiz(sub, "Hội viên không có gói còn hiệu lực vào ngày diễn ra lớp");
+  if (!(await findAccessSubscription(memberId, s.startAt, tx, s.classTypeId))) {
+    assertBiz(await findAccessSubscription(memberId, s.startAt, tx), "Hội viên không có gói còn hiệu lực vào ngày diễn ra lớp");
+    const type = await tx.classType.findUniqueOrThrow({ where: { id: s.classTypeId } });
+    throw new BusinessError(`Gói đang có không gồm lớp ${type.name}. Đăng ký thêm gói có lớp này để đặt chỗ.`); // BR-38
+  }
   const existed = await tx.classBooking.findUnique({ where: { sessionId_memberId: { sessionId, memberId } } });
   if (existed) {
     assertBiz(existed.status === "CANCELLED", "Hội viên đã đặt chỗ lớp này");

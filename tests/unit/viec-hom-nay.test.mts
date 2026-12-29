@@ -6,6 +6,7 @@ import { seedBasics, setupDb } from "./helpers.mjs";
 const db = await setupDb("viec-hom-nay");
 const { agenda, todayTasks } = await import("../../src/lib/services/today");
 const { createSubscription } = await import("../../src/lib/services/subscription");
+const { renewalReport } = await import("../../src/lib/services/giu-chan");
 const { createPayment } = await import("../../src/lib/services/payment");
 const { addDays, addMonthsPeriod, periodOf, today } = await import("../../src/lib/dates");
 
@@ -32,6 +33,19 @@ test("Gia hạn: có trong danh sách khi sắp hết hạn, biến mất khi đ
   assert.equal((await task("SALES", "gia-han", other.id))?.count, 0);
   await sell({ startDate: addDays(T, 3) });
   assert.equal((await task("RECEPTIONIST", "gia-han"))?.count, 0);
+});
+
+test("BR-38: gói Yoga sắp hết hạn vẫn được nhắc dù gói tập tự do còn dài; mua tiếp Yoga thì hết nhắc", async () => {
+  const m = await db.member.create({ data: { code: "HV0050", fullName: "Hai Gói", phone: "0900000050" } });
+  const yoga = await db.package.create({ data: { code: "GOI50", name: "Yoga 1 tháng", type: "MEMBERSHIP", durationDays: 30, price: 500_000, gymAccess: false, classAccess: "1" } });
+  await sell({ memberId: m.id, startDate: T });
+  await sell({ memberId: m.id, packageId: yoga.id, initialPayment: 500_000 });
+  const mine = async () => (await task("RECEPTIONIST", "gia-han"))!.items.filter((i) => i.href === `/subscriptions/new?memberId=${m.id}`).length;
+  assert.equal(await mine(), 1);
+  const report = await renewalReport(1, addDays(T, 20));
+  assert.equal(report.byPackage.find((p) => p.name === "Yoga 1 tháng")?.renewed ?? 0, 0);
+  await sell({ memberId: m.id, packageId: yoga.id, startDate: addDays(T, 3), initialPayment: 500_000 });
+  assert.equal(await mine(), 0);
 });
 
 test("Công nợ: nợ lâu nhất trước, thu đủ thì hết việc", async () => {

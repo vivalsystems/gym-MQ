@@ -1,5 +1,6 @@
 import { db } from "../db";
 import { addDays, today } from "../dates";
+import { coversClass } from "../package-access";
 import { getNumber } from "../settings";
 import { findAccessSubscription } from "./checkin";
 import { paidMap, syncSubscriptionStatuses } from "./subscription";
@@ -60,11 +61,17 @@ export async function memberPackages(memberId: number) {
 /** Lớp hội viên có thể đặt trong SELF_BOOKING_DAYS_AHEAD ngày tới (BR-32). Chỉ trả số chỗ, không trả ai đã đặt. */
 export async function memberClasses(memberId: number, now: Date = new Date()) {
   const [daysAhead, cancelHours] = await Promise.all([getNumber("SELF_BOOKING_DAYS_AHEAD", now), getNumber("SELF_CANCEL_HOURS", now)]);
+  const until = addDays(today(), daysAhead + 1);
+  // BR-38: gói của hội viên trong khoảng ngày hiển thị, để ẩn nút đặt ở lớp không thuộc gói. Quyền vẫn được kiểm lại khi đặt.
+  const subs = await db.subscription.findMany({
+    where: { memberId, status: { in: ["ACTIVE", "FROZEN"] }, startDate: { lt: until }, endDate: { gte: today() } },
+    select: { startDate: true, endDate: true, gymAccess: true, classAccess: true },
+  });
   const list = await db.classSession.findMany({
-    where: { status: "SCHEDULED", startAt: { gt: now, lt: addDays(today(), daysAhead + 1) } },
+    where: { status: "SCHEDULED", startAt: { gt: now, lt: until } },
     select: {
       id: true, startAt: true, endAt: true, room: true, capacity: true,
-      classType: { select: { name: true, color: true } },
+      classType: { select: { id: true, name: true, color: true } },
       trainer: { select: { fullName: true } },
       bookings: { where: { memberId }, select: { id: true, status: true } },
       _count: { select: { bookings: { where: { status: { in: ["BOOKED", "ATTENDED"] } } } } },
@@ -80,6 +87,7 @@ export async function memberClasses(memberId: number, now: Date = new Date()) {
         ...c,
         left: Math.max(0, c.capacity - _count.bookings),
         booking: mine ?? null,
+        included: subs.some((s) => s.startDate <= c.startAt && c.startAt < addDays(s.endDate, 1) && coversClass(s, c.classType.id)),
         canCancel: mine?.status === "BOOKED" && c.startAt.getTime() - now.getTime() >= cancelHours * 3_600_000,
       };
     }),

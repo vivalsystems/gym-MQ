@@ -146,7 +146,7 @@ Cổng hội viên `/hoi-vien` cũng nằm ngoài ma trận (BR-28, ADR-011): t�
 | SC28 | Cổng hội viên: gói của tôi | `/hoi-vien/goi-tap` | gói, công nợ, phiếu thu, lượt vào |
 | SC29 | Yêu cầu lịch tập | `/yeu-cau-lich` | phương án đang chờ, HLV rảnh hay vướng, đồng ý / đề nghị giờ khác / ghi chú / từ chối (BR-34) |
 | SC30 | Cổng hội viên: lịch PT | `/hoi-vien/lich-pt` | buổi sắp tới, báo nghỉ, gửi và trả lời yêu cầu lịch tập (BR-34, BR-35) |
-| SC31 | Đăng ký hội viên trực tuyến | `/dang-ky` (công khai) | họ tên, số điện thoại, mật khẩu, gói, giờ muốn tập, ô đồng ý xử lý dữ liệu cá nhân (BR-36) |
+| SC31 | Đăng ký hội viên trực tuyến | `/dang-ky` (công khai) | họ tên, số điện thoại, mật khẩu, một hoặc nhiều gói, giờ muốn tập, ô đồng ý xử lý dữ liệu cá nhân (BR-36) |
 | SC32 | Duyệt đăng ký trực tuyến | `/duyet-dang-ky` | đăng ký chờ, hồ sơ trùng số, chọn gói, HLV, khung giờ, duyệt / từ chối; khách chưa có mật khẩu thì mã kích hoạt hiện một lần (BR-36, BR-37) |
 
 ## 6. Định hướng trên giao diện

@@ -78,6 +78,8 @@ export type CreateSubscriptionInput = {
   requestKey?: string | null;
   /** Lịch PT cố định chọn lúc bán (BR-33): phải xếp đủ số buổi trong hạn, không đủ thì không bán. */
   ptPattern?: PtPattern | null;
+  /** Đăng ký trực tuyến đã sinh ra gói này (BR-36) */
+  registrationId?: number | null;
 };
 
 export async function createSubscriptionTx(tx: Tx, input: CreateSubscriptionInput) {
@@ -117,6 +119,8 @@ export async function createSubscriptionTx(tx: Tx, input: CreateSubscriptionInpu
       packageName: pkg.name,
       packageType: pkg.type,
       durationDays: pkg.durationDays,
+      gymAccess: pkg.gymAccess, // BR-38
+      classAccess: pkg.classAccess,
       startDate,
       endDate: addDays(startDate, pkg.durationDays - 1), // BR-01
       sessionsTotal: pkg.type === "PT" ? pkg.sessions : null, // BR-02
@@ -127,6 +131,7 @@ export async function createSubscriptionTx(tx: Tx, input: CreateSubscriptionInpu
       trainerId: pkg.type === "PT" ? input.trainerId : null,
       createdAt: input.createdAt,
       requestKey: input.requestKey ?? null,
+      registrationId: input.registrationId ?? null,
     },
   });
 

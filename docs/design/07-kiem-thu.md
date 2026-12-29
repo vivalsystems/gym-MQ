@@ -58,6 +58,8 @@ Công cụ: trình chạy kiểm thử có sẵn của Node.js (`node:test`, `no
 | Lịch PT | Lịch cố định (11 ca) | BR-33, BR-01, BR-18, BR-27 | Gói 6 buổi, 2 thứ: sinh đúng 6 buổi; HLV vướng 1 ngày: báo ngày đó, dời sang ngày sau; khung không đủ chỗ: không bán; đổi khung giữa khóa: buổi đã tập và buổi trong 12 giờ tới giữ nguyên; bảo lưu 7 ngày: các buổi tự dời |
 | Đăng ký trực tuyến | Khách gửi (6 ca), lễ tân duyệt (4 ca) | BR-36 | Thiếu đồng ý bị từ chối; số trùng không lộ cho khách và bị chặn khi duyệt; duyệt lỗi thì không tạo gì; từ chối xóa dữ liệu cá nhân và mật khẩu; duyệt xong đăng nhập được bằng mật khẩu đã đặt; cùng số gửi hai mật khẩu khác nhau thì cấp mã |
 | Phiếu giả định | Báo cáo, thay bằng tiền thật (2 ca) | BR-37, BR-17, BR-30 | Phiếu giả định 600.000 đ: doanh thu không đổi, báo riêng 600.000 đ; hủy rồi thu tiền mặt: doanh thu tăng 600.000 đ |
+| Đăng ký trực tuyến | Nhiều gói (3 ca) | BR-36, BR-38 | Tập tự do + Yoga + PT: ba đăng ký, ba phiếu giả định, hết nợ; hai gói trùng quyền hoặc hai gói PT bị từ chối; gói sau lỗi thì gói trước cũng không được lập |
+| Quyền của gói | Đặt lớp, bán trước khi đổi quyền, check-in, mô tả, nâng cấp CSDL (6 ca) | BR-38, BR-07, BR-10 | Gói Yoga đặt được Yoga, không đặt được Kickboxing; nâng cấp CSDL có dữ liệu: đăng ký cũ giữ quyền mọi lớp, không mất bản ghi |
 | Lịch PT | Vắng, báo nghỉ (4 ca) | BR-35, BR-30 | Báo đúng 12 giờ trước: không trừ, có buổi bù; trễ hơn: từ chối; vắng: trừ 1 buổi, hoa hồng 300.000 × 40% = 120.000 đ, tham số 0.5 thì 60.000 đ; tắt trừ buổi: gói giữ nguyên |
 | Lịch PT | Yêu cầu lịch tập (3 ca) | BR-34, BR-25 | Đủ vòng gửi, đề nghị, gửi lại, đồng ý; đồng ý phương án cũ bị từ chối; hội viên khác không đọc, không thao tác được |
 
@@ -95,16 +97,16 @@ Môi trường lần chạy: Node.js 22, Next.js 16.5.3, SQLite, Chrome; ngày 2
 | TC24 | Khách chưa đăng nhập mở `/tu-van`, hỏi "Bảng giá gói tập", rồi nhập "HV0001 0900000000"; sau đó mở `/dashboard` | BR-22, SC22 | Trả bảng giá có "Gói 1 tháng"; mã/SĐT sai trả "không khớp"; `/dashboard` chuyển về đăng nhập | Đạt |
 | TC29 | Lễ tân cấp mã; hội viên kích hoạt trên khung điện thoại rồi mở `/dashboard` | UC22, BR-28 | Vào được cổng; trang nhân viên chuyển về đăng nhập | Đạt |
 | TC29b | Lễ tân quét mã QR đã sửa một chữ số, rồi quét mã đúng | UC23, BR-31 | Mã sửa bị từ chối; mã đúng: "Mời vào", cổng hiện giờ check-in | Đạt |
-| TC29c | Hội viên tự đặt lớp, xem lịch sắp tới, rồi hủy | UC24, BR-32 | Lớp hiện trong lịch, hủy thành công | Đạt |
+| TC29c | Hội viên tự đặt lớp, xem lịch sắp tới, rồi hủy | UC24, BR-32 | Lớp thuộc gói hiện trong lịch, hủy thành công; lớp ngoài gói không có nút đặt (BR-38) | Đạt |
 | TC29d | Lễ tân khóa cổng khi hội viên đang mở phiên | BR-28 | Hội viên bị chuyển về trang đăng nhập ở lần tải trang kế tiếp | Đạt |
 | TC30 | Quản lý mở Báo cáo, vào Giữ chân hội viên | BR-29, SC18b | Có tỷ lệ gia hạn; danh sách nguy cơ xếp mức cao trước; lễ tân bị chặn | Đạt |
 | TC31 | Kế toán mở báo cáo doanh thu chưa thực hiện từ trang Báo cáo; lễ tân mở cùng địa chỉ | BR-30, SC18c | Nhãn đối chiếu "Khớp"; thực thu trong kỳ bằng số của báo cáo BR-17; lễ tân bị chặn | Đạt |
 | TC32 | Lễ tân bán gói PT 12 buổi, khung Thứ 2, 4, 6 lúc 13:00 | UC25, BR-33 | Gợi ý HLV rảnh; sinh đủ 12 buổi | Đạt |
 | TC33 | Hội viên xin 14:00, lễ tân đề nghị 12:00, hội viên đồng ý | UC26, BR-34 | Các buổi chưa tập chuyển sang 12:00 | Đạt |
 | TC33b | Hội viên báo nghỉ buổi cuối | UC27, BR-35 | Không trừ buổi, có buổi bù | Đạt |
-| TC34 | Khách chưa đăng nhập gửi đăng ký bằng số mới, rồi bằng số của một hội viên; mở `/duyet-dang-ky` | UC28, BR-36 | Hai câu trả lời giống hệt nhau; trang duyệt chuyển về đăng nhập | Đạt |
-| TC35 | Lễ tân duyệt đăng ký gói PT 12 buổi | UC29, BR-36, BR-37 | Tạo hồ sơ, gói hiệu lực, còn nợ 0 đ, xếp 12 buổi; phiếu in có dấu "GIẢ ĐỊNH", không vào tổng thực thu; số trùng không duyệt được | Đạt |
-| TC35b | Khách đăng nhập cổng ngay sau khi duyệt bằng mật khẩu đặt lúc đăng ký | UC29, BR-36, BR-28 | Vào được cổng, thấy gói PT 12 buổi; lễ tân có tin nhắn soạn sẵn gửi khách, không chứa mật khẩu | Đạt |
+| TC34 | Khách chưa đăng nhập gửi đăng ký ba gói bằng số mới, rồi bằng số của một hội viên; mở `/duyet-dang-ky` | UC28, BR-36 | Hai câu trả lời giống hệt nhau; trang duyệt chuyển về đăng nhập | Đạt |
+| TC35 | Lễ tân duyệt đăng ký Gói 1 tháng + Yoga 1 tháng + PT 12 buổi | UC29, BR-36, BR-37 | Tạo hồ sơ, ba gói hiệu lực, còn nợ 0 đ, xếp 12 buổi; ba phiếu 4.700.000 đ; phiếu in có dấu "GIẢ ĐỊNH", không vào tổng thực thu; số trùng không duyệt được | Đạt |
+| TC35b | Khách đăng nhập cổng ngay sau khi duyệt bằng mật khẩu đặt lúc đăng ký | UC29, BR-36, BR-28 | Vào được cổng, thấy đủ ba gói; lễ tân có tin nhắn soạn sẵn gửi khách, không chứa mật khẩu | Đạt |
 | TC36 | Lễ tân mở hồ sơ hội viên trên khung máy tính bảng dọc 800 × 1280, bấm nút quay lại | NFR giao diện, GYM-TK-04 mục 6 | Thanh trên cùng có tên, vai trò; thanh vị trí ghi "Hội viên / Hồ sơ hội viên"; tên tab là tên hội viên; quay lại về danh sách | Đạt |
 | TC36b | Tab khác đăng nhập tài khoản Quản lý | GYM-TK-04 mục 6 | Tab đang mở tự đổi sang tên và vai trò mới | Đạt |
 | TC37 | Lễ tân và Quản lý đăng nhập | GYM-TK-04 mục 6.1 | Lễ tân thấy việc của mình, không có doanh thu và Tham số; Quản lý có nhóm Thiết lập và số liệu | Đạt |

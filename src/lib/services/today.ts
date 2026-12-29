@@ -2,6 +2,7 @@ import { db } from "../db";
 import { POSITION_LABEL, type Role } from "../constants";
 import { addDays, addMonthsPeriod, diffDays, periodOf, startOfDay, toDateInput } from "../dates";
 import { fmtDate, fmtPeriod, fmtTime, money } from "../format";
+import { renewalKind } from "../package-access";
 import { getNumber } from "../settings";
 import { pendingRequestCount } from "./pt-request";
 import { pendingRegistrationCount } from "./registration";
@@ -45,17 +46,17 @@ async function renewals(now: Date, sellerId?: number): Promise<TodayTask> {
   const [expiring, later] = await Promise.all([
     db.subscription.findMany({
       where: { status: "ACTIVE", endDate: { gte: t, lte: addDays(t, warnDays) }, saleEmployeeId: sellerId },
-      select: { id: true, memberId: true, packageType: true, packageName: true, endDate: true, member: { select: { fullName: true, phone: true } } },
+      select: { id: true, memberId: true, packageType: true, gymAccess: true, classAccess: true, packageName: true, endDate: true, member: { select: { fullName: true, phone: true } } },
       orderBy: { endDate: "asc" },
     }),
-    db.subscription.findMany({ where: { status: { in: ["ACTIVE", "FROZEN"] }, endDate: { gt: t } }, select: { memberId: true, packageType: true, endDate: true } }),
+    db.subscription.findMany({ where: { status: { in: ["ACTIVE", "FROZEN"] }, endDate: { gt: t } }, select: { memberId: true, packageType: true, gymAccess: true, classAccess: true, endDate: true } }),
   ]);
   const lastEnd = new Map<string, number>();
   for (const s of later) {
-    const k = `${s.memberId}|${s.packageType}`;
+    const k = `${s.memberId}|${renewalKind(s)}`;
     lastEnd.set(k, Math.max(lastEnd.get(k) ?? 0, s.endDate.getTime()));
   }
-  const todo = expiring.filter((s) => (lastEnd.get(`${s.memberId}|${s.packageType}`) ?? 0) <= s.endDate.getTime());
+  const todo = expiring.filter((s) => (lastEnd.get(`${s.memberId}|${renewalKind(s)}`) ?? 0) <= s.endDate.getTime());
   return {
     key: "gia-han", title: `Gói hết hạn trong ${warnDays} ngày tới, cần gọi gia hạn`, count: todo.length,
     hint: sellerId === undefined ? "Bấm tên để đăng ký gói tiếp theo." : "Gọi nhắc gia hạn, khách đồng ý thì báo lễ tân đăng ký gói.",

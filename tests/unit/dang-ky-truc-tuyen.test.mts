@@ -23,14 +23,14 @@ let n = 0;
 before(async () => { base = await seedBasics(db); });
 
 const form = (over: object = {}) => ({
-  fullName: "Khách Mới", phone: `0955${String(++n).padStart(6, "0")}`, packageId: base.month.id, weekdays: [1, 3, 5], startTime: "18:00", note: null, consent: true, password: "matkhau-moi", ...over,
+  fullName: "Khách Mới", phone: `0955${String(++n).padStart(6, "0")}`, packageIds: [base.month.id], weekdays: [1, 3, 5], startTime: "18:00", note: null, consent: true, password: "matkhau-moi", ...over,
 });
 async function send(over: object = {}) {
   const f = form(over);
   assert.equal(await submitRegistration(f), true);
   return db.onlineRegistration.findUniqueOrThrow({ where: { openPhone: normalizePhone(f.phone) } });
 }
-const approve = (id: number, over: object = {}) => approveRegistration({ id, packageId: base.month.id, startDate: T, trainerId: null, ptPattern: null, staff, ...over });
+const approve = (id: number, over: object = {}) => approveRegistration({ id, packageIds: [base.month.id], startDate: T, trainerId: null, ptPattern: null, staff, ...over });
 
 describe("BR-36: khách gửi đăng ký", () => {
   test("Ghi đăng ký chờ, chuẩn hóa số điện thoại, lưu thời điểm và phiên bản đồng ý; chưa sinh hội viên", async () => {
@@ -46,7 +46,7 @@ describe("BR-36: khách gửi đăng ký", () => {
     await rejects(submitRegistration(form({ phone: "12345" })), /10 chữ số/);
     await rejects(submitRegistration(form({ weekdays: [] })), /một thứ/);
     const off = await db.package.create({ data: { code: "GOI99", name: "Cũ", type: "MEMBERSHIP", durationDays: 30, price: 1000, isActive: false } });
-    await rejects(submitRegistration(form({ packageId: off.id })), /đang bán/);
+    await rejects(submitRegistration(form({ packageIds: [off.id] })), /đang bán/);
   });
 
   test("Số đang có đăng ký chờ: giữ bản đầu, không báo lỗi cho khách", async () => {
@@ -97,8 +97,8 @@ describe("BR-36: lễ tân duyệt", () => {
     const a = await approve(r.id);
     assert.equal(await pendingRegistrationCount(), waiting - 1);
     assert.equal(a.member.phone, r.phone);
-    assert.equal(a.subscription.status, "ACTIVE");
-    assert.equal(await paidAmount(a.subscription.id), a.subscription.finalAmount);
+    assert.equal(a.items[0].sub.status, "ACTIVE");
+    assert.equal(await paidAmount(a.items[0].sub.id), a.items[0].sub.finalAmount);
     assert.equal(a.activation, null);
     assert.ok(await verifyPortalLogin(r.phone!, "matkhau-moi"));
     assert.ok(await verifyPortalLogin(a.member.code, "matkhau-moi"));
@@ -109,14 +109,14 @@ describe("BR-36: lễ tân duyệt", () => {
   });
 
   test("Duyệt gói PT kèm khung giờ: xếp đủ buổi; thiếu HLV thì không tạo gì", async () => {
-    const r = await send({ packageId: base.pt12.id });
+    const r = await send({ packageIds: [base.pt12.id] });
     const before = await db.member.count();
-    await rejects(approve(r.id, { packageId: base.pt12.id }), /huấn luyện viên/);
+    await rejects(approve(r.id, { packageIds: [base.pt12.id] }), /huấn luyện viên/);
     assert.equal(await db.member.count(), before);
     assert.equal((await db.onlineRegistration.findUniqueOrThrow({ where: { id: r.id } })).status, "PENDING");
     const ptPattern = { weekdays: [vnParts(addDays(T, 1)).weekday], startTime: "06:00", durationMin: 60 };
-    const a = await approve(r.id, { packageId: base.pt12.id, trainerId: base.trainer.id, ptPattern });
-    assert.equal(await db.ptSession.count({ where: { subscriptionId: a.subscription.id, status: "SCHEDULED" } }), 3);
+    const a = await approve(r.id, { packageIds: [base.pt12.id], trainerId: base.trainer.id, ptPattern });
+    assert.equal(await db.ptSession.count({ where: { subscriptionId: a.items[0].sub.id, status: "SCHEDULED" } }), 3);
     assert.match(a.planText ?? "", /Đã xếp 3 buổi/);
   });
 
@@ -151,20 +151,70 @@ describe("BR-37: phiếu thu giả định", () => {
     assert.deepEqual([p1.assumed.total - p0.assumed.total, p1.assumed.count - p0.assumed.count], [600_000, 1]);
     assert.equal(m1[0].revenue, m0[0].revenue);
     assert.deepEqual([f1.cash, f1.closing, f1.difference], [f0.cash, f0.closing, 0]);
-    assert.equal(await db.commission.count({ where: { payment: { subscriptionId: a.subscription.id } } }), 0);
+    assert.equal(await db.commission.count({ where: { payment: { subscriptionId: a.items[0].sub.id } } }), 0);
   });
 
   test("Nhận tiền thật: hủy phiếu giả định, thu lại bằng tiền mặt thì vào doanh thu", async () => {
     const a = await approve((await send()).id);
     const before = await periodReport(PERIOD);
-    const p = await db.payment.findFirstOrThrow({ where: { subscriptionId: a.subscription.id } });
+    const p = await db.payment.findFirstOrThrow({ where: { subscriptionId: a.items[0].sub.id } });
     assert.equal(p.method, "ASSUMED");
     await voidPayment(p.id, "Khách nộp tiền thật");
-    await createPayment({ subscriptionId: a.subscription.id, amount: 600_000, method: "CASH", paidAt: new Date(), receivedById: null });
+    await createPayment({ subscriptionId: a.items[0].sub.id, amount: 600_000, method: "CASH", paidAt: new Date(), receivedById: null });
     const after = await periodReport(PERIOD);
     assert.deepEqual([after.total - before.total, after.assumed.total - before.assumed.total], [600_000, -600_000]);
     const d = await deferredRevenueReport(PERIOD, 1);
     assert.equal(d.difference, 0);
-    assert.ok(d.rows.some((r) => r.id === a.subscription.id));
+    assert.ok(d.rows.some((r) => r.id === a.items[0].sub.id));
+  });
+});
+
+describe("BR-36, BR-38: chọn nhiều gói trong một đăng ký", () => {
+  let yoga: { id: number }, kick: { id: number }, gym: { id: number }, gym6: { id: number };
+  before(async () => {
+    const types = [await db.classType.create({ data: { name: "Yoga" } }), await db.classType.create({ data: { name: "Kickboxing" } })];
+    const term = { type: "MEMBERSHIP", durationDays: 30 };
+    yoga = await db.package.create({ data: { ...term, code: "GOI11", name: "Yoga 1 tháng", price: 500_000, gymAccess: false, classAccess: String(types[0].id) } });
+    kick = await db.package.create({ data: { ...term, code: "GOI12", name: "Kickboxing 1 tháng", price: 600_000, gymAccess: false, classAccess: String(types[1].id) } });
+    gym = await db.package.create({ data: { ...term, code: "GOI13", name: "Gói 1 tháng", price: 600_000 } });
+    gym6 = await db.package.create({ data: { ...term, code: "GOI14", name: "Gói 6 tháng", durationDays: 180, price: 3_000_000 } });
+  });
+
+  test("Tập tự do + Yoga + PT: duyệt lập đủ ba gói, mỗi gói một phiếu giả định, hết nợ, chép quyền của gói", async () => {
+    const r = await send({ packageIds: [yoga.id, gym6.id, base.pt12.id, yoga.id] });
+    const row = (await staffRegistrations()).find((x) => x.id === r.id)!;
+    assert.deepEqual(row.packages.map((x) => x.packageId).sort(), [yoga.id, gym6.id, base.pt12.id].sort());
+    const ptPattern = { weekdays: [vnParts(addDays(T, 1)).weekday], startTime: "08:00", durationMin: 60 };
+    const a = await approve(r.id, { packageIds: [yoga.id, gym6.id, base.pt12.id], trainerId: base.trainer.id, ptPattern });
+    assert.equal(a.items.length, 3);
+    assert.match(a.planText ?? "", /Đã xếp 3 buổi/);
+    const subs = await db.subscription.findMany({ where: { registrationId: r.id }, include: { payments: true } });
+    assert.equal(subs.length, 3);
+    for (const s of subs) {
+      assert.deepEqual([s.memberId, s.status, s.payments.length, s.payments[0].amount], [a.member.id, "ACTIVE", 1, s.finalAmount]);
+      assert.equal(s.trainerId, s.packageType === "PT" ? base.trainer.id : null);
+    }
+    const y = subs.find((s) => s.packageId === yoga.id)!;
+    assert.deepEqual([y.gymAccess, y.classAccess], [false, (await db.package.findUniqueOrThrow({ where: { id: yoga.id } })).classAccess]);
+  });
+
+  test("Lễ tân đổi danh sách gói khi duyệt: lập theo gói đã chốt, vẫn lưu gói khách chọn", async () => {
+    const r = await send({ packageIds: [gym.id, yoga.id] });
+    const a = await approve(r.id, { packageIds: [gym6.id, kick.id] });
+    assert.deepEqual(a.items.map((x) => x.sub.packageId).sort(), [gym6.id, kick.id].sort());
+    assert.deepEqual((await db.onlineRegistrationPackage.findMany({ where: { registrationId: r.id } })).map((x) => x.packageId).sort(), [gym.id, yoga.id].sort());
+  });
+
+  test("Không chọn gói, hai gói tập tự do, hai gói PT, gói đã gồm hết quyền của gói kia: từ chối; duyệt lỗi thì không tạo gì", async () => {
+    await rejects(submitRegistration(form({ packageIds: [] })), /ít nhất một gói/);
+    await rejects(submitRegistration(form({ packageIds: [gym.id, gym6.id] })), /trùng quyền/);
+    await rejects(submitRegistration(form({ packageIds: [base.month.id, yoga.id] })), /trùng quyền/); // gói này gồm mọi lớp
+    const pt2 = await db.package.create({ data: { code: "GOI15", name: "PT khác", type: "PT", durationDays: 60, sessions: 5, price: 1_000_000 } });
+    await rejects(submitRegistration(form({ packageIds: [base.pt12.id, pt2.id] })), /một gói PT/);
+    const r = await send({ packageIds: [gym.id, base.pt12.id] });
+    const members = await db.member.count();
+    await rejects(approve(r.id, { packageIds: [gym.id, base.pt12.id] }), /huấn luyện viên/); // gói đầu đã lập trong transaction, gói PT lỗi
+    assert.equal(await db.member.count(), members);
+    assert.equal(await db.subscription.count({ where: { registrationId: r.id } }), 0);
   });
 });

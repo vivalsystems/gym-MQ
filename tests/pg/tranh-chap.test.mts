@@ -193,13 +193,13 @@ describe("Tranh chấp đồng thời trên PostgreSQL", { skip }, async () => {
   // Đặt cuối: duyệt sinh mã hội viên kế tiếp, còn memberWithSub đặt mã cố định
   test("BR-36/BR-23: gửi 8 đăng ký cùng số -> 1 đăng ký chờ; 8 lễ tân cùng duyệt -> 1 hội viên, 1 phiếu thu", async () => {
     const phone = "0977000001";
-    const form = { fullName: "Khách Tranh Chấp", phone, packageId: base.month.id, weekdays: [1], startTime: "18:00", note: null, consent: true, password: "matkhau-moi" };
+    const form = { fullName: "Khách Tranh Chấp", phone, packageIds: [base.month.id], weekdays: [1], startTime: "18:00", note: null, consent: true, password: "matkhau-moi" };
     const sent = ok(await settle(Array.from({ length: N }, () => () => submitRegistration(form))));
     assert.equal(sent.length, N, "khách nào cũng nhận kết quả bình thường");
     assert.equal(sent.filter((r) => r.value).length, 1);
     const { id } = await db.onlineRegistration.findUniqueOrThrow({ where: { openPhone: phone } });
     const rs = await settle(Array.from({ length: N }, () => () =>
-      approveRegistration({ id, packageId: base.month.id, startDate: T, trainerId: null, ptPattern: null, staff: { name: "LT", employeeId: null } })));
+      approveRegistration({ id, packageIds: [base.month.id], startDate: T, trainerId: null, ptPattern: null, staff: { name: "LT", employeeId: null } })));
     assert.equal(ok(rs).length, 1);
     for (const r of rs) if (r.status === "rejected") assert.ok(r.reason instanceof BusinessError, String(r.reason));
     assert.equal(await db.member.count({ where: { phone } }), 1);

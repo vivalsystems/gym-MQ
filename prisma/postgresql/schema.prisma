@@ -119,13 +119,13 @@ model Member {
 /// Đăng ký hội viên trực tuyến (BR-36, ADR-016): khách tự điền trên trang công khai /dang-ky, lễ tân gọi xác nhận rồi duyệt.
 /// status: PENDING | APPROVED | REJECTED. Chỉ khi duyệt mới sinh Member, Subscription, Payment.
 model OnlineRegistration {
-  id             Int           @id @default(autoincrement())
-  status         String        @default("PENDING")
+  id             Int                         @id @default(autoincrement())
+  status         String                      @default("PENDING")
   /// Từ chối thì xóa họ tên, số điện thoại, ghi chú (đã hết mục đích xử lý dữ liệu)
   fullName       String?
   phone          String?
-  packageId      Int
-  package        Package       @relation(fields: [packageId], references: [id])
+  /// Các gói khách chọn (BR-36). Gói lễ tân chốt khi duyệt nằm ở subscriptions.
+  packages       OnlineRegistrationPackage[]
   /// Giờ muốn tập, cùng cách ghi với lịch PT cố định (BR-33)
   weekdays       String
   startTime      String
@@ -136,17 +136,27 @@ model OnlineRegistration {
   /// Bản băm mật khẩu cổng khách tự đặt, chuyển sang MemberAccount khi duyệt; xóa khi từ chối. NULL = duyệt thì cấp mã kích hoạt
   passwordHash   String?
   /// = phone khi còn chờ, NULL khi đã xử lý: CSDL chặn hai đăng ký chờ cùng một số (giống CheckIn.openDay)
-  openPhone      String?       @unique
-  createdAt      DateTime      @default(now())
+  openPhone      String?                     @unique
+  createdAt      DateTime                    @default(now())
   handledAt      DateTime?
   handledBy      String?
   rejectReason   String?
-  memberId       Int?          @unique
-  member         Member?       @relation(fields: [memberId], references: [id])
-  subscriptionId Int?          @unique
-  subscription   Subscription? @relation(fields: [subscriptionId], references: [id])
+  memberId       Int?                        @unique
+  member         Member?                     @relation(fields: [memberId], references: [id])
+  /// Đăng ký gói sinh ra khi duyệt, mỗi gói một dòng
+  subscriptions  Subscription[]
 
   @@index([status])
+}
+
+/// Gói khách chọn trong một đăng ký trực tuyến.
+model OnlineRegistrationPackage {
+  registrationId Int
+  registration   OnlineRegistration @relation(fields: [registrationId], references: [id], onDelete: Cascade)
+  packageId      Int
+  package        Package            @relation(fields: [packageId], references: [id])
+
+  @@id([registrationId, packageId])
 }
 
 /// Tài khoản cổng hội viên (BR-28, ADR-011), tách hẳn khỏi User của nhân viên. Đăng nhập bằng mã hội viên hoặc SĐT của Member.
@@ -166,6 +176,8 @@ model MemberAccount {
 }
 
 /// type: MEMBERSHIP (theo thời hạn) | PT (theo số buổi, kèm thời hạn sử dụng)
+/// Quyền của gói (BR-38, ADR-017): gymAccess = gồm tập tự do ở phòng tập;
+/// classAccess = lớp nhóm được học: "ALL" mọi lớp | "NONE" không gồm lớp | "1,6" id các loại lớp.
 model Package {
   id           Int     @id @default(autoincrement())
   code         String  @unique
@@ -176,9 +188,11 @@ model Package {
   price        Int
   description  String?
   isActive     Boolean @default(true)
+  gymAccess    Boolean @default(true)
+  classAccess  String  @default("NONE")
 
   subscriptions Subscription[]
-  registrations OnlineRegistration[]
+  registrations OnlineRegistrationPackage[]
 }
 
 /// Hợp đồng/đăng ký gói của hội viên.
@@ -196,6 +210,9 @@ model Subscription {
   packageName    String
   packageType    String
   durationDays   Int
+  /// Quyền của gói lúc bán (BR-38). Mặc định "ALL": đăng ký bán trước khi có BR-38 giữ quyền vào mọi lớp.
+  gymAccess      Boolean   @default(true)
+  classAccess    String    @default("ALL")
   startDate      DateTime
   endDate        DateTime
   sessionsTotal  Int?
@@ -216,15 +233,19 @@ model Subscription {
   ptStartTime    String?
   ptDurationMin  Int?
 
-  payments     Payment[]
-  checkIns     CheckIn[]
-  ptSessions   PtSession[]
-  freezes      SubscriptionFreeze[]
-  ptRequests   PtScheduleRequest[]
-  registration OnlineRegistration?
+  payments   Payment[]
+  checkIns   CheckIn[]
+  ptSessions PtSession[]
+  freezes    SubscriptionFreeze[]
+  ptRequests PtScheduleRequest[]
+
+  /// Đăng ký trực tuyến đã sinh ra gói này (BR-36); NULL = bán tại quầy
+  registrationId Int?
+  registration   OnlineRegistration? @relation(fields: [registrationId], references: [id])
 
   /// Đích của khóa ngoại kép (ADR-008): phiếu thu, lượt check-in, buổi PT tham chiếu (id, memberId)
   @@unique([id, memberId])
+  @@index([registrationId])
 }
 
 /// Bảo lưu gói: tạm dừng [fromDate, toDate] (tính cả hai đầu), endDate của đăng ký lùi thêm `days` ngày.

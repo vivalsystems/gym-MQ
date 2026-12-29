@@ -61,8 +61,8 @@ export async function seedBasics(db: Db) {
   });
   const member = await db.member.create({ data: { code: "HV0001", fullName: "Hội viên A", phone: "0900000001" } });
   const member2 = await db.member.create({ data: { code: "HV0002", fullName: "Hội viên B", phone: "0900000002" } });
-  const month = await db.package.create({ data: { code: "GOI01", name: "1 tháng", type: "MEMBERSHIP", durationDays: 30, price: 600_000 } });
-  const pt12 = await db.package.create({ data: { code: "GOI02", name: "PT 3 buổi", type: "PT", durationDays: 60, sessions: 3, price: 900_000 } });
+  const month = await db.package.create({ data: { code: "GOI01", name: "1 tháng", type: "MEMBERSHIP", durationDays: 30, price: 600_000, classAccess: "ALL" } });
+  const pt12 = await db.package.create({ data: { code: "GOI02", name: "PT 3 buổi", type: "PT", durationDays: 60, sessions: 3, price: 900_000, classAccess: "ALL" } });
   return { sale, trainer, member, member2, month, pt12 };
 }
 
