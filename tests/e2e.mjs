@@ -233,6 +233,11 @@ ok("TC23 Sale chỉ thấy đăng ký của mình, không vào Phiếu thu", ngu
   await p.selectOption("select[name=packageId]", { label: "Gói 1 tháng - 600.000 đ" });
   await p.fill("input[name=initialPayment]", "600000");
   await p.click("button[type=submit]"); await p.waitForURL(/\/subscriptions\/\d+$/);
+  // Mua thêm gói Yoga: gói tập tự do không gồm lớp nhóm (BR-38)
+  await p.goto(B + "/subscriptions/new?memberId=" + hvUrl.split("/").pop());
+  await p.selectOption("select[name=packageId]", { label: "Yoga 1 tháng - 500.000 đ" });
+  await p.fill("input[name=initialPayment]", "500000");
+  await p.click("button[type=submit]"); await p.waitForURL(/\/subscriptions\/\d+$/);
   await p.goto(hvUrl);
   await p.click("button:has-text('Cấp mã kích hoạt')");
   const ma = (await p.locator("text=/Mã kích hoạt: \\d{4} \\d{4}/").textContent()).match(/\d{4} \d{4}/)[0];
@@ -262,7 +267,8 @@ ok("TC23 Sale chỉ thấy đăng ký của mình, không vào Phiếu thu", ngu
   ok("TC29b Lễ tân quét mã QR để check-in, mã bị sửa bị từ chối", (await hv.locator("main").innerText()).includes("Đã check-in lúc"));
 
   await hv.goto(B + "/hoi-vien/lop-nhom");
-  const lop = hv.locator("[data-testid=lop]").last(); // lớp xa nhất trong 7 ngày nên chắc chắn còn hủy được
+  const ngoaiGoi = await hv.locator("[data-testid=lop]", { hasText: "Zumba" }).allInnerTexts();
+  const lop = hv.locator("[data-testid=lop]", { hasText: "Yoga" }).last(); // lớp Yoga xa nhất trong 7 ngày nên chắc chắn còn hủy được
   await lop.locator("button:has-text('Đặt chỗ')").click();
   await lop.locator("button:has-text('Hủy chỗ')").waitFor();
   const daDat = (await lop.innerText()).includes("Đã đặt");
@@ -271,7 +277,7 @@ ok("TC23 Sale chỉ thấy đăng ký của mình, không vào Phiếu thu", ngu
   await hv.goto(B + "/hoi-vien/lop-nhom");
   await lop.locator("button:has-text('Hủy chỗ')").click();
   await lop.locator("button:has-text('Đặt chỗ')").waitFor();
-  ok("TC29c Hội viên tự đặt lớp, thấy trong lịch sắp tới, rồi tự hủy", daDat && coLich);
+  ok("TC29c Hội viên tự đặt lớp thuộc gói, thấy trong lịch sắp tới, rồi tự hủy; lớp ngoài gói không đặt được", daDat && coLich && ngoaiGoi.length > 0 && ngoaiGoi.every((x) => x.includes("chưa gồm lớp này") && !x.includes("Đặt chỗ")));
 
   await p.goto(hvUrl);
   await p.click("button:text-is('Khóa')"); await p.locator("text=Đã khóa").first().waitFor();
@@ -376,11 +382,13 @@ ok("TC23 Sale chỉ thấy đăng ký của mình, không vào Phiếu thu", ngu
   const ctx = await b.newContext({ viewport: { width: 390, height: 844 } });
   const kh = await ctx.newPage();
   kh.on("pageerror", (e) => results.push("PAGEERROR " + e.message));
+  let tong = "";
   const gui = async (ten, sdt, goi) => {
     await kh.goto(B + "/dang-ky");
     await kh.fill("input[name=fullName]", ten); await kh.fill("input[name=phone]", sdt);
     await kh.fill("input[name=password]", "matkhau-e2e"); await kh.fill("input[name=confirm]", "matkhau-e2e");
-    await kh.locator("label", { hasText: goi }).click();
+    for (const g of goi) await kh.locator("label", { hasText: g }).click();
+    tong = await kh.locator("[data-testid=tong-goi]").innerText();
     for (const t of ["T2", "T4", "T6"]) await kh.locator("label:has(input[name=weekdays])", { hasText: t }).click();
     await kh.selectOption("select[name=startTime]", "11:00");
     await kh.check("input[name=consent]");
@@ -388,10 +396,11 @@ ok("TC23 Sale chỉ thấy đăng ký của mình, không vào Phiếu thu", ngu
     return kh.locator("[role=status]").innerText();
   };
   const sdt = "05" + String(Date.now()).slice(-8);
-  const moi = await gui("Đỗ Đăng Ký Mới", sdt, "PT 12 buổi");
-  const trung = await gui("Người Lạ Dò Số", phone, "Gói 1 tháng"); // số của hội viên TC02
+  const moi = await gui("Đỗ Đăng Ký Mới", sdt, ["Gói 6 tháng", "Gói 1 tháng", "Yoga 1 tháng", "PT 12 buổi"]); // Gói 1 tháng thay Gói 6 tháng
+  const baGoi = tong.includes("3 gói") && tong.includes("4.700.000 đ");
+  const trung = await gui("Người Lạ Dò Số", phone, ["Gói 1 tháng"]); // số của hội viên TC02
   await kh.goto(B + "/duyet-dang-ky");
-  ok("TC34 Khách đăng ký không cần đăng nhập; số đã là hội viên nhận câu trả lời y hệt", moi.includes("đã nhận thông tin") && moi === trung && kh.url().includes("/login"));
+  ok("TC34 Khách đăng ký không cần đăng nhập, chọn nhiều gói; số đã là hội viên nhận câu trả lời y hệt", moi.includes("đã nhận thông tin") && moi === trung && baGoi && kh.url().includes("/login"));
 
   const p = await login("letan");
   const baoTin = await p.locator("main").innerText();
@@ -407,19 +416,19 @@ ok("TC23 Sale chỉ thấy đăng ký của mình, không vào Phiếu thu", ngu
   await t.getByText("Khách đăng nhập cổng hội viên được ngay").waitFor();
   await t.getByText("Đã duyệt", { exact: true }).waitFor(); // trang đã tải lại mà kết quả vẫn còn trên thẻ
   const kq = await t.innerText();
-  await t.locator("a[href^='/subscriptions/']").click(); await p.waitForURL(/\/subscriptions\/\d+/);
+  await t.locator("dd div", { hasText: "PT 12 buổi" }).locator("a").click(); await p.waitForURL(/\/subscriptions\/\d+/);
   const dk = await p.locator("main").innerText();
   await p.goto(B + (await p.locator("a[href*='/print']").first().getAttribute("href")));
   const phieu = await p.locator("article").innerText();
   await p.goto(B + "/payments");
   const ds = await p.locator("main").innerText();
-  ok("TC35 Duyệt: tạo hồ sơ, gói hiệu lực hết nợ, đủ 12 buổi, phiếu thu giả định tách khỏi doanh thu; số trùng bị chặn",
-    baoTin.includes("đăng ký hội viên trực tuyến chờ") && biChan && kq.includes("Đã xếp 12 buổi") && dk.includes("Đang hiệu lực") && /Còn nợ\s+0 đ/.test(dk) && phieu.includes("GIẢ ĐỊNH") && ds.includes("1 phiếu giả định đã thu, 3.600.000 đ"));
+  ok("TC35 Duyệt: tạo hồ sơ, đủ ba gói đã chọn, gói hiệu lực hết nợ, đủ 12 buổi, phiếu thu giả định tách khỏi doanh thu; số trùng bị chặn",
+    baoTin.includes("đăng ký hội viên trực tuyến chờ") && biChan && kq.includes("với 3 gói") && kq.includes("Yoga 1 tháng (DK") && kq.includes("Đã xếp 12 buổi") && dk.includes("Đang hiệu lực") && /Còn nợ\s+0 đ/.test(dk) && phieu.includes("GIẢ ĐỊNH") && ds.includes("3 phiếu giả định đã thu, 4.700.000 đ"));
 
   await kh.goto(B + "/hoi-vien/dang-nhap");
   await kh.fill("input[name=keyword]", sdt); await kh.fill("input[name=password]", "matkhau-e2e");
   await kh.click("button[type=submit]"); await kh.waitForURL(/\/hoi-vien$/);
-  ok("TC35b Khách đăng nhập cổng ngay sau khi duyệt bằng mật khẩu đặt lúc đăng ký", (await kh.locator("main").innerText()).includes("PT 12 buổi"));
+  ok("TC35b Khách đăng nhập cổng ngay sau khi duyệt bằng mật khẩu đặt lúc đăng ký", await (async () => { await kh.goto(B + "/hoi-vien/goi-tap"); const x = await kh.locator("main").innerText(); return ["Gói 1 tháng", "Yoga 1 tháng", "PT 12 buổi"].every((g) => x.includes(g)); })());
   await ctx.close(); await p.context().close();
 }
 // TC27 BR-26: dò mật khẩu bị tạm khóa (tài khoản giả, không ảnh hưởng tài khoản demo; chạy cuối cùng)

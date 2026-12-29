@@ -1,15 +1,19 @@
 import { db, type Tx } from "../db";
 import { addDays, diffDays, startOfDay, toDateInput } from "../dates";
+import { coversClass } from "../package-access";
 import { getNumber } from "../settings";
 import { assertBiz } from "./errors";
 import { paidAmount, syncSubscriptionStatuses } from "./subscription";
 import { QR_PATTERN, verifyQr } from "./qr-token";
 import { isUniqueViolation, lockRow, runTx } from "./concurrency";
 
-/** BR-07: đăng ký cho phép vào phòng tập tại ngày `at`, ưu tiên hạn xa nhất. */
-export async function findAccessSubscription(memberId: number, at: Date, client: Tx | typeof db = db) {
+/**
+ * BR-07: đăng ký cho phép vào phòng tập tại ngày `at`: ưu tiên gói có tập tự do, rồi hạn xa nhất.
+ * Có `classTypeId` thì chỉ xét gói cho học loại lớp đó (BR-10, BR-38).
+ */
+export async function findAccessSubscription(memberId: number, at: Date, client: Tx | typeof db = db, classTypeId?: number) {
   const day = startOfDay(at);
-  const subs = await client.subscription.findMany({
+  const found = await client.subscription.findMany({
     where: {
       memberId,
       status: { in: ["ACTIVE", "FROZEN"] },
@@ -21,11 +25,10 @@ export async function findAccessSubscription(memberId: number, at: Date, client:
     include: { package: true },
     orderBy: { endDate: "desc" },
   });
-  return (
-    subs.find(
-      (s) => s.packageType === "MEMBERSHIP" || (s.sessionsTotal ?? 0) > s.sessionsUsed,
-    ) ?? null
+  const subs = found.filter(
+    (s) => (s.packageType === "MEMBERSHIP" || (s.sessionsTotal ?? 0) > s.sessionsUsed) && (classTypeId === undefined || coversClass(s, classTypeId)),
   );
+  return subs.find((s) => s.gymAccess) ?? subs[0] ?? null;
 }
 
 export async function findMemberByKeyword(keyword: string) {
@@ -96,6 +99,7 @@ export async function checkIn(keyword: string, at: Date = new Date()): Promise<C
   const { ci, sub } = created;
 
   const warnings: string[] = [];
+  if (!sub.gymAccess) warnings.push("Gói chỉ gồm lớp nhóm, không gồm tập tự do"); // BR-38
   const debt = sub.finalAmount - (await paidAmount(sub.id));
   if (debt > 0) warnings.push(`Còn nợ ${debt.toLocaleString("vi-VN")} đ`);
   const warnDays = await getNumber("EXPIRY_WARNING_DAYS", at);

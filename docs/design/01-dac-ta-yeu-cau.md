@@ -109,7 +109,7 @@ Ngoài phạm vi (nêu trong phần hướng phát triển): ứng dụng di đ�
 - FR-12.4 Hội viên tự đặt và hủy chỗ lớp nhóm (BR-32).
 - FR-12.5 Hội viên gửi yêu cầu lịch tập PT, thương lượng khung giờ với lễ tân, đồng ý để hệ thống xếp lịch (BR-34).
 - FR-12.6 Hội viên xem lịch PT và báo nghỉ trước hạn (BR-35).
-- FR-12.7 Khách chưa có tài khoản đăng ký hội viên tại `/dang-ky`: họ tên, số điện thoại, tự đặt mật khẩu, gói, giờ muốn tập, đồng ý xử lý dữ liệu cá nhân (BR-36).
+- FR-12.7 Khách chưa có tài khoản đăng ký hội viên tại `/dang-ky`: họ tên, số điện thoại, tự đặt mật khẩu, một hoặc nhiều gói, giờ muốn tập, đồng ý xử lý dữ liệu cá nhân (BR-36).
 - FR-12.8 Lễ tân nhận báo có đăng ký mới, gọi xác nhận, duyệt hoặc từ chối; duyệt thì hệ thống giả định đã thu đủ tiền, kích hoạt gói và khách đăng nhập được cổng (BR-36, BR-37).
 
 ## 4. Yêu cầu phi chức năng

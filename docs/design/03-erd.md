@@ -60,8 +60,8 @@ erDiagram
 | Attendance | Chấm công ngày | employeeId, workDate, checkIn, checkOut, status, lateMinutes | duy nhất (employeeId, workDate) |
 | Member | Hội viên | code, fullName, phone, birthDate, status, joinedAt | code, phone duy nhất |
 | MemberAccount | Tài khoản cổng hội viên (BR-28) | memberId, passwordHash, activationHash, activationExpiresAt, isActive, sessionVersion, lastLoginAt | 1 hội viên tối đa 1 tài khoản; chỉ lưu bản băm của mật khẩu và mã kích hoạt |
-| Package | Gói tập | code, name, type, durationDays, sessions, price, isActive | sessions bắt buộc khi type = PT |
-| Subscription | Đăng ký gói | code, memberId, packageId, startDate, endDate, sessionsTotal, sessionsUsed, listPrice, discount, finalAmount, status, saleEmployeeId, trainerId, ptWeekdays, ptStartTime, ptDurationMin (lịch PT cố định, BR-33) | finalAmount = listPrice − discount |
+| Package | Gói tập | code, name, type, durationDays, sessions, price, isActive, gymAccess, classAccess (BR-38) | sessions bắt buộc khi type = PT |
+| Subscription | Đăng ký gói | code, memberId, packageId, startDate, endDate, sessionsTotal, sessionsUsed, listPrice, discount, finalAmount, status, saleEmployeeId, trainerId, ptWeekdays, ptStartTime, ptDurationMin (lịch PT cố định, BR-33), gymAccess, classAccess (bản chụp quyền, BR-38), registrationId | finalAmount = listPrice − discount |
 | Payment | Phiếu thu | code, subscriptionId, memberId, amount, method, paidAt, receivedById, status, voidReason, voidedAt | tổng amount phiếu VALID ≤ finalAmount; không xóa, chỉ VOID |
 | CheckIn | Lượt vào | memberId, subscriptionId, checkInAt, checkOutAt | |
 | ClassType | Loại lớp | name, description, color | name duy nhất |
@@ -70,7 +70,8 @@ erDiagram
 | PtSession | Buổi PT | subscriptionId, memberId, trainerId, startAt, durationMin, status, noShowCharged (vắng bị trừ buổi, BR-35) | |
 | PtScheduleRequest | Yêu cầu lịch tập (BR-34) | subscriptionId, memberId, status, weekdays, startTime, durationMin, trainerId, fromDate, version, openSubscriptionId | openSubscriptionId duy nhất: mỗi gói một yêu cầu đang mở |
 | PtScheduleTurn | Lượt trao đổi của yêu cầu | requestId, at, side, actorName, action, proposal, note | chỉ thêm |
-| OnlineRegistration | Đăng ký hội viên trực tuyến (BR-36) | status, fullName, phone, packageId, weekdays, startTime, note, consentAt, consentVersion, passwordHash, openPhone, handledAt, handledBy, rejectReason, memberId, subscriptionId | openPhone duy nhất: mỗi số một đăng ký chờ; từ chối thì xóa họ tên, số điện thoại, ghi chú, mật khẩu; duyệt thì chuyển passwordHash sang MemberAccount |
+| OnlineRegistration | Đăng ký hội viên trực tuyến (BR-36) | status, fullName, phone, weekdays, startTime, note, consentAt, consentVersion, passwordHash, openPhone, handledAt, handledBy, rejectReason, memberId | openPhone duy nhất: mỗi số một đăng ký chờ; từ chối thì xóa họ tên, số điện thoại, ghi chú, mật khẩu; duyệt thì chuyển passwordHash sang MemberAccount |
+| OnlineRegistrationPackage | Gói khách chọn trong đăng ký trực tuyến (BR-36) | registrationId, packageId | khóa chính (registrationId, packageId) |
 | Commission | Hoa hồng | employeeId, type, period, baseAmount, rate, amount, paymentId, ptSessionId | ptSessionId duy nhất (1 buổi 1 hoa hồng) |
 | Payroll | Bảng lương kỳ | period, standardDays, status, approvedAt | period duy nhất |
 | SubscriptionFreeze | Kỳ bảo lưu gói | subscriptionId, fromDate, toDate, days, reason, status, createdById | không chồng kỳ trong cùng đăng ký (kiểm tra ở tầng nghiệp vụ, BR-18) |

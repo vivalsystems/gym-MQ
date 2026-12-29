@@ -39,6 +39,8 @@ export const zMoney = (label: string) =>
     .int(`${label} phải là số nguyên`)
     .min(0, `${label} không được âm`);
 export const zId = (label: string) => z.coerce.number({ message: `Chưa chọn ${label}` }).int().positive(`Chưa chọn ${label}`);
+/** Danh sách ô tích cùng tên (đọc bằng fd.getAll) */
+export const zIds = (label: string) => z.array(zId(label)).min(1, `Chọn ít nhất một ${label}`).max(20);
 export const zOptId = z.preprocess((v) => (v === "" || v == null ? null : Number(v)), z.number().int().positive().nullable());
 export const zText = (label: string, min = 1) => z.string().trim().min(min, `Nhập ${label}`);
 export const zOptText = z.preprocess((v) => (typeof v === "string" && v.trim() !== "" ? v.trim() : null), z.string().nullable());

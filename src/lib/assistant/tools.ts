@@ -10,8 +10,10 @@
 import { db } from "../db";
 import { addDays, startOfDay } from "../dates";
 import { fmtDate, fmtTime, money } from "../format";
-import { PACKAGE_TYPE_LABEL, SUB_STATUS_LABEL } from "../constants";
+import { SUB_STATUS_LABEL } from "../constants";
 import { getSetting } from "../settings";
+import { classTypeNames } from "../services/packages";
+import { packageSummary } from "../package-access";
 import { paidMap, syncSubscriptionStatuses } from "../services/subscription";
 
 export type ToolResult = { text: string };
@@ -22,12 +24,13 @@ export const PRIVATE_MARK = "Thông tin gói của hội viên";
 const setting = (k: Parameters<typeof getSetting>[0], fallback: string) => getSetting(k).catch(() => fallback);
 
 export async function packageList(): Promise<ToolResult> {
-  const pkgs = await db.package.findMany({ where: { isActive: true }, orderBy: { price: "asc" } });
+  const [pkgs, names] = await Promise.all([db.package.findMany({ where: { isActive: true }, orderBy: { price: "asc" } }), classTypeNames()]);
   if (pkgs.length === 0) return { text: "Hiện phòng tập chưa mở bán gói nào, anh/chị vui lòng liên hệ lễ tân." };
   return {
     text:
       "Các gói tập đang mở bán:\n" +
-      pkgs.map((p) => `• ${p.name} (${PACKAGE_TYPE_LABEL[p.type]}): ${money(p.price)}, ${p.sessions ? `${p.sessions} buổi, ` : ""}dùng trong ${p.durationDays} ngày`).join("\n"),
+      pkgs.map((p) => `• ${p.name}: ${money(p.price)}. ${packageSummary(p, names)}`).join("\n") +
+      "\nCó thể đăng ký nhiều gói cùng lúc, ví dụ gói tập tự do kèm gói lớp nhóm.",
   };
 }
 

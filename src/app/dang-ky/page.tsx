@@ -3,11 +3,11 @@ import Link from "next/link";
 import { connection } from "next/server";
 import { ActionForm } from "@/components/action-form";
 import { Icon } from "@/components/icons";
+import { PackageChoice } from "@/components/package-picker";
 import { Field, inputCls } from "@/components/ui";
 import { WeekdayPicker } from "@/components/weekday-picker";
-import { db } from "@/lib/db";
-import { money } from "@/lib/format";
 import { START_TIMES } from "@/lib/pt-pattern";
+import { packageOptions } from "@/lib/services/packages";
 import { PASSWORD_MIN } from "@/lib/services/portal-account";
 import { REG_NOTE_MAX } from "@/lib/services/registration";
 import { getSetting } from "@/lib/settings";
@@ -22,7 +22,7 @@ export default async function RegisterPage() {
     getSetting("GYM_NAME").catch(() => "Phòng tập"),
     getSetting("GYM_PHONE").catch(() => ""),
     getSetting("GYM_ADDRESS").catch(() => ""),
-    db.package.findMany({ where: { isActive: true }, orderBy: [{ type: "asc" }, { price: "asc" }] }),
+    packageOptions(),
   ]);
   return (
     <main className="min-h-screen bg-canvas">
@@ -48,18 +48,7 @@ export default async function RegisterPage() {
               <Field label={`Mật khẩu cổng hội viên * (tối thiểu ${PASSWORD_MIN} ký tự)`}><input name="password" type="password" required minLength={PASSWORD_MIN} maxLength={72} autoComplete="new-password" className={inputCls} /></Field>
               <Field label="Nhập lại mật khẩu *"><input name="confirm" type="password" required maxLength={72} autoComplete="new-password" className={inputCls} /></Field>
             </div>
-            <fieldset>
-              <legend className="mb-1 text-sm font-medium text-slate-700">Gói quan tâm *</legend>
-              <div className="grid gap-2 sm:grid-cols-2">
-                {packages.map((p) => (
-                  <label key={p.id} className="cursor-pointer rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm shadow-sm has-checked:border-brand-600 has-checked:bg-brand-50 has-checked:ring-1 has-checked:ring-brand-600 has-focus-visible:ring-2 has-focus-visible:ring-brand-500/40">
-                    <input type="radio" name="packageId" value={p.id} required className="sr-only" />
-                    <span className="flex justify-between gap-2 font-medium text-slate-800"><span>{p.name}</span><span className="tabular-nums">{money(p.price)}</span></span>
-                    <span className="text-xs text-slate-500">{p.type === "PT" ? `Tập riêng với HLV, ${p.sessions} buổi trong ${p.durationDays} ngày` : `Tập tự do trong ${p.durationDays} ngày`}</span>
-                  </label>
-                ))}
-              </div>
-            </fieldset>
+            <PackageChoice packages={packages} legend="Gói quan tâm * (chọn được nhiều gói)" />
             <div className="grid gap-3 sm:grid-cols-[1fr_9rem]">
               <WeekdayPicker />
               <Field label="Giờ muốn tập">

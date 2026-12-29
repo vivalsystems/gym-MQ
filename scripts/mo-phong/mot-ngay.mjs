@@ -292,13 +292,22 @@ await thuQuyen("pt1", "/reports", "09:05");
 // 09:30 Lễ tân đặt chỗ lớp nhóm cho hội viên mới
 await buoc("09:30", "letan", "Đặt chỗ lớp nhóm cho hội viên mới", async (page, p) => {
   if (!hvMoi) return ghi(p, "Đặt chỗ lớp", "BỎ QUA", "Chưa có hội viên mới");
+  // Gói tập tự do không gồm lớp nhóm (BR-38): bán thêm gói Yoga rồi đặt lớp Yoga
+  await page.goto(B + hvMoi.href);
+  await page.click("a[href^='/subscriptions/new']");
+  await page.selectOption("select[name=packageId]", { label: "Yoga 1 tháng - 500.000 đ" });
+  await page.fill("input[name=initialPayment]", "500000");
+  await page.click("button:has-text('Lưu đăng ký')");
+  await page.waitForURL(/\/subscriptions\/\d+$/, { timeout: 10000 });
+  daThu += 500000;
+  ghi(p, `Bán thêm gói Yoga 1 tháng cho ${hvMoi.code}, thu đủ ${tien(500000)} tiền mặt`, "OK");
   // Lịch tuần này và tuần sau (ngày cuối tuần có thể không còn buổi lớp nào sắp diễn ra)
   const links = [];
   await page.goto(B + "/classes");
   const sau = await page.locator("a", { hasText: "Tuần sau" }).getAttribute("href");
   for (const url of ["/classes", sau]) {
     await page.goto(B + url);
-    links.push(...(await page.$$eval("a[href^='/classes/']", (as) => as.map((a) => ({ href: a.getAttribute("href") })))));
+    links.push(...(await page.$$eval("a[href^='/classes/']", (as) => as.filter((a) => a.textContent.includes("Yoga")).map((a) => ({ href: a.getAttribute("href") })))));
   }
   for (const l of links) {
     await page.goto(B + l.href);
@@ -311,7 +320,8 @@ await buoc("09:30", "letan", "Đặt chỗ lớp nhóm cho hội viên mới", a
     await cho(page, 1200);
     const tieuDe = await page.locator("h1").innerText();
     const t = await noiDung(page);
-    if (t.includes(hvMoi.code)) {
+    // Tìm trong bảng, không tìm cả trang: ô chọn hội viên luôn có mã này
+    if (await page.locator("tr", { hasText: hvMoi.code }).count()) {
       lopDat = page.url();
       ghi(p, `Đặt chỗ ${tieuDe} cho ${hvMoi.code}`, "OK", (t.match(/\d+\/\d+ chỗ/) ?? [""])[0]);
       await chup(page, "letan-dat-cho-lop");

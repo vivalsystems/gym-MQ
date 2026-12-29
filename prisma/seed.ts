@@ -16,6 +16,7 @@ import {
   vnDate,
   vnParts,
 } from "../src/lib/dates";
+import { ALL_CLASSES } from "../src/lib/package-access";
 import { createSubscriptionTx, syncSubscriptionStatuses } from "../src/lib/services/subscription";
 import { createPayment } from "../src/lib/services/payment";
 import { cancelPtSession, completePtSession, createPtSession, markPtNoShow } from "../src/lib/services/schedule";
@@ -48,7 +49,6 @@ async function clear() {
   await db.payrollItem.deleteMany();
   await db.payroll.deleteMany();
   await db.commission.deleteMany();
-  await db.onlineRegistration.deleteMany();
   await db.ptScheduleTurn.deleteMany();
   await db.ptScheduleRequest.deleteMany();
   await db.ptSession.deleteMany();
@@ -59,6 +59,7 @@ async function clear() {
   await db.payment.deleteMany();
   await db.subscriptionFreeze.deleteMany();
   await db.subscription.deleteMany();
+  await db.onlineRegistration.deleteMany();
   await db.auditLog.deleteMany();
   await db.package.deleteMany();
   await db.memberAccount.deleteMany();
@@ -171,13 +172,13 @@ async function seedPtRequest() {
   return sub.member.code;
 }
 
-/** Hai đăng ký trực tuyến đang chờ duyệt (BR-36): một gói thời hạn, một gói PT. Không gọi rand(), không phát sinh tiền. */
+/** Hai đăng ký trực tuyến đang chờ duyệt (BR-36): một người chọn gói tập tự do kèm Yoga, một người chọn gói PT. Không gọi rand(), không phát sinh tiền. */
 const REG_PASSWORD = "matkhau123"; // mật khẩu cổng của hai khách mẫu, đăng nhập được sau khi duyệt
 async function seedRegistrations() {
   const pkgs = await db.package.findMany({ orderBy: { id: "asc" } });
   const id = (type: string) => pkgs.find((p) => p.type === type)!.id;
-  await submitRegistration({ fullName: "Trịnh Hoài An", phone: "0868000101", packageId: id("MEMBERSHIP"), weekdays: [2, 4, 6], startTime: "06:30", note: null, consent: true, password: REG_PASSWORD });
-  await submitRegistration({ fullName: "Lương Gia Hân", phone: "0868000102", packageId: id("PT"), weekdays: [1, 3, 5], startTime: "14:00", note: "Lần đầu tập gym, muốn HLV nữ", consent: true, password: REG_PASSWORD });
+  await submitRegistration({ fullName: "Trịnh Hoài An", phone: "0868000101", packageIds: [id("MEMBERSHIP"), pkgs.find((p) => p.name === "Yoga 1 tháng")!.id], weekdays: [2, 4, 6], startTime: "06:30", note: null, consent: true, password: REG_PASSWORD });
+  await submitRegistration({ fullName: "Lương Gia Hân", phone: "0868000102", packageIds: [id("PT")], weekdays: [1, 3, 5], startTime: "14:00", note: "Lần đầu tập gym, muốn HLV nữ", consent: true, password: REG_PASSWORD });
 }
 
 async function seedEmployees() {
@@ -339,7 +340,7 @@ async function main() {
 
   console.log("Lịch lớp nhóm...");
   const classTypes = [];
-  for (const [name, color] of [["Yoga", "#16a34a"], ["Zumba", "#db2777"], ["Spinning", "#2563eb"], ["Body Pump", "#ea580c"], ["Boxing", "#7c3aed"]]) {
+  for (const [name, color] of [["Yoga", "#16a34a"], ["Zumba", "#db2777"], ["Spinning", "#2563eb"], ["Body Pump", "#ea580c"], ["Boxing", "#7c3aed"], ["Kickboxing", "#dc2626"]]) {
     classTypes.push(await db.classType.create({ data: { name, color, description: `Lớp ${name} 60 phút` } }));
   }
   // Mẫu lịch tuần: [thứ (1=Thứ 2..6=Thứ 7), giờ, loại lớp, HLV]
@@ -450,6 +451,8 @@ async function main() {
     if (k <= -2) await approvePayroll(period);
   }
 
+  await seedClassPackages(trainers[2].id);
+
   console.log("Bảo lưu gói và nhật ký mẫu...");
   await seedFreezesAndAudit();
   await seedRiskMembers();
@@ -470,6 +473,25 @@ async function main() {
   console.log("Tài khoản demo (mật khẩu 123456): admin, letan, ketoan, pt1, sale1");
   console.log(`Cổng hội viên /hoi-vien (mật khẩu 123456): ${portal.join(", ")}`);
   if (ptDemo) console.log(`Hội viên có gói PT và một yêu cầu lịch tập đang chờ (mật khẩu 123456): ${ptDemo}`);
+}
+
+/**
+ * Gói lớp nhóm bán riêng và lịch Kickboxing (BR-38). Các đăng ký mẫu ở trên coi như bán trước khi có quy tắc này nên giữ
+ * quyền vào mọi lớp, giống bản đang chạy sau khi nâng cấp. Không gọi rand().
+ */
+async function seedClassPackages(trainerId: number) {
+  await db.subscription.updateMany({ data: { classAccess: ALL_CLASSES } });
+  const types = await db.classType.findMany();
+  const typeId = (name: string) => types.find((t) => t.name === name)!.id;
+  for (const [code, name, price] of [["GOI08", "Yoga", 500_000], ["GOI09", "Kickboxing", 600_000]] as const) {
+    await db.package.create({ data: { code, name: `${name} 1 tháng`, type: "MEMBERSHIP", durationDays: 30, price, gymAccess: false, classAccess: String(typeId(name)) } });
+  }
+  for (let d = 0; d <= 13; d++) {
+    const day = addDays(T, d);
+    if (![2, 4].includes(vnParts(day).weekday)) continue;
+    const startAt = at(day, 19);
+    await db.classSession.create({ data: { classTypeId: typeId("Kickboxing"), trainerId, room: "Phòng Group X", startAt, endAt: new Date(startAt.getTime() + 60 * 60_000), capacity: 20 } });
+  }
 }
 
 /**

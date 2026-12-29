@@ -38,6 +38,7 @@ export default async function MemberClassesPage() {
                 </div>
                 {c.booking
                   ? c.canCancel && <ActionForm key="huy" action={selfCancelAction.bind(null, c.booking.id)} submitLabel="Hủy chỗ" variant="secondary" inline><></></ActionForm>
+                  : !c.included ? <span className="text-sm text-slate-500">Gói của anh/chị chưa gồm lớp này</span>
                   : c.left > 0 && <ActionForm key="dat" action={selfBookAction.bind(null, c.id)} submitLabel="Đặt chỗ" inline><></></ActionForm>}
               </div>
             ))}

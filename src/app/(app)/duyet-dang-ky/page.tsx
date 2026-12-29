@@ -5,12 +5,13 @@ import { requirePageRole } from "@/lib/auth";
 import { REGISTRATION_STATUS_LABEL } from "@/lib/constants";
 import { toDateInput, today } from "@/lib/dates";
 import { db } from "@/lib/db";
-import { fmtDateTime, money } from "@/lib/format";
+import { fmtDateTime } from "@/lib/format";
 import { ACTION_ROLES } from "@/lib/permissions";
 import { decodeWeekdays, describePattern } from "@/lib/pt-pattern";
+import { packageOptions } from "@/lib/services/packages";
 import { REG_NOTE_MAX, staffRegistrations, wishPattern } from "@/lib/services/registration";
 import { saleSlotSearch } from "../subscriptions/actions";
-import { PackageFields } from "../subscriptions/new/package-fields";
+import { RegistrationPackages } from "../subscriptions/new/package-fields";
 import { approveAction, rejectAction } from "./actions";
 
 const link = "font-medium text-blue-700 hover:underline";
@@ -20,13 +21,12 @@ export default async function RegistrationsPage() {
   await requirePageRole(ACTION_ROLES.registrationHandle);
   const [list, packages, trainers] = await Promise.all([
     staffRegistrations(),
-    db.package.findMany({ where: { isActive: true }, orderBy: { code: "asc" } }),
+    packageOptions(),
     db.employee.findMany({ where: { position: "TRAINER", status: "ACTIVE" }, select: { id: true, fullName: true }, orderBy: { fullName: "asc" } }),
   ]);
-  const options = packages.map((p) => ({ id: p.id, type: p.type, label: `${p.name} - ${money(p.price)}` }));
   return (
     <div>
-      <PageHeader title="Đăng ký trực tuyến" subtitle="Gọi xác nhận với khách rồi duyệt. Duyệt thì hệ thống giả định đã thu đủ tiền, lập hồ sơ, phiếu thu giả định và mở cổng hội viên. Chỉ duyệt khi khách nhận chính mình đã gửi đăng ký." />
+      <PageHeader title="Đăng ký trực tuyến" subtitle="Gọi xác nhận với khách rồi duyệt. Duyệt thì hệ thống giả định đã thu đủ tiền, lập hồ sơ, các gói đã chọn, phiếu thu giả định cho từng gói và mở cổng hội viên. Chỉ duyệt khi khách nhận chính mình đã gửi đăng ký." />
       {list.length === 0 && <Card><p className="text-sm text-slate-500">Chưa có đăng ký nào.</p></Card>}
       <div className="grid items-start gap-4 lg:grid-cols-2">
         {/* Đăng ký chờ và đã xử lý nằm chung một danh sách: thẻ vừa duyệt giữ nguyên component nên mã kích hoạt không mất khi trang tải lại */}
@@ -45,14 +45,14 @@ export default async function RegistrationsPage() {
                 <Badge status={r.status}>{REGISTRATION_STATUS_LABEL[r.status]}</Badge>
               </div>
               <dl className="grid grid-cols-[7rem_1fr] gap-y-1 text-sm">
-                <dt className="text-slate-500">Gói quan tâm</dt><dd>{r.package.name}</dd>
+                <dt className="text-slate-500">Gói quan tâm</dt><dd>{r.packages.map((x) => x.package.name).join(", ")}</dd>
                 <dt className="text-slate-500">Muốn tập</dt><dd>{describePattern(pattern).replace(/ \(.*\)$/, "")}</dd>
                 {r.note && <><dt className="text-slate-500">Ghi chú</dt><dd className="break-words">{r.note}</dd></>}
                 {canApprove && <><dt className="text-slate-500">Mật khẩu cổng</dt><dd>{r.hasPassword ? "Khách đã tự đặt, duyệt xong đăng nhập được ngay" : "Chưa có, duyệt xong hệ thống cấp mã kích hoạt"}</dd></>}
                 {r.handledAt && <><dt className="text-slate-500">Xử lý</dt><dd>{r.handledBy}, {fmtDateTime(r.handledAt)}</dd></>}
                 {r.rejectReason && <><dt className="text-slate-500">Lý do</dt><dd className="break-words">{r.rejectReason}</dd></>}
                 {r.member && <><dt className="text-slate-500">Hồ sơ</dt><dd><Link href={`/members/${r.member.id}`} className={link}>{r.member.code}</Link></dd></>}
-                {r.subscription && <><dt className="text-slate-500">Đăng ký gói</dt><dd><Link href={`/subscriptions/${r.subscription.id}`} className={link}>{r.subscription.code}</Link></dd></>}
+                {r.subscriptions.length > 0 && <><dt className="text-slate-500">Đăng ký gói</dt><dd>{r.subscriptions.map((x) => <div key={x.id}><Link href={`/subscriptions/${x.id}`} className={link}>{x.code}</Link> {x.packageName}</div>)}</dd></>}
               </dl>
               {r.existing && (
                 <p className="rounded-lg bg-amber-50 p-3 text-sm text-amber-800">
@@ -62,7 +62,7 @@ export default async function RegistrationsPage() {
               )}
               <ActionForm key="duyet" action={approveAction.bind(null, r.id)} submitLabel="Duyệt, giả định đã thu đủ tiền" doneView closed={!canApprove}>
                 <div className="grid gap-3 md:grid-cols-2">
-                  <PackageFields packages={options} trainers={trainers} search={saleSlotSearch} initial={{ packageId: r.packageId, pattern }} />
+                  <RegistrationPackages packages={packages} trainers={trainers} search={saleSlotSearch} initial={{ packageIds: r.packages.map((x) => x.packageId), pattern }} />
                   <Field label="Ngày bắt đầu *"><input type="date" name="startDate" defaultValue={toDateInput(today())} className={inputCls} /></Field>
                 </div>
               </ActionForm>
