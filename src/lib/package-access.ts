@@ -36,6 +36,12 @@ export function comboError(packages: PackageLike[]): string | null {
   return null;
 }
 
+/**
+ * Nhóm gói dùng để xét gia hạn (BR-06, BR-29): gói tập tự do nối tiếp gói tập tự do, gói Yoga nối tiếp gói Yoga.
+ * Không so classAccess của gói tập tự do, vì gói bán trước BR-38 gồm mọi lớp còn gói bán sau thì không.
+ */
+export const renewalKind = (s: Access & { packageType: string }) => `${s.packageType}|${s.gymAccess ? "GYM" : s.classAccess}`;
+
 /** "Tập tự do", "Lớp Yoga", "Tập tự do và mọi lớp nhóm"... `names` = tên các loại lớp theo id. */
 export function accessText(a: Access, names: Map<number, string>) {
   const ids = classIds(a.classAccess);

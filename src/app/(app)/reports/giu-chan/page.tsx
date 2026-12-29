@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { PAGE_SIZE } from "@/lib/constants";
 import { fmtDate, fmtPeriod, num, pct } from "@/lib/format";
@@ -9,6 +10,8 @@ const perWeek = (n: number) => num(Math.round(n * 10) / 10);
 const rate = (r: number | null) => (r === null ? "–" : `${num(Math.round(r * 1000) / 10)}%`);
 
 // BR-29. Quyền xem theo tiền tố /reports trong permissions.ts (Quản lý, Kế toán).
+export const metadata: Metadata = { title: "Giữ chân hội viên" };
+
 export default async function RetentionPage({ searchParams }: PageProps<"/reports/giu-chan">) {
   const sp = await searchParams;
   const [renewal, risk] = await Promise.all([renewalReport(6), riskReport()]);

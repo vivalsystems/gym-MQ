@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { db } from "@/lib/db";
 import { addDays, periodOf, periodRange, toDateInput, today, vnParts, addMonthsPeriod } from "@/lib/dates";
 import { fmtPeriod } from "@/lib/format";
@@ -12,6 +13,8 @@ const CELL: Record<string, { t: string; c: string }> = {
   ABSENT: { t: "V", c: "bg-red-100 text-red-700" },
   LEAVE: { t: "P", c: "bg-blue-100 text-blue-700" },
 };
+
+export const metadata: Metadata = { title: "Chấm công" };
 
 export default async function AttendancePage({ searchParams }: PageProps<"/attendance">) {
   const sp = await searchParams;

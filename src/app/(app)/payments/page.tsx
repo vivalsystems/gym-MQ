@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { db } from "@/lib/db";
 import { addDays, parseDateInput, toDateInput, periodRange, periodOf, today } from "@/lib/dates";
@@ -5,6 +6,8 @@ import { fmtDateTime, money } from "@/lib/format";
 import { ASSUMED_PAYMENT, REAL_PAYMENT } from "@/lib/services/payment";
 import { ASSUMED_METHOD, PAGE_SIZE, PAYMENT_METHOD_LABEL } from "@/lib/constants";
 import { Badge, Card, Field, FilterBar, PageHeader, Pagination, Table, inputCls, pageParam, td, tdNum } from "@/components/ui";
+
+export const metadata: Metadata = { title: "Phiếu thu" };
 
 export default async function PaymentsPage({ searchParams }: PageProps<"/payments">) {
   const sp = await searchParams;

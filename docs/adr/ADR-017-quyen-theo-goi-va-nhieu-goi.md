@@ -34,11 +34,11 @@ Chủ đề tài muốn bán riêng gói Yoga, Kickboxing và cho khách chọn 
 - (−) Sau nâng cấp, Zumba, Spinning, Body Pump, Boxing chưa thuộc gói nào đang bán; người mua mới không đặt được cho tới khi quản lý gắn các lớp này vào một gói.
 - (−) Gói chỉ có lớp nhóm vẫn check-in được vào mọi ngày; hệ thống nhắc lễ tân, không chặn.
 - (−) `classAccess` không có khóa ngoại tới `ClassType`. Ứng dụng không có chức năng xóa loại lớp.
-- (−) BR-29 tính gia hạn theo mọi gói thời hạn: gói Yoga hết hạn khi gói 6 tháng còn chạy vẫn được tính là đã gia hạn.
+- (−) Nhắc gia hạn (BR-06) và tỷ lệ gia hạn (BR-29) phải so cùng nhóm gói: gói 6 tháng còn chạy không làm mất lời nhắc gia hạn gói Yoga (`renewalKind`).
 - (−) Bán tại quầy vẫn lập từng gói một.
 
 ## Truy vết
 
-- Mã nguồn: `src/lib/package-access.ts`, `src/components/package-picker.tsx`, `src/lib/services/{registration,packages,checkin,schedule,portal}.ts`.
+- Mã nguồn: `src/lib/package-access.ts`, `src/components/package-picker.tsx`, `src/lib/services/{registration,packages,checkin,schedule,portal,today,giu-chan}.ts`.
 - Migration: `20261229180000_quyen_theo_goi_nhieu_goi` (SQLite và PostgreSQL).
 - Kiểm thử: `tests/unit/quyen-goi.test.mts` (6 ca), `tests/unit/dang-ky-truc-tuyen.test.mts` (3 ca nhiều gói), e2e TC29c, TC34, TC35, TC35b.

@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
@@ -9,6 +10,8 @@ import { BOOKING_STATUS_LABEL, SESSION_STATUS_LABEL } from "@/lib/constants";
 import { ActionForm } from "@/components/action-form";
 import { Badge, Card, PageHeader, Table, inputCls, td } from "@/components/ui";
 import { bookClassAction, bookingStatusAction, finishClassAction } from "../actions";
+
+export const metadata: Metadata = { title: "Chi tiết buổi lớp" };
 
 export default async function ClassDetailPage({ params }: PageProps<"/classes/[id]">) {
   const session = await requireSession();

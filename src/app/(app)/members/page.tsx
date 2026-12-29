@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { db } from "@/lib/db";
 import { textContains } from "@/lib/db-kind";
@@ -19,6 +20,8 @@ const FILTERS: Record<string, string> = {
   expired: "Không còn gói hiệu lực",
   debt: "Còn nợ",
 };
+
+export const metadata: Metadata = { title: "Hội viên" };
 
 export default async function MembersPage({ searchParams }: PageProps<"/members">) {
   const session = await requireSession();

@@ -13,7 +13,8 @@ export async function computePayrollAction(fixedPeriod: string | null, _: Action
     const s = await requireRole(ACTION_ROLES.payrollCompute);
     await computePayroll(period);
     await logAction(s, "COMPUTE", "Payroll", period, `Tính bảng lương kỳ ${period}`);
-    return `Đã tính bảng lương kỳ ${period}`;
+    const ok = `Đã tính bảng lương kỳ ${period}`;
+    return fixedPeriod ? ok : { ok, next: { label: s.role === "ADMIN" ? "Xem lại và duyệt" : "Xem lại trước khi quản lý duyệt", href: `/payroll/${period}` } };
   });
   revalidatePath("/payroll");
   return res;

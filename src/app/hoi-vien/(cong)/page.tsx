@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { MemberQr } from "@/components/member-qr";
 import { Card } from "@/components/ui";
 import { diffDays, today } from "@/lib/dates";
@@ -5,6 +6,9 @@ import { fmtDate, fmtDateTime, fmtTime } from "@/lib/format";
 import { requireMemberPage } from "@/lib/member-auth";
 import { memberCard } from "@/lib/services/portal";
 import { getNumber } from "@/lib/settings";
+
+// Trang cùng cấp với layout nên không nhận khuôn tên của layout, phải ghi đủ
+export const metadata: Metadata = { title: { absolute: "Thẻ QR · Cổng hội viên" } };
 
 /** SC26: thẻ hội viên với mã QR check-in (BR-31) và lịch sắp tới. */
 export default async function MemberHomePage() {

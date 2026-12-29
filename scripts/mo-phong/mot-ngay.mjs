@@ -129,7 +129,7 @@ async function checkIn(page, keyword) {
   const kq = page.locator("text=/Mời vào|⛔/").first();
   await kq.waitFor({ timeout: 8000 });
   await cho(page, 300);
-  const box = await page.locator("form + div, form ~ div").first().innerText();
+  const box = await page.locator("[data-testid=ket-qua]").first().innerText();
   return { ok: box.includes("Mời vào"), text: box };
 }
 
@@ -172,11 +172,11 @@ let hvMoi = null; // hội viên khách vãng lai đăng ký mới trong ngày
 let lopDat = null;
 
 // 05:45 Lễ tân ca sáng mở ca
-await buoc("05:45", "letan", "Đăng nhập, mở ca, xem Tổng quan", async (_, p) => {
+await buoc("05:45", "letan", "Đăng nhập, mở ca, xem Việc hôm nay", async (_, p) => {
   const page = await dangNhap("letan");
-  const t = await noiDung(page);
-  doanhThuDauNgay = doanhThuThang(t);
-  ghi(p, "Đăng nhập, mở ca, xem Tổng quan", "OK", `Doanh thu thực thu tháng đến đầu ca: ${doanhThuDauNgay === null ? "không đọc được" : tien(doanhThuDauNgay)}`);
+  // Doanh thu chỉ hiện ở màn hình của quản lý; đọc trước để đối chiếu cuối ngày
+  doanhThuDauNgay = doanhThuThang(await noiDung(await dangNhap("admin")));
+  ghi(p, "Đăng nhập, mở ca, xem Việc hôm nay", "OK", `Doanh thu thực thu tháng đến đầu ca: ${doanhThuDauNgay === null ? "không đọc được" : tien(doanhThuDauNgay)}`);
   await chup(page, "letan-tong-quan");
 });
 

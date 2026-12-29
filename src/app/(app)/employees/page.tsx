@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { db } from "@/lib/db";
 import { requireSession } from "@/lib/auth";
 import { ACTION_ROLES } from "@/lib/permissions";
@@ -49,6 +50,8 @@ function AccountFields({ u }: { u: User | null }) {
     </div>
   );
 }
+
+export const metadata: Metadata = { title: "Nhân viên" };
 
 export default async function EmployeesPage() {
   const session = await requireSession();

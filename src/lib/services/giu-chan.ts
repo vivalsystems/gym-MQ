@@ -1,5 +1,6 @@
 import { db } from "../db";
 import { addDays, addMonthsPeriod, diffDays, periodOf, periodRange, startOfDay, today } from "../dates";
+import { renewalKind } from "../package-access";
 import { getNumber } from "../settings";
 
 /**
@@ -43,7 +44,7 @@ export async function renewalReport(months = 6, t = today()) {
   const [subs, graceRows] = await Promise.all([
     db.subscription.findMany({
       where: { ...TERM_SUB, endDate: { gte: from } },
-      select: { id: true, memberId: true, startDate: true, endDate: true, packageName: true },
+      select: { id: true, memberId: true, startDate: true, endDate: true, packageName: true, packageType: true, gymAccess: true, classAccess: true },
     }),
     // Thời gian chờ áp dụng theo giá trị hiệu lực tại ngày hết hạn: đổi tham số không làm đổi số liệu tháng cũ
     db.setting.findMany({ where: { key: "RENEWAL_GRACE_DAYS" }, orderBy: { effectiveFrom: "desc" } }),
@@ -68,7 +69,7 @@ export async function renewalReport(months = 6, t = today()) {
   const byMonth = new Map(Array.from({ length: months }, (_, i) => [addMonthsPeriod(first, i), emptyRow()]));
   const byPackage = new Map<string, RenewalRow>();
   for (const s of lastInMonth.values()) {
-    const o = renewalOutcome(s, byMember.get(s.memberId)!, graceAt(s.endDate), t);
+    const o = renewalOutcome(s, byMember.get(s.memberId)!.filter((n) => renewalKind(n) === renewalKind(s)), graceAt(s.endDate), t);
     tally(byMonth.get(periodOf(s.endDate))!, o);
     if (!byPackage.has(s.packageName)) byPackage.set(s.packageName, emptyRow());
     tally(byPackage.get(s.packageName)!, o);

@@ -83,7 +83,7 @@ Ký hiệu: **F** toàn quyền, **C** tạo + xem, **R** chỉ xem, **O** chỉ
 
 | Chức năng (route) | ADMIN | RECEPTIONIST | TRAINER | ACCOUNTANT | SALES |
 |---|---|---|---|---|---|
-| Dashboard `/dashboard` | F | R | O | R | O |
+| Việc hôm nay `/dashboard` | F | R | O | R | O |
 | Hội viên `/members` | F | F | R | R | R |
 | Gói tập `/packages` | F | R | R | R | R |
 | Đăng ký gói `/subscriptions` | F | C | R | R | O (khách mình bán) |
@@ -116,7 +116,7 @@ Cổng hội viên `/hoi-vien` cũng nằm ngoài ma trận (BR-28, ADR-011): t�
 | Mã | Màn hình | Route | Thành phần chính |
 |---|---|---|---|
 | SC01 | Đăng nhập | `/login` | form username/password |
-| SC02 | Dashboard | `/dashboard` | 4 thẻ KPI, biểu đồ doanh thu 6 tháng, danh sách sắp hết hạn, check-in gần nhất |
+| SC02 | Việc hôm nay | `/dashboard` | việc đang chờ của từng vai, bấm vào là xử lý; Lễ tân có 4 nút tắt và lịch còn lại trong ngày, HLV có lịch dạy 7 ngày, Sale có hoa hồng, Quản lý và Kế toán có 4 thẻ KPI và biểu đồ doanh thu 6 tháng |
 | SC03 | Danh sách hội viên | `/members` | tìm kiếm, lọc trạng thái, bảng phân trang |
 | SC04 | Thêm/sửa hội viên | `/members/new`, `/members/[id]/edit` | form |
 | SC05 | Chi tiết hội viên | `/members/[id]` | thông tin, tab đăng ký, phiếu thu, check-in, PT |
@@ -148,6 +148,47 @@ Cổng hội viên `/hoi-vien` cũng nằm ngoài ma trận (BR-28, ADR-011): t�
 | SC30 | Cổng hội viên: lịch PT | `/hoi-vien/lich-pt` | buổi sắp tới, báo nghỉ, gửi và trả lời yêu cầu lịch tập (BR-34, BR-35) |
 | SC31 | Đăng ký hội viên trực tuyến | `/dang-ky` (công khai) | họ tên, số điện thoại, mật khẩu, một hoặc nhiều gói, giờ muốn tập, ô đồng ý xử lý dữ liệu cá nhân (BR-36) |
 | SC32 | Duyệt đăng ký trực tuyến | `/duyet-dang-ky` | đăng ký chờ, hồ sơ trùng số, chọn gói, HLV, khung giờ, duyệt / từ chối; khách chưa có mật khẩu thì mã kích hoạt hiện một lần (BR-36, BR-37) |
+
+## 6. Định hướng trên giao diện
+
+Ở mọi trang và mọi cỡ màn hình, người dùng biết mình đang dùng tài khoản nào, ở mục nào, quay lại bằng cách nào và đang ở khu nào.
+
+| Câu hỏi của người dùng | Màn hình hẹp (dưới 1024 px) | Màn hình rộng |
+|---|---|---|
+| Tài khoản, vai trò nào? | Góc phải thanh trên cùng, bấm vào mở menu có nút đăng xuất | Cuối sidebar |
+| Đang ở mục nào? | Thanh vị trí dưới thanh trên cùng, dính khi cuộn | Mục tô sáng trên sidebar; trang con có thêm thanh vị trí |
+| Quay lại đâu? | Nút "‹ tên mục cha" trên thanh vị trí | Như màn hình hẹp |
+| Khu nào? | "Khu nhân viên", biểu tượng tab xanh dương; cổng hội viên: đầu trang và biểu tượng tab xanh lá | Như màn hình hẹp |
+
+- Tên mục, trang con và nơi quay lại khai báo một chỗ: `src/lib/menu.ts`. `tests/unit/dinh-huong.test.mts` báo lỗi khi thêm trang mà quên khai tên hoặc quên đặt tên tab trình duyệt.
+- Các tab của một trình duyệt dùng chung phiên đăng nhập. Khi một tab đăng nhập tài khoản khác, tab còn lại tự tải lại tên và vai trò (`src/components/account-sync.tsx`).
+
+### 6.1. Việc hôm nay theo vai
+
+| Vai | Việc hiện trên màn hình, theo thứ tự |
+|---|---|
+| Lễ tân | Đăng ký trực tuyến chờ duyệt; yêu cầu lịch tập chờ trả lời; gói sắp hết hạn cần gọi (BR-06); buổi PT đã qua chưa xác nhận; công nợ |
+| HLV | Buổi PT của mình chưa xác nhận; lớp đã dạy chưa điểm danh xong |
+| Nhân viên kinh doanh | Khách mình bán sắp hết hạn; khách mình bán còn nợ (BR-21) |
+| Kế toán | Nhân viên chưa chấm công hôm nay; bảng lương tháng trước chưa lập; công nợ |
+| Quản lý | Bảng lương chờ duyệt (BR-16); các việc của Lễ tân; lớp chưa điểm danh xong |
+
+- Việc suy ra từ dữ liệu lúc mở trang (`src/lib/services/today.ts`), không lưu danh sách việc riêng. Xử lý xong ở trang nghiệp vụ thì việc tự biến mất.
+- Khách đã có gói cùng loại nối tiếp thì không nằm trong danh sách cần gọi gia hạn.
+- Menu xếp theo vai trong `src/lib/menu.ts`: việc chính ở trên, việc ít dùng ở dưới, nhóm "Thiết lập" của Quản lý ở cuối. Test bắt menu phải khớp ma trận quyền ở mục 4.
+
+### 6.2. Chỉ bước tiếp theo
+
+| Vừa xong | App chỉ tiếp |
+|---|---|
+| Thêm hội viên, hoặc hội viên hết gói | Đăng ký gói |
+| Đăng ký gói còn nợ | Thu nốt tiền |
+| Đăng ký gói PT chưa xếp đủ buổi | Xếp lịch PT |
+| Thu đủ tiền, khách chưa có tài khoản cổng | Cấp mã cổng hội viên |
+| Lập phiếu thu | In phiếu cho khách |
+| Cấp mã kích hoạt | Tin nhắn soạn sẵn có đường dẫn và mã, bấm để sao chép |
+| Check-in khách còn nợ hoặc sắp hết hạn | Thu tiền, gia hạn |
+| Tính lương | Xem lại, duyệt |
 
 ## 7. Chatbot tư vấn khách hàng
 

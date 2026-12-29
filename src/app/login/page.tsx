@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { ActionForm } from "@/components/action-form";
 import { Icon } from "@/components/icons";
@@ -12,6 +13,8 @@ const FEATURES = [
   { icon: "banknote", text: "Thu tiền, công nợ, báo cáo doanh thu" },
   { icon: "calculator", text: "Chấm công, hoa hồng, bảng lương" },
 ];
+
+export const metadata: Metadata = { title: "Đăng nhập nhân viên" };
 
 export default async function LoginPage() {
   await connection(); // tên phòng gym đọc từ bảng tham số lúc chạy, không đóng băng lúc build
@@ -57,7 +60,7 @@ export default async function LoginPage() {
             <div className="text-lg font-semibold">{gymName}</div>
           </div>
           <h1 className="text-2xl font-semibold tracking-tight text-slate-900">Đăng nhập</h1>
-          <p className="mt-1 mb-6 text-sm text-slate-500">Hệ thống quản lý phòng gym</p>
+          <p className="mt-1 mb-6 text-sm text-slate-500">Khu nhân viên {gymName}</p>
           <div className="rounded-xl border border-slate-200/80 bg-surface p-6 shadow-sm">
             <ActionForm action={loginAction} submitLabel="Đăng nhập" block>
               <Field label="Tên đăng nhập">

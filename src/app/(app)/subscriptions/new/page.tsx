@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { ACTION_ROLES } from "@/lib/permissions";
 import { requirePageRole } from "@/lib/auth";
 import { randomUUID } from "node:crypto";
@@ -9,6 +10,8 @@ import { ActionForm } from "@/components/action-form";
 import { Card, Field, PageHeader, inputCls } from "@/components/ui";
 import { createSubscriptionAction, saleSlotSearch } from "../actions";
 import { PackageFields } from "./package-fields";
+
+export const metadata: Metadata = { title: "Đăng ký gói mới" };
 
 export default async function NewSubscriptionPage({ searchParams }: PageProps<"/subscriptions/new">) {
   await requirePageRole(ACTION_ROLES.subscriptionWrite);

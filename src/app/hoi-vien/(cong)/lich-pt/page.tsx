@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { ActionForm } from "@/components/action-form";
 import { FitNote, PtRequestThread } from "@/components/pt-request-thread";
 import { PtSlotPicker } from "@/components/pt-slot-picker";
@@ -14,6 +15,8 @@ import { absenceAction, memberAcceptAction, memberCounterAction, memberNoteActio
 
 const weekday = (d: Date) => new Intl.DateTimeFormat("vi-VN", { timeZone: TZ, weekday: "long" }).format(d);
 const sum = "cursor-pointer text-sm font-medium text-blue-700";
+
+export const metadata: Metadata = { title: "Lịch PT" };
 
 /** SC30: lịch PT của hội viên, báo nghỉ (BR-35) và yêu cầu lịch tập (BR-34). */
 export default async function MemberPtPage() {

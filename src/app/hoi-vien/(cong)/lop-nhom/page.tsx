@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { ActionForm } from "@/components/action-form";
 import { Badge, Card } from "@/components/ui";
 import { BOOKING_STATUS_LABEL } from "@/lib/constants";
@@ -8,6 +9,8 @@ import { memberClasses } from "@/lib/services/portal";
 import { selfBookAction, selfCancelAction } from "../../actions";
 
 const dayLabel = (d: Date) => new Intl.DateTimeFormat("vi-VN", { timeZone: TZ, weekday: "long", day: "2-digit", month: "2-digit", year: "numeric" }).format(d);
+
+export const metadata: Metadata = { title: "Đặt lớp" };
 
 /** SC27: hội viên tự đặt và hủy chỗ lớp nhóm (BR-32). */
 export default async function MemberClassesPage() {

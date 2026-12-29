@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { Fragment } from "react";
 import { db } from "@/lib/db";
 import { requireSession } from "@/lib/auth";
@@ -50,6 +51,8 @@ function PackageFields({ p, types }: { p?: Package; types: Map<number, string> }
     </div>
   );
 }
+
+export const metadata: Metadata = { title: "Gói tập" };
 
 export default async function PackagesPage() {
   const session = await requireSession();

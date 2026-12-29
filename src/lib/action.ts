@@ -2,13 +2,18 @@ import { z } from "zod";
 import { BusinessError } from "./services/errors";
 
 // Kết quả trả về của mọi Server Action dùng với <ActionForm>.
-export type ActionState = { error?: string | null; ok?: string | null; at?: number };
+/**
+ * `next`: bước tiếp theo sau khi thành công, hiện thành nút cạnh thông báo. `copy`: tin nhắn soạn sẵn để gửi khách.
+ */
+export type ActionState = { error?: string | null; ok?: string | null; at?: number; next?: { label: string; href: string; newTab?: boolean }; copy?: string };
+type Done = Pick<ActionState, "next" | "copy"> & { ok: string };
 export const initialState: ActionState = {};
 
 /** Chạy một thao tác, chuyển lỗi nghiệp vụ / lỗi dữ liệu thành thông báo hiển thị được. */
-export async function run(fn: () => Promise<string | void>): Promise<ActionState> {
+export async function run(fn: () => Promise<string | Done | void>): Promise<ActionState> {
   try {
     const ok = await fn();
+    if (typeof ok === "object") return { ...ok, at: Date.now() };
     return { ok: ok ?? "Đã lưu", at: Date.now() };
   } catch (e) {
     if (e instanceof z.ZodError) return { error: e.issues.map((i) => i.message).join("; "), at: Date.now() };

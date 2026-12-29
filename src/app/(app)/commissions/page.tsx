@@ -1,9 +1,12 @@
+import type { Metadata } from "next";
 import { db } from "@/lib/db";
 import { requireSession } from "@/lib/auth";
 import { addMonthsPeriod, periodOf, today } from "@/lib/dates";
 import { fmtDateTime, fmtPeriod, money, pct } from "@/lib/format";
 import { COMMISSION_TYPE_LABEL } from "@/lib/constants";
 import { Card, LinkButton, PageHeader, Table, td, tdNum } from "@/components/ui";
+
+export const metadata: Metadata = { title: "Hoa hồng" };
 
 export default async function CommissionsPage({ searchParams }: PageProps<"/commissions">) {
   const session = await requireSession();

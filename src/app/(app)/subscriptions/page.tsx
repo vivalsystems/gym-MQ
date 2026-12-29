@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { db } from "@/lib/db";
 import { textContains } from "@/lib/db-kind";
@@ -8,6 +9,8 @@ import { fmtDate, money } from "@/lib/format";
 import { SUB_STATUS_LABEL } from "@/lib/constants";
 import { paidMap, syncSubscriptionStatuses } from "@/lib/services/subscription";
 import { Badge, Card, Field, FilterBar, LinkButton, PageHeader, Table, inputCls, td, tdNum } from "@/components/ui";
+
+export const metadata: Metadata = { title: "Đăng ký gói" };
 
 export default async function SubscriptionsPage({ searchParams }: PageProps<"/subscriptions">) {
   const session = await requireSession();

@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { db } from "@/lib/db";
 import { today } from "@/lib/dates";
@@ -8,6 +9,8 @@ import { checkOutAction } from "./actions";
 
 // Trang này được dựng lại sau mỗi lần check-in/check-out, nên chỉ hiện các lượt gần nhất; số lượt trong ngày đếm riêng (ADR-014)
 const RECENT = 50;
+
+export const metadata: Metadata = { title: "Check-in" };
 
 export default async function CheckInPage() {
   const t = today();

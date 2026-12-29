@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { db } from "@/lib/db";
 import { requireSession } from "@/lib/auth";
@@ -7,6 +8,8 @@ import { fmtDate, fmtPeriod, money } from "@/lib/format";
 import { ActionForm } from "@/components/action-form";
 import { Badge, Card, Field, PageHeader, Table, inputCls, td, tdNum } from "@/components/ui";
 import { computePayrollAction } from "./actions";
+
+export const metadata: Metadata = { title: "Bảng lương" };
 
 export default async function PayrollPage() {
   const session = await requireSession();
