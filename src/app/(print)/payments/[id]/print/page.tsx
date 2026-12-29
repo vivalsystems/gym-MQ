@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
 import { requireRole } from "@/lib/auth";
@@ -7,6 +8,7 @@ import { fmtDate, fmtDateTime, money, moneyInWords } from "@/lib/format";
 import { vnParts } from "@/lib/dates";
 import { ASSUMED_METHOD, PAYMENT_METHOD_LABEL } from "@/lib/constants";
 import { logAction } from "@/lib/audit-log";
+import { Icon } from "@/components/icons";
 import { PrintButton } from "./print-button";
 
 export const metadata = { title: "Phiếu thu" };
@@ -37,7 +39,11 @@ export default async function PaymentPrintPage({ params }: PageProps<"/payments/
   return (
     <div className="min-h-screen bg-slate-100 py-6 print:bg-white print:py-0">
       <style>{`@page { size: A5 landscape; margin: 10mm; } @media print { .no-print { display: none !important; } }`}</style>
-      <div className="no-print mx-auto mb-4 flex max-w-[210mm] justify-end gap-2">
+      <div className="no-print mx-auto mb-4 flex max-w-[210mm] items-center justify-between gap-2 px-4 sm:px-0">
+        <Link href={`/subscriptions/${p.subscriptionId}`} className="flex min-h-11 items-center gap-1 text-sm font-medium text-brand-700 hover:underline">
+          <Icon name="chevron-left" className="h-5 w-5" />
+          Quay lại đăng ký {p.subscription.code}
+        </Link>
         <PrintButton />
       </div>
       <article className="relative mx-auto max-w-[210mm] bg-white p-8 text-[13px] leading-relaxed text-slate-900 shadow print:max-w-none print:p-0 print:shadow-none">

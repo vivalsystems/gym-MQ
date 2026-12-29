@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { requireSession } from "@/lib/auth";
 import { dashboardStats, revenueByMonth } from "@/lib/services/report";
@@ -10,6 +11,8 @@ import { paidMap } from "@/lib/services/subscription";
 import { db } from "@/lib/db";
 import { Card, PageHeader, Stat, Table, td } from "@/components/ui";
 import { RevenueChart } from "@/components/charts";
+
+export const metadata: Metadata = { title: "Tổng quan" };
 
 export default async function DashboardPage({ searchParams }: PageProps<"/dashboard">) {
   const session = await requireSession();

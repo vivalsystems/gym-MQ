@@ -8,7 +8,7 @@ import { getMember } from "@/lib/member-auth";
 import { getSetting } from "@/lib/settings";
 import { memberLoginAction } from "../actions";
 
-export const metadata: Metadata = { title: "Cổng hội viên - Đăng nhập" };
+export const metadata: Metadata = { title: "Đăng nhập cổng hội viên" };
 
 /** SC24: hội viên đăng nhập cổng. */
 export default async function MemberLoginPage() {

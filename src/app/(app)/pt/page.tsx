@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { db } from "@/lib/db";
 import { requireSession } from "@/lib/auth";
@@ -13,6 +14,8 @@ import { describePattern, subPattern } from "@/lib/pt-pattern";
 import { ptStatusAction } from "./actions";
 
 const pat = (s: Parameters<typeof subPattern>[0]) => { const p = subPattern(s); return p ? describePattern(p) : "—"; };
+
+export const metadata: Metadata = { title: "Lịch PT" };
 
 export default async function PtPage({ searchParams }: PageProps<"/pt">) {
   const session = await requireSession();

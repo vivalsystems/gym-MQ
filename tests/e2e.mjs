@@ -1,5 +1,5 @@
 /**
- * Kịch bản kiểm thử chức năng tự động (end-to-end) GymApp - TC01..TC35.
+ * Kịch bản kiểm thử chức năng tự động (end-to-end) GymApp - TC01..TC36.
  * Yêu cầu: app đang chạy tại BASE_URL (mặc định http://localhost:3000) với dữ liệu mẫu vừa seed,
  * máy có Google Chrome. Chạy: npm run test:e2e
  * Biến môi trường: BASE_URL, CHROME_PATH (đường dẫn chrome nếu không dùng channel "chrome").
@@ -160,9 +160,9 @@ ok("TC23 Sale chỉ thấy đăng ký của mình, không vào Phiếu thu", ngu
   await hlv.goto(B + "/members");
   const soHv = await hlv.locator("tbody tr").count();
   const r = await hlv.goto(B + "/members/" + memberId);
-  const c404 = r.status() === 404 || (await hlv.content()).includes("could not be found");
+  const c404 = r.status() === 404 || (await hlv.content()).includes("Không tìm thấy trang");
   const r2 = await hlv.goto(B + "/subscriptions/new");
-  const f404 = r2.status() === 404 || (await hlv.content()).includes("could not be found");
+  const f404 = r2.status() === 404 || (await hlv.content()).includes("Không tìm thấy trang");
   ok("TC25 HLV chỉ xem hội viên được phân công, đổi id trên URL bị chặn", soHv > 0 && soHv < 20 && c404 && f404, `${soHv} hội viên`);
 }
 // TC26 Ma trận quyền tự sinh: mọi ô ROUTE_ROLES × 5 vai trò (GYM-TK-04 mục 4). Không chọn tay vài ca:
@@ -422,6 +422,31 @@ ok("TC23 Sale chỉ thấy đăng ký của mình, không vào Phiếu thu", ngu
   await kh.click("button[type=submit]"); await kh.waitForURL(/\/hoi-vien$/);
   ok("TC35b Khách kích hoạt cổng bằng mã vừa nhận", (await kh.locator("main").innerText()).includes("PT 12 buổi"));
   await ctx.close(); await p.context().close();
+}
+// TC36 Định hướng trên máy tính bảng dọc: tài khoản, vai trò, mục đang mở, nút quay lại, tên tab; hai tab đổi tài khoản
+{
+  const ctx = await b.newContext({ viewport: { width: 800, height: 1280 } });
+  const vao = async (page, user) => {
+    await page.goto(B + "/login"); await page.fill("input[name=username]", user); await page.fill("input[name=password]", "123456");
+    await page.click("button[type=submit]"); await page.waitForURL("**/dashboard**");
+  };
+  const p = await ctx.newPage();
+  p.on("pageerror", (e) => results.push("PAGEERROR " + e.message));
+  await vao(p, "letan");
+  await p.goto(B + "/members/" + memberId);
+  const tk = p.locator("[data-testid=tai-khoan]");
+  const viTri = p.locator("nav[aria-label='Vị trí']");
+  const dung = (await tk.innerText()).includes("Lễ tân") && (await viTri.innerText()).includes("Hồ sơ hội viên") && (await p.title()).startsWith("Nguyễn Kiểm Thử");
+  await viTri.locator("a", { hasText: "Hội viên" }).click(); await p.waitForURL(/\/members$/);
+  await p.waitForFunction(() => document.title === "Hội viên · GymApp");
+  ok("TC36 Máy tính bảng dọc: thấy tài khoản, vai trò, mục đang mở; nút quay lại về danh sách", dung);
+
+  const p2 = await ctx.newPage();
+  await ctx.clearCookies(); await vao(p2, "admin");
+  await p.bringToFront();
+  const doi = await tk.filter({ hasText: "Quản lý" }).waitFor({ timeout: 5000 }).then(() => true, () => false);
+  ok("TC36b Tab khác đăng nhập tài khoản khác: tab đang mở tự đổi tên và vai trò", doi, await tk.innerText());
+  await ctx.close();
 }
 // TC27 BR-26: dò mật khẩu bị tạm khóa (tài khoản giả, không ảnh hưởng tài khoản demo; chạy cuối cùng)
 {

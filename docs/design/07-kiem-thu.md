@@ -105,6 +105,8 @@ Môi trường lần chạy: Node.js 22, Next.js 16.5.3, SQLite, Chrome; ngày 2
 | TC34 | Khách chưa đăng nhập gửi đăng ký bằng số mới, rồi bằng số của một hội viên; mở `/duyet-dang-ky` | UC28, BR-36 | Hai câu trả lời giống hệt nhau; trang duyệt chuyển về đăng nhập | Đạt |
 | TC35 | Lễ tân duyệt đăng ký gói PT 12 buổi | UC29, BR-36, BR-37 | Tạo hồ sơ, gói hiệu lực, còn nợ 0 đ, xếp 12 buổi; phiếu in có dấu "GIẢ ĐỊNH", không vào tổng thực thu; số trùng không duyệt được | Đạt |
 | TC35b | Khách kích hoạt cổng bằng mã vừa nhận | UC22, BR-28 | Vào được cổng, thấy gói PT 12 buổi | Đạt |
+| TC36 | Lễ tân mở hồ sơ hội viên trên khung máy tính bảng dọc 800 × 1280, bấm nút quay lại | NFR giao diện, GYM-TK-04 mục 6 | Thanh trên cùng có tên, vai trò; thanh vị trí ghi "Hội viên / Hồ sơ hội viên"; tên tab là tên hội viên; quay lại về danh sách | Đạt |
+| TC36b | Tab khác đăng nhập tài khoản Quản lý | GYM-TK-04 mục 6 | Tab đang mở tự đổi sang tên và vai trò mới | Đạt |
 
 Kiểm tra bổ sung: `npm run build` không lỗi kiểu (TypeScript strict), `eslint` không cảnh báo; 17 trang chính tải mã 200, không lỗi JavaScript phía trình duyệt; cài mới từ repo (`git clone` → `npm install` → `npm run setup` → `npm run build`) thành công.
 

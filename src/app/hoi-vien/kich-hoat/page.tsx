@@ -8,7 +8,7 @@ import { PASSWORD_MIN } from "@/lib/services/portal-account";
 import { getSetting } from "@/lib/settings";
 import { activateAction } from "../actions";
 
-export const metadata: Metadata = { title: "Cổng hội viên - Kích hoạt" };
+export const metadata: Metadata = { title: "Kích hoạt cổng hội viên" };
 
 /** SC25: kích hoạt tài khoản hoặc đặt lại mật khẩu bằng mã lễ tân cấp. */
 export default async function MemberActivatePage() {

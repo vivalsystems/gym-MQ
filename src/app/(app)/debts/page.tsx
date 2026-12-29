@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { debtList } from "@/lib/services/report";
 import { syncSubscriptionStatuses } from "@/lib/services/subscription";
@@ -5,6 +6,8 @@ import { diffDays, today } from "@/lib/dates";
 import { fmtDate, money } from "@/lib/format";
 import { PAGE_SIZE, SUB_STATUS_LABEL } from "@/lib/constants";
 import { Badge, Card, PageHeader, Pagination, Table, pageParam, td, tdNum } from "@/components/ui";
+
+export const metadata: Metadata = { title: "Công nợ" };
 
 export default async function DebtsPage({ searchParams }: PageProps<"/debts">) {
   const sp = await searchParams;

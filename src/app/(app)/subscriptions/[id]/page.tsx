@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { randomUUID } from "node:crypto";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -17,6 +18,14 @@ import { describePattern, subPattern } from "@/lib/pt-pattern";
 import { addPaymentAction, cancelSubscriptionAction, createFreezeAction, endFreezeAction, fixedScheduleAction, movePtAction, schedulePtAction, subSlotSearch, voidPaymentAction } from "../actions";
 
 const has = (roles: readonly string[], r: string) => roles.includes(r);
+
+/** Tên tab là mã đăng ký. BR-21, BR-25: ngoài phạm vi thì không lộ mã. */
+export async function generateMetadata({ params }: PageProps<"/subscriptions/[id]">): Promise<Metadata> {
+  const session = await requireSession();
+  const { id } = await params;
+  const s = await db.subscription.findFirst({ where: within(subscriptionScope(session), { id: Number(id) || -1 }), select: { code: true } });
+  return { title: s ? `Đăng ký ${s.code}` : "Không tìm thấy" };
+}
 
 export default async function SubscriptionDetailPage({ params, searchParams }: PageProps<"/subscriptions/[id]">) {
   const session = await requireSession();

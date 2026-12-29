@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
@@ -9,6 +10,14 @@ import { GENDER_LABEL, PAYMENT_METHOD_LABEL, SESSION_STATUS_LABEL, SUB_STATUS_LA
 import { paidMap, syncSubscriptionStatuses } from "@/lib/services/subscription";
 import { PortalAccountCard } from "./portal-account-card";
 import { Badge, Card, LinkButton, PageHeader, Table, td, tdNum } from "@/components/ui";
+
+/** Tên tab là tên hội viên. BR-25: ngoài phạm vi thì không lộ tên. */
+export async function generateMetadata({ params }: PageProps<"/members/[id]">): Promise<Metadata> {
+  const session = await requireSession();
+  const { id } = await params;
+  const m = await db.member.findFirst({ where: within(memberScope(session), { id: Number(id) || -1 }), select: { fullName: true, code: true } });
+  return { title: m ? `${m.fullName} (${m.code})` : "Không tìm thấy" };
+}
 
 export default async function MemberDetailPage({ params }: PageProps<"/members/[id]">) {
   const session = await requireSession();

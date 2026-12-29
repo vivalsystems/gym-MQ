@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { db } from "@/lib/db";
 import { requireSession } from "@/lib/auth";
 import { ACTION_ROLES } from "@/lib/permissions";
@@ -7,6 +8,8 @@ import { fmtDate } from "@/lib/format";
 import { ActionForm } from "@/components/action-form";
 import { Badge, Card, Field, PageHeader, Table, inputCls, td } from "@/components/ui";
 import { addSettingAction } from "./actions";
+
+export const metadata: Metadata = { title: "Tham số" };
 
 export default async function SettingsPage() {
   const session = await requireSession();

@@ -149,6 +149,20 @@ Cổng hội viên `/hoi-vien` cũng nằm ngoài ma trận (BR-28, ADR-011): t�
 | SC31 | Đăng ký hội viên trực tuyến | `/dang-ky` (công khai) | họ tên, số điện thoại, gói, giờ muốn tập, ô đồng ý xử lý dữ liệu cá nhân (BR-36) |
 | SC32 | Duyệt đăng ký trực tuyến | `/duyet-dang-ky` | đăng ký chờ, hồ sơ trùng số, chọn gói, HLV, khung giờ, duyệt / từ chối; mã kích hoạt hiện một lần (BR-36, BR-37) |
 
+## 6. Định hướng trên giao diện
+
+Ở mọi trang và mọi cỡ màn hình, người dùng biết mình đang dùng tài khoản nào, ở mục nào, quay lại bằng cách nào và đang ở khu nào.
+
+| Câu hỏi của người dùng | Màn hình hẹp (dưới 1024 px) | Màn hình rộng |
+|---|---|---|
+| Tài khoản, vai trò nào? | Góc phải thanh trên cùng, bấm vào mở menu có nút đăng xuất | Cuối sidebar |
+| Đang ở mục nào? | Thanh vị trí dưới thanh trên cùng, dính khi cuộn | Mục tô sáng trên sidebar; trang con có thêm thanh vị trí |
+| Quay lại đâu? | Nút "‹ tên mục cha" trên thanh vị trí | Như màn hình hẹp |
+| Khu nào? | "Khu nhân viên", biểu tượng tab xanh dương; cổng hội viên: đầu trang và biểu tượng tab xanh lá | Như màn hình hẹp |
+
+- Tên mục, trang con và nơi quay lại khai báo một chỗ: `src/lib/menu.ts`. `tests/unit/dinh-huong.test.mts` báo lỗi khi thêm trang mà quên khai tên hoặc quên đặt tên tab trình duyệt.
+- Các tab của một trình duyệt dùng chung phiên đăng nhập. Khi một tab đăng nhập tài khoản khác, tab còn lại tự tải lại tên và vai trò (`src/components/account-sync.tsx`).
+
 ## 7. Chatbot tư vấn khách hàng
 
 - **Hai chế độ.** Mặc định chạy **offline**: nhận diện ý định bằng từ khóa tiếng Việt (bỏ dấu), không cần Internet, chắc chắn chạy khi bảo vệ. Khi đặt `GEMINI_API_KEY`, câu hỏi chung dùng **Google Gemini** qua REST API với cơ chế gọi hàm (function calling); lỗi mạng hoặc hết hạn mức thì tự quay về offline. `ASSISTANT_MODE=offline` ép chạy offline.

@@ -1,7 +1,10 @@
+import type { Metadata } from "next";
 import { ActionForm } from "@/components/action-form";
 import { Card, PageHeader } from "@/components/ui";
 import { MemberFields } from "../member-form";
 import { createMember } from "../actions";
+
+export const metadata: Metadata = { title: "Thêm hội viên" };
 
 export default function NewMemberPage() {
   return (

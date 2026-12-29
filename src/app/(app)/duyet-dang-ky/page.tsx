@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { ActionForm } from "@/components/action-form";
 import { Badge, Card, Field, PageHeader, inputCls } from "@/components/ui";
@@ -14,6 +15,8 @@ import { PackageFields } from "../subscriptions/new/package-fields";
 import { approveAction, rejectAction } from "./actions";
 
 const link = "font-medium text-blue-700 hover:underline";
+
+export const metadata: Metadata = { title: "Đăng ký trực tuyến" };
 
 /** SC32: lễ tân duyệt đăng ký hội viên trực tuyến (BR-36). */
 export default async function RegistrationsPage() {

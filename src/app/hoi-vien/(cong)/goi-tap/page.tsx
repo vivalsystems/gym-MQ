@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { Badge, Card } from "@/components/ui";
 import { PAYMENT_METHOD_LABEL, SUB_STATUS_LABEL } from "@/lib/constants";
 import { fmtDate, fmtDateTime, fmtTime, money } from "@/lib/format";
@@ -5,6 +6,8 @@ import { requireMemberPage } from "@/lib/member-auth";
 import { memberPackages } from "@/lib/services/portal";
 
 const row = "flex items-center justify-between gap-3 py-2.5 text-sm first:pt-0 last:pb-0";
+
+export const metadata: Metadata = { title: "Gói của tôi" };
 
 /** SC28: gói, công nợ, phiếu thu và lượt vào của chính hội viên. */
 export default async function MemberPackagesPage() {
