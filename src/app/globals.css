@@ -21,6 +21,11 @@
   --color-ink: #0f172a;
 }
 
+/* Nhảy tới một dòng trên trang (#...) thì chừa chỗ cho thanh trên cùng dính đầu màn hình. */
+html {
+  scroll-padding-top: 8rem;
+}
+
 body {
   background: var(--color-canvas);
   color: var(--color-ink);

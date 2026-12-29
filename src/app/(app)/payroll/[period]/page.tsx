@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
 import { requireSession } from "@/lib/auth";
@@ -9,6 +10,11 @@ import { POSITION_LABEL } from "@/lib/constants";
 import { ActionForm } from "@/components/action-form";
 import { Badge, Card, PageHeader, Table, td, tdNum } from "@/components/ui";
 import { approvePayrollAction, computePayrollAction } from "../actions";
+
+export async function generateMetadata({ params }: PageProps<"/payroll/[period]">): Promise<Metadata> {
+  const { period } = await params;
+  return { title: /^\d{4}-\d{2}$/.test(period) ? `Bảng lương ${fmtPeriod(period)}` : "Không tìm thấy" };
+}
 
 export default async function PayrollDetailPage({ params }: PageProps<"/payroll/[period]">) {
   const session = await requireSession();

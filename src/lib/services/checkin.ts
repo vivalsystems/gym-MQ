@@ -45,6 +45,12 @@ async function findMemberByQr(token: string, at: Date) {
 export type CheckInResult = {
   byQr: boolean;
   checkInId: number;
+  memberId: number;
+  subscriptionId: number;
+  /** Còn nợ của gói đang dùng, 0 nếu đã thu đủ. */
+  debt: number;
+  /** Đã tới ngưỡng nhắc gia hạn (BR-06). */
+  expiring: boolean;
   memberName: string;
   memberCode: string;
   packageName: string;
@@ -107,6 +113,10 @@ export async function checkIn(keyword: string, at: Date = new Date()): Promise<C
   return {
     byQr,
     checkInId: ci.id,
+    memberId: member.id,
+    subscriptionId: sub.id,
+    debt: Math.max(0, debt),
+    expiring: left <= warnDays,
     memberName: member.fullName,
     memberCode: member.code,
     packageName: sub.packageName,

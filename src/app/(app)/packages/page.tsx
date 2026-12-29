@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { db } from "@/lib/db";
 import { requireSession } from "@/lib/auth";
 import { ACTION_ROLES } from "@/lib/permissions";
@@ -29,6 +30,8 @@ function PackageFields({ p }: { p?: Package }) {
     </div>
   );
 }
+
+export const metadata: Metadata = { title: "Gói tập" };
 
 export default async function PackagesPage() {
   const session = await requireSession();

@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { db } from "@/lib/db";
 import { addMonthsPeriod, periodOf, today } from "@/lib/dates";
 import { fmtPeriod, money } from "@/lib/format";
@@ -7,6 +8,8 @@ import { Card, LinkButton, PageHeader, Stat, Table, td, tdNum } from "@/componen
 import { CountChart, RevenueChart } from "@/components/charts";
 
 const WD = ["CN", "T2", "T3", "T4", "T5", "T6", "T7"];
+
+export const metadata: Metadata = { title: "Báo cáo" };
 
 export default async function ReportsPage({ searchParams }: PageProps<"/reports">) {
   const sp = await searchParams;

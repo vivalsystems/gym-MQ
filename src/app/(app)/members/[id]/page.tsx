@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
@@ -7,8 +8,17 @@ import { ACTION_ROLES } from "@/lib/permissions";
 import { fmtDate, fmtDateTime, fmtTime, money } from "@/lib/format";
 import { GENDER_LABEL, PAYMENT_METHOD_LABEL, SESSION_STATUS_LABEL, SUB_STATUS_LABEL } from "@/lib/constants";
 import { paidMap, syncSubscriptionStatuses } from "@/lib/services/subscription";
+import { NextStep } from "@/components/next-step";
 import { PortalAccountCard } from "./portal-account-card";
 import { Badge, Card, LinkButton, PageHeader, Table, td, tdNum } from "@/components/ui";
+
+/** Tên tab là tên hội viên. BR-25: ngoài phạm vi thì không lộ tên. */
+export async function generateMetadata({ params }: PageProps<"/members/[id]">): Promise<Metadata> {
+  const session = await requireSession();
+  const { id } = await params;
+  const m = await db.member.findFirst({ where: within(memberScope(session), { id: Number(id) || -1 }), select: { fullName: true, code: true } });
+  return { title: m ? `${m.fullName} (${m.code})` : "Không tìm thấy" };
+}
 
 export default async function MemberDetailPage({ params }: PageProps<"/members/[id]">) {
   const session = await requireSession();
@@ -32,6 +42,15 @@ export default async function MemberDetailPage({ params }: PageProps<"/members/[
   const canWrite = (ACTION_ROLES.memberWrite as readonly string[]).includes(session.role);
   const canPortal = (ACTION_ROLES.portalAccountWrite as readonly string[]).includes(session.role);
 
+  const usable = m.subscriptions.filter((s) => s.status === "ACTIVE" || s.status === "FROZEN");
+  const owing = m.subscriptions.find((s) => s.status !== "CANCELLED" && s.finalAmount > (paid.get(s.id) ?? 0));
+  const step =
+    !canWrite || m.status !== "ACTIVE" ? null
+    : usable.length === 0 ? { text: m.subscriptions.length ? "hội viên không còn gói hiệu lực, đăng ký gói mới để vào tập." : "hội viên chưa có gói tập, đăng ký gói để vào tập.", label: "Đăng ký gói", href: `/subscriptions/new?memberId=${m.id}` }
+    : owing ? { text: `thu nốt ${money(owing.finalAmount - (paid.get(owing.id) ?? 0))} của đăng ký ${owing.code}.`, label: "Thu tiền", href: `/subscriptions/${owing.id}#thu-tien` }
+    : canPortal && !m.portalAccount ? { text: "cấp mã cổng hội viên để khách tự xem gói, đặt lớp và lấy mã QR.", label: "Cấp mã", href: "#cong-hoi-vien" }
+    : null;
+
   return (
     <div>
       <PageHeader
@@ -39,6 +58,7 @@ export default async function MemberDetailPage({ params }: PageProps<"/members/[
         subtitle={`Tham gia ${fmtDate(m.joinedAt)}`}
         actions={canWrite && (<><LinkButton href={`/subscriptions/new?memberId=${m.id}`}>+ Đăng ký gói</LinkButton><LinkButton variant="secondary" href={`/members/${m.id}/edit`}>Sửa</LinkButton></>)}
       />
+      {step && <NextStep {...step} />}
       <div className="grid gap-4 lg:grid-cols-3">
         <div className="space-y-4">
           <Card title="Thông tin">
@@ -53,7 +73,7 @@ export default async function MemberDetailPage({ params }: PageProps<"/members/[
             </dl>
             {m.note && <p className="mt-2 text-sm text-slate-600">{m.note}</p>}
           </Card>
-          {canPortal && <PortalAccountCard memberId={m.id} memberActive={m.status === "ACTIVE"} account={m.portalAccount} />}
+          {canPortal && <div id="cong-hoi-vien"><PortalAccountCard memberId={m.id} memberActive={m.status === "ACTIVE"} account={m.portalAccount} /></div>}
         </div>
         <Card title="Đăng ký gói" className="lg:col-span-2">
           <Table head={["Mã", "Gói", "Hiệu lực", "Buổi PT", "Thành tiền", "Còn nợ", "Trạng thái"]} empty={m.subscriptions.length === 0}>

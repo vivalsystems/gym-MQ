@@ -66,7 +66,7 @@ export async function addPaymentAction(subscriptionId: number, _: ActionState, f
     const p = await createPayment({ subscriptionId, ...d, paidAt: new Date(), receivedById: s.employeeId });
     if (p.replayed) return `Phiếu thu ${p.code} đã được lập từ lần gửi trước, không lập thêm`;
     await logAction(s, "CREATE", "Payment", p.code, `Lập phiếu thu ${p.code}: ${p.amount} đ`, { subscriptionId, method: d.method });
-    return `Đã lập phiếu thu ${p.code}`;
+    return { ok: `Đã lập phiếu thu ${p.code}`, next: { label: `In phiếu thu ${p.code} cho khách`, href: `/payments/${p.id}/print`, newTab: true } };
   });
   revalidatePath(`/subscriptions/${subscriptionId}`);
   revalidatePath("/debts");

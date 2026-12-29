@@ -10,6 +10,8 @@ import { ACTION_ROLES } from "@/lib/permissions";
 import { formObject, run, zOptText, zText, zId, type ActionState } from "@/lib/action";
 import { parseDateInput } from "@/lib/dates";
 import { fmtDateTime } from "@/lib/format";
+import { siteOrigin } from "@/lib/origin";
+import { getSetting } from "@/lib/settings";
 import { nextCode } from "@/lib/services/codes";
 import { issueActivationCode, setPortalActive } from "@/lib/services/portal-account";
 
@@ -59,7 +61,13 @@ export async function issuePortalCodeAction(memberId: number, _: ActionState): P
     const s = await requireRole(ACTION_ROLES.portalAccountWrite);
     const r = await issueActivationCode(zId("hội viên").parse(memberId));
     await logAction(s, "ISSUE_CODE", "MemberAccount", r.memberCode, `Cấp mã kích hoạt cổng hội viên cho ${r.memberCode}`);
-    return `Mã kích hoạt: ${r.code.slice(0, 4)} ${r.code.slice(4)} (dùng một lần, đến ${fmtDateTime(r.expiresAt)})`;
+    const code = `${r.code.slice(0, 4)} ${r.code.slice(4)}`;
+    const until = fmtDateTime(r.expiresAt);
+    const gym = await getSetting("GYM_NAME").catch(() => "Phòng gym");
+    return {
+      ok: `Mã kích hoạt: ${code} (dùng một lần, đến ${until})`,
+      copy: `${gym}: anh/chị mở ${await siteOrigin()}/hoi-vien/kich-hoat, nhập mã hội viên ${r.memberCode} và mã kích hoạt ${code} để đặt mật khẩu. Mã dùng một lần, đến ${until}.`,
+    };
   });
   revalidatePath(`/members/${memberId}`);
   return res;

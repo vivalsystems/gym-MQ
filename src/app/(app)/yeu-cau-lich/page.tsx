@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { db } from "@/lib/db";
 import { requirePageRole } from "@/lib/auth";
@@ -13,6 +14,8 @@ import { subSlotSearch } from "../subscriptions/actions";
 import { acceptAction, counterAction, noteAction, rejectAction } from "./actions";
 
 const sum = "cursor-pointer text-sm font-medium text-blue-700";
+
+export const metadata: Metadata = { title: "Yêu cầu lịch tập" };
 
 /** SC29: lễ tân trả lời yêu cầu lịch tập của hội viên (BR-34). */
 export default async function PtRequestsPage() {

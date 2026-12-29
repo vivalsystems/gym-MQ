@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { requireRole } from "@/lib/auth";
 import { PAGE_SIZE } from "@/lib/constants";
@@ -13,6 +14,8 @@ const R = (label: string) => <span key={label} className="block text-right">{lab
 const PATH = "/reports/doanh-thu-chua-thuc-hien";
 
 // BR-30: doanh thu chưa thực hiện, đứng cạnh báo cáo doanh thu thực thu (BR-17)
+export const metadata: Metadata = { title: "Doanh thu chưa thực hiện" };
+
 export default async function DeferredRevenuePage({ searchParams }: PageProps<"/reports/doanh-thu-chua-thuc-hien">) {
   await requireRole(["ADMIN", "ACCOUNTANT"]);
   const sp = await searchParams;

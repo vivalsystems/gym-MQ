@@ -66,7 +66,7 @@ Nên chạy `npm run db:seed` ngay trước buổi bảo vệ để dữ liệu 
 
 [![CI](https://github.com/vivalsystems/gym-MQ/actions/workflows/ci.yml/badge.svg)](https://github.com/vivalsystems/gym-MQ/actions/workflows/ci.yml)
 
-Kiểm thử tầng nghiệp vụ (135 ca, gồm test đếm câu truy vấn chống N+1 và test với 1.200 hội viên, mỗi ca ứng với quy tắc BR-xx của GYM-TK-05, dùng CSDL SQLite tạm riêng, không đụng dữ liệu demo):
+Kiểm thử tầng nghiệp vụ (146 ca, gồm test đếm câu truy vấn chống N+1 và test với 1.200 hội viên, mỗi ca ứng với quy tắc BR-xx của GYM-TK-05, dùng CSDL SQLite tạm riêng, không đụng dữ liệu demo):
 
 ```bash
 npm run test:logic
@@ -79,7 +79,7 @@ npm run build && npm start          # cửa sổ 1
 npm run db:seed && npm run test:e2e # cửa sổ 2, cần Google Chrome
 ```
 
-35 kịch bản TC01–TC35 trong `tests/e2e.mjs`: đăng nhập, trùng dữ liệu, giảm giá vượt mức, thu vượt công nợ, check-in (không có gói, cảnh báo nợ, check-in lặp), hủy phiếu thu có lưu vết, phân quyền theo vai trò, xác nhận buổi PT, tính và duyệt lương, khóa bảng lương đã duyệt, bảo lưu gói, in phiếu thu, nhật ký thao tác, phạm vi dữ liệu của Sale và HLV (đổi id trên URL bị chặn), ma trận quyền đầy đủ mọi trang × mọi vai trò (tự sinh từ `permissions.ts`), tạm khóa khi dò mật khẩu, chatbot tư vấn khách hàng công khai, đổi HLV dạy thay, cổng hội viên và check-in QR, báo cáo giữ chân hội viên, báo cáo doanh thu chưa thực hiện, lịch PT cố định và yêu cầu lịch tập, đăng ký hội viên trực tuyến và phiếu thu giả định.
+37 kịch bản TC01–TC37 trong `tests/e2e.mjs`: đăng nhập, trùng dữ liệu, giảm giá vượt mức, thu vượt công nợ, check-in (không có gói, cảnh báo nợ, check-in lặp), hủy phiếu thu có lưu vết, phân quyền theo vai trò, xác nhận buổi PT, tính và duyệt lương, khóa bảng lương đã duyệt, bảo lưu gói, in phiếu thu, nhật ký thao tác, phạm vi dữ liệu của Sale và HLV (đổi id trên URL bị chặn), ma trận quyền đầy đủ mọi trang × mọi vai trò (tự sinh từ `permissions.ts`), tạm khóa khi dò mật khẩu, chatbot tư vấn khách hàng công khai, đổi HLV dạy thay, cổng hội viên và check-in QR, báo cáo giữ chân hội viên, báo cáo doanh thu chưa thực hiện, lịch PT cố định và yêu cầu lịch tập, đăng ký hội viên trực tuyến và phiếu thu giả định, định hướng trên màn hình hẹp, việc hôm nay theo vai và chỉ bước tiếp theo.
 
 Kiểm thử tranh chấp đồng thời trên PostgreSQL (BR-23, BR-24; xem [ADR-005](docs/adr/ADR-005-kiem-thu-tranh-chap-postgresql.md)): mỗi kịch bản bắn 8 yêu cầu cùng lúc (8 lễ tân check-in một hội viên, 8 lần thu cho cùng công nợ, 8 hội viên tranh 3 chỗ lớp...) và kiểm tra kết quả cuối vẫn đúng quy tắc.
 

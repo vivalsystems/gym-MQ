@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { db } from "@/lib/db";
 import { requirePageRole } from "@/lib/auth";
@@ -8,6 +9,8 @@ import { ActionForm } from "@/components/action-form";
 import { Card, Field, FilterBar, PageHeader, Table, inputCls, td } from "@/components/ui";
 import { affectedSessions } from "@/lib/services/day-thay";
 import { substituteAction } from "./actions";
+
+export const metadata: Metadata = { title: "Dạy thay" };
 
 /**
  * BR-27: tiện ích "HLV A nghỉ" (Quản lý, Lễ tân). Chọn HLV và khoảng ngày nghỉ, hệ thống liệt kê mọi buổi lớp, buổi PT

@@ -1,5 +1,5 @@
 /**
- * Kịch bản kiểm thử chức năng tự động (end-to-end) GymApp - TC01..TC35.
+ * Kịch bản kiểm thử chức năng tự động (end-to-end) GymApp - TC01..TC37.
  * Yêu cầu: app đang chạy tại BASE_URL (mặc định http://localhost:3000) với dữ liệu mẫu vừa seed,
  * máy có Google Chrome. Chạy: npm run test:e2e
  * Biến môi trường: BASE_URL, CHROME_PATH (đường dẫn chrome nếu không dùng channel "chrome").
@@ -66,7 +66,7 @@ const subUrl = lt.url();
 const txt = await lt.content();
 ok("TC06 Đăng ký gói + thu tiền lần 1, còn nợ 300.000", txt.includes("300.000 đ") && txt.includes("PT0"), subUrl);
 // TC07 Thu vượt công nợ
-await lt.fill("input[name=amount]", "400000"); await lt.click("text=Thu tiền"); await lt.waitForTimeout(800);
+await lt.fill("input[name=amount]", "400000"); await lt.click("button:text-is('Thu tiền')"); await lt.waitForTimeout(800);
 ok("TC07 Chặn thu vượt công nợ", (await lt.content()).includes("vượt công nợ"));
 // TC08 Check-in thành công, cảnh báo nợ
 await lt.goto(B + "/checkin");
@@ -78,7 +78,7 @@ await lt.fill("input[name=keyword]", phone); await lt.click("form:has(input[name
 ok("TC09 Chặn check-in hai lần khi chưa check-out", (await lt.content()).includes("chưa check-out"));
 // TC10 Thu nốt
 await lt.goto(subUrl);
-await lt.fill("input[name=amount]", "300000"); await lt.click("text=Thu tiền"); await lt.waitForTimeout(1000);
+await lt.fill("input[name=amount]", "300000"); await lt.click("button:text-is('Thu tiền')"); await lt.waitForTimeout(1000);
 await lt.reload();
 c = await lt.content();
 ok("TC10 Thu nốt công nợ, còn nợ 0", c.includes("Còn nợ") && /Còn nợ<\/dt><dd[^>]*>0 đ/.test(c));
@@ -160,9 +160,9 @@ ok("TC23 Sale chỉ thấy đăng ký của mình, không vào Phiếu thu", ngu
   await hlv.goto(B + "/members");
   const soHv = await hlv.locator("tbody tr").count();
   const r = await hlv.goto(B + "/members/" + memberId);
-  const c404 = r.status() === 404 || (await hlv.content()).includes("could not be found");
+  const c404 = r.status() === 404 || (await hlv.content()).includes("Không tìm thấy trang");
   const r2 = await hlv.goto(B + "/subscriptions/new");
-  const f404 = r2.status() === 404 || (await hlv.content()).includes("could not be found");
+  const f404 = r2.status() === 404 || (await hlv.content()).includes("Không tìm thấy trang");
   ok("TC25 HLV chỉ xem hội viên được phân công, đổi id trên URL bị chặn", soHv > 0 && soHv < 20 && c404 && f404, `${soHv} hội viên`);
 }
 // TC26 Ma trận quyền tự sinh: mọi ô ROUTE_ROLES × 5 vai trò (GYM-TK-04 mục 4). Không chọn tay vài ca:
@@ -414,13 +414,71 @@ ok("TC23 Sale chỉ thấy đăng ký của mình, không vào Phiếu thu", ngu
   await p.goto(B + "/payments");
   const ds = await p.locator("main").innerText();
   ok("TC35 Duyệt: tạo hồ sơ, gói hiệu lực hết nợ, đủ 12 buổi, phiếu thu giả định tách khỏi doanh thu; số trùng bị chặn",
-    baoTin.includes("đăng ký hội viên trực tuyến chờ") && biChan && kq.includes("Đã xếp 12 buổi") && dk.includes("Đang hiệu lực") && /Còn nợ\s+0 đ/.test(dk) && phieu.includes("GIẢ ĐỊNH") && ds.includes("1 phiếu giả định đã thu, 3.600.000 đ"));
+    baoTin.includes("Đăng ký hội viên trực tuyến chờ duyệt") && biChan && kq.includes("Đã xếp 12 buổi") && dk.includes("Đang hiệu lực") && /Còn nợ\s+0 đ/.test(dk) && phieu.includes("GIẢ ĐỊNH") && ds.includes("1 phiếu giả định đã thu, 3.600.000 đ"));
 
   await kh.goto(B + "/hoi-vien/dang-nhap");
   await kh.fill("input[name=keyword]", sdt); await kh.fill("input[name=password]", "matkhau-e2e");
   await kh.click("button[type=submit]"); await kh.waitForURL(/\/hoi-vien$/);
   ok("TC35b Khách đăng nhập cổng ngay sau khi duyệt bằng mật khẩu đặt lúc đăng ký", (await kh.locator("main").innerText()).includes("PT 12 buổi"));
   await ctx.close(); await p.context().close();
+}
+// TC36 Định hướng trên máy tính bảng dọc: tài khoản, vai trò, mục đang mở, nút quay lại, tên tab; hai tab đổi tài khoản
+{
+  const ctx = await b.newContext({ viewport: { width: 800, height: 1280 } });
+  const vao = async (page, user) => {
+    await page.goto(B + "/login"); await page.fill("input[name=username]", user); await page.fill("input[name=password]", "123456");
+    await page.click("button[type=submit]"); await page.waitForURL("**/dashboard**");
+  };
+  const p = await ctx.newPage();
+  p.on("pageerror", (e) => results.push("PAGEERROR " + e.message));
+  await vao(p, "letan");
+  await p.goto(B + "/members/" + memberId);
+  const tk = p.locator("[data-testid=tai-khoan]");
+  const viTri = p.locator("nav[aria-label='Vị trí']");
+  const dung = (await tk.innerText()).includes("Lễ tân") && (await viTri.innerText()).includes("Hồ sơ hội viên") && (await p.title()).startsWith("Nguyễn Kiểm Thử");
+  await viTri.locator("a", { hasText: "Hội viên" }).click(); await p.waitForURL(/\/members$/);
+  await p.waitForFunction(() => document.title === "Hội viên · GymApp");
+  ok("TC36 Máy tính bảng dọc: thấy tài khoản, vai trò, mục đang mở; nút quay lại về danh sách", dung);
+
+  const p2 = await ctx.newPage();
+  await ctx.clearCookies(); await vao(p2, "admin");
+  await p.bringToFront();
+  const doi = await tk.filter({ hasText: "Quản lý" }).waitFor({ timeout: 5000 }).then(() => true, () => false);
+  ok("TC36b Tab khác đăng nhập tài khoản khác: tab đang mở tự đổi tên và vai trò", doi, await tk.innerText());
+  await ctx.close();
+}
+// TC37 Việc hôm nay theo vai và chỉ bước tiếp theo sau khi xong một việc
+{
+  const p = await login("letan");
+  const main = await p.locator("main").innerText();
+  const menu = await p.locator("aside").innerText();
+  const vaiTro = main.includes("Việc hôm nay") && main.includes("Lễ tân") && !main.includes("Doanh thu") && !menu.includes("Tham số");
+  const ql = await login("admin");
+  const menuQl = (await ql.locator("aside").innerText()).toLowerCase();
+  ok("TC37 Việc hôm nay: lễ tân thấy việc của mình, quản lý có nhóm Thiết lập và số liệu",
+    vaiTro && menuQl.includes("thiết lập") && menuQl.includes("tham số") && (await ql.locator("main").innerText()).includes("Doanh thu thực thu tháng này"));
+  await ql.context().close();
+
+  await p.goto(B + "/members/new");
+  await p.fill("input[name=fullName]", "Mai Bước Tiếp"); await p.fill("input[name=phone]", "03" + String(Date.now()).slice(-8));
+  await p.click("button:has-text('Thêm hội viên')"); await p.waitForURL(/\/members\/\d+$/);
+  const buoc = p.locator("[data-testid=buoc-tiep]");
+  const hoSo = p.url();
+  const b1 = (await buoc.innerText()).includes("chưa có gói tập");
+  await buoc.locator("a").click(); await p.waitForURL(/\/subscriptions\/new/);
+  await p.selectOption("select[name=packageId]", { label: "Gói 1 tháng - 600.000 đ" });
+  await p.fill("input[name=initialPayment]", "100000");
+  await p.click("button:has-text('Lưu đăng ký')"); await p.waitForURL(/\/subscriptions\/\d+$/);
+  const b2 = (await buoc.first().innerText()).includes("thu nốt 500.000");
+  await p.click("button:has-text('Thu tiền')");
+  await p.locator("[data-testid=buoc-tiep]", { hasText: "cấp mã cổng hội viên" }).waitFor({ timeout: 5000 });
+  await p.goto(hoSo);
+  await p.click("button:has-text('Cấp mã kích hoạt')");
+  const tin = p.locator("[data-testid=buoc-tiep]", { hasText: "Gửi khách tin nhắn này" });
+  await tin.waitFor({ timeout: 5000 });
+  const b3 = (await tin.innerText()).includes(B + "/hoi-vien/kich-hoat");
+  ok("TC37b Chỉ bước tiếp theo: thêm hội viên, đăng ký gói, thu nốt tiền, cấp mã kèm tin nhắn gửi khách", b1 && b2 && b3, `${b1} ${b2} ${b3}`);
+  await p.context().close();
 }
 // TC27 BR-26: dò mật khẩu bị tạm khóa (tài khoản giả, không ảnh hưởng tài khoản demo; chạy cuối cùng)
 {

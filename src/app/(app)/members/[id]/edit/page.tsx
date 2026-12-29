@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { ACTION_ROLES } from "@/lib/permissions";
 import { requirePageRole } from "@/lib/auth";
 import { notFound } from "next/navigation";
@@ -6,6 +7,8 @@ import { ActionForm } from "@/components/action-form";
 import { Card, PageHeader } from "@/components/ui";
 import { MemberFields } from "../../member-form";
 import { updateMember } from "../../actions";
+
+export const metadata: Metadata = { title: "Sửa hồ sơ hội viên" };
 
 export default async function EditMemberPage({ params }: PageProps<"/members/[id]/edit">) {
   await requirePageRole(ACTION_ROLES.memberWrite);

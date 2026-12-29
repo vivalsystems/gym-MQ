@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { db } from "@/lib/db";
 import { requireSession } from "@/lib/auth";
@@ -9,6 +10,8 @@ import { Card, Field, LinkButton, PageHeader, inputCls } from "@/components/ui";
 import { createClassAction } from "./actions";
 
 const WD = ["Thứ 2", "Thứ 3", "Thứ 4", "Thứ 5", "Thứ 6", "Thứ 7", "Chủ nhật"];
+
+export const metadata: Metadata = { title: "Lịch lớp" };
 
 export default async function ClassesPage({ searchParams }: PageProps<"/classes">) {
   const session = await requireSession();

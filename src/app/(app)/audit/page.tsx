@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { db } from "@/lib/db";
 import { requireRole } from "@/lib/auth";
 import { fmtDateTime } from "@/lib/format";
@@ -15,6 +16,8 @@ const TONE: Record<string, "green" | "red" | "amber" | "blue" | "slate"> = {
   FREEZE: "amber", UNFREEZE: "amber", APPROVE: "green", COMPUTE: "blue", PRINT: "slate", SUBSTITUTE: "amber",
   ISSUE_CODE: "amber", ACTIVATE: "green", LOCK: "red", UNLOCK: "green", BOOK: "green",
 };
+
+export const metadata: Metadata = { title: "Nhật ký thao tác" };
 
 /** SC21: Nhật ký thao tác (chỉ quản lý xem; bản ghi chỉ thêm, không sửa/xóa). */
 export default async function AuditPage({ searchParams }: PageProps<"/audit">) {
