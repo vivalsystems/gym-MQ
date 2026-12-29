@@ -7,10 +7,15 @@ import { requireRole } from "@/lib/auth";
 import { logAction } from "@/lib/audit-log";
 import { ACTION_ROLES } from "@/lib/permissions";
 import { formObject, run, zDate, zId, zMoney, zOptId, zOptText, zRequestKey, type ActionState } from "@/lib/action";
-import { parseDateInput, parseDateTimeInput } from "@/lib/dates";
+import { parseDateInput, parseDateTimeInput, toDateInput } from "@/lib/dates";
 import { cancelSubscription, createSubscription } from "@/lib/services/subscription";
 import { createPayment, voidPayment } from "@/lib/services/payment";
-import { createPtSession } from "@/lib/services/schedule";
+import { createPtSession, movePtSession } from "@/lib/services/schedule";
+import { planMessage, scheduleOptions, setFixedSchedule } from "@/lib/services/pt-schedule";
+import { describePattern, patternFromForm } from "@/lib/pt-pattern";
+import { chosenTrainer, proposalFromForm, slotSearch } from "@/lib/pt-form";
+import type { SlotSearch } from "@/components/pt-slot-picker";
+import { fmtDateTime } from "@/lib/format";
 import { createFreeze, endFreeze } from "@/lib/services/freeze";
 import { assertBiz } from "@/lib/services/errors";
 
@@ -28,17 +33,23 @@ const createSchema = z.object({
 
 export async function createSubscriptionAction(_: ActionState, fd: FormData): Promise<ActionState> {
   let id = 0;
+  let blocked = "";
   const res = await run(async () => {
     const s = await requireRole(ACTION_ROLES.subscriptionWrite);
     const d = createSchema.parse(formObject(fd));
-    const sub = await createSubscription({ ...d, startDate: parseDateInput(d.startDate), receivedById: s.employeeId });
+    const ptPattern = fd.get("fixedSchedule") ? patternFromForm(fd) : null;
+    const sub = await createSubscription({ ...d, startDate: parseDateInput(d.startDate), receivedById: s.employeeId, ptPattern });
     id = sub.id;
     if ("replayed" in sub) return; // gửi lặp: đăng ký đã tạo ở lần trước, chỉ chuyển trang
     await logAction(s, "CREATE", "Subscription", sub.code, `Đăng ký gói ${sub.code}, thành tiền ${sub.finalAmount} đ`, { initialPayment: d.initialPayment });
+    if (ptPattern && sub.plan) {
+      await logAction(s, "SCHEDULE", "Subscription", sub.code, `Lịch PT cố định ${sub.code}: ${describePattern(ptPattern)}. ${planMessage(sub.plan)}`);
+      blocked = sub.plan.blocked.map((b) => toDateInput(b.at)).join("_");
+    }
   });
   if (res.error) return res;
   revalidatePath("/subscriptions");
-  redirect(`/subscriptions/${id}`);
+  redirect(`/subscriptions/${id}${blocked ? `?vuong=${blocked}` : ""}`);
 }
 
 const paySchema = z.object({
@@ -93,6 +104,60 @@ export async function schedulePtAction(subscriptionId: number, _: ActionState, f
     await createPtSession({ subscriptionId, startAt: parseDateTimeInput(startAt), durationMin: Number(fd.get("durationMin") || 60) });
     await logAction(s, "CREATE", "PtSession", null, `Xếp lịch PT cho đăng ký #${subscriptionId} lúc ${startAt}`);
     return "Đã xếp lịch PT";
+  });
+  revalidatePath(`/subscriptions/${subscriptionId}`);
+  revalidatePath("/pt");
+  return res;
+}
+
+/** Gợi ý HLV còn rảnh khi bán gói PT (chưa có đăng ký). BR-33 */
+export async function saleSlotSearch(fd: FormData): Promise<SlotSearch> {
+  return slotSearch(async () => {
+    await requireRole(ACTION_ROLES.subscriptionWrite);
+    return scheduleOptions({
+      target: { packageId: zId("gói tập").parse(fd.get("packageId")), memberId: Number(fd.get("memberId")) || null },
+      pattern: patternFromForm(fd),
+      fromDate: parseDateInput(zDate("ngày bắt đầu").parse(fd.get("startDate"))),
+      trainerId: chosenTrainer(fd),
+    });
+  });
+}
+
+/** Gợi ý HLV còn rảnh khi đổi khung giờ của gói đang có. */
+export async function subSlotSearch(subscriptionId: number, fd: FormData): Promise<SlotSearch> {
+  return slotSearch(async () => {
+    await requireRole(ACTION_ROLES.ptSchedule);
+    return scheduleOptions({
+      target: { subscriptionId: zId("đăng ký").parse(subscriptionId) },
+      pattern: patternFromForm(fd),
+      fromDate: parseDateInput(zDate("ngày áp dụng").parse(fd.get("fromDate"))),
+      trainerId: chosenTrainer(fd),
+    });
+  });
+}
+
+export async function fixedScheduleAction(subscriptionId: number, _: ActionState, fd: FormData): Promise<ActionState> {
+  const res = await run(async () => {
+    const s = await requireRole(ACTION_ROLES.ptSchedule);
+    const id = zId("đăng ký").parse(subscriptionId);
+    const p = proposalFromForm(fd);
+    const msg = planMessage(await setFixedSchedule({ subscriptionId: id, ...p }));
+    await logAction(s, "SCHEDULE", "Subscription", id, `Lịch PT cố định đăng ký #${id}: ${describePattern(p.pattern)}. ${msg}`, { trainerId: p.trainerId });
+    return msg;
+  });
+  revalidatePath(`/subscriptions/${subscriptionId}`);
+  revalidatePath("/pt");
+  return res;
+}
+
+export async function movePtAction(ptId: number, subscriptionId: number, _: ActionState, fd: FormData): Promise<ActionState> {
+  const res = await run(async () => {
+    const s = await requireRole(ACTION_ROLES.ptSchedule);
+    const startAt = String(fd.get("startAt") ?? "");
+    assertBiz(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(startAt), "Chọn thời gian mới");
+    const r = await movePtSession(zId("buổi PT").parse(ptId), parseDateTimeInput(startAt), subscriptionId);
+    await logAction(s, "SCHEDULE", "PtSession", ptId, `Dời buổi PT #${ptId} từ ${fmtDateTime(r.from)} sang ${fmtDateTime(r.to)}`);
+    return "Đã dời buổi";
   });
   revalidatePath(`/subscriptions/${subscriptionId}`);
   revalidatePath("/pt");

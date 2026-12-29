@@ -85,7 +85,7 @@ export async function deferredRevenueReport(period: string, months = 12) {
       },
     }),
     db.payment.findMany({ where: { status: "VALID", paidAt: { lt: end } }, select: { subscriptionId: true, amount: true, paidAt: true } }),
-    db.ptSession.findMany({ where: { status: "DONE", startAt: { lt: end } }, select: { subscriptionId: true, startAt: true } }),
+    db.ptSession.findMany({ where: { OR: [{ status: "DONE" }, { status: "NO_SHOW", noShowCharged: true }], startAt: { lt: end } }, select: { subscriptionId: true, startAt: true } }),
     db.subscriptionFreeze.findMany({ where: { status: { not: "CANCELLED" } }, select: { subscriptionId: true, fromDate: true, toDate: true } }),
     // Tổng thu trong kỳ lấy độc lập từ phiếu thu (đúng số BR-17) để đối chiếu với tổng theo từng đăng ký
     db.payment.aggregate({ where: { status: "VALID", paidAt: { gte: from, lt: end } }, _sum: { amount: true } }),

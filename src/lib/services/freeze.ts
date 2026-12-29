@@ -3,12 +3,13 @@ import { getNumber } from "../settings";
 import { assertBiz } from "./errors";
 import { syncSubscriptionStatuses } from "./subscription";
 import { lockRow, runTx } from "./concurrency";
+import { reapplyPatternTx } from "./pt-schedule";
 
 /**
  * BR-18: bảo lưu gói. Kỳ bảo lưu [fromDate, toDate] tính cả hai đầu; ngày kết thúc gói lùi thêm đúng số ngày bảo lưu.
  * Ràng buộc (tham số GYM-TK-06): mỗi lần từ FREEZE_MIN_DAYS ngày; tổng số ngày mỗi đăng ký <= FREEZE_MAX_DAYS;
  * số lần mỗi đăng ký <= FREEZE_MAX_TIMES; bắt đầu từ hôm nay trở đi và trong thời hạn gói; không chồng kỳ khác;
- * gói PT không còn buổi PT đã lên lịch trong kỳ bảo lưu.
+ * gói PT không còn buổi PT đã lên lịch trong kỳ bảo lưu. Gói có lịch PT cố định (BR-33) thì các buổi trong kỳ tự dời ra sau.
  */
 export async function createFreeze(input: { subscriptionId: number; fromDate: Date; days: number; reason: string; createdById: number | null }) {
   const from = startOfDay(input.fromDate);
@@ -38,16 +39,17 @@ export async function createFreeze(input: { subscriptionId: number; fromDate: Da
 
     const to = addDays(from, days - 1);
     assertBiz(!used.some((f) => f.fromDate <= to && f.toDate >= from), "Trùng với một kỳ bảo lưu khác");
-    const ptInside = await tx.ptSession.count({
-      where: { subscriptionId: sub.id, status: "SCHEDULED", startAt: { gte: from, lt: addDays(to, 1) } },
-    });
-    assertBiz(ptInside === 0, "Còn buổi PT đã lên lịch trong kỳ bảo lưu, cần hủy hoặc dời trước");
-
     const f = await tx.subscriptionFreeze.create({
       data: { subscriptionId: sub.id, fromDate: from, toDate: to, days, reason: input.reason.trim(), createdById: input.createdById },
     });
     await tx.subscription.update({ where: { id: sub.id }, data: { endDate: addDays(sub.endDate, days) } });
     await syncSubscriptionStatuses(tx);
+    await reapplyPatternTx(tx, sub.id, from);
+    // Lỗi ở đây hủy cả transaction, kỳ bảo lưu vừa tạo không được ghi
+    const ptInside = await tx.ptSession.count({
+      where: { subscriptionId: sub.id, status: "SCHEDULED", startAt: { gte: from, lt: addDays(to, 1) } },
+    });
+    assertBiz(ptInside === 0, "Còn buổi PT đã lên lịch trong kỳ bảo lưu, cần hủy hoặc dời trước");
     return f;
   });
 }
@@ -80,6 +82,7 @@ export async function endFreeze(freezeId: number) {
     }
     await tx.subscription.update({ where: { id: f.subscriptionId }, data: { endDate: addDays(f.subscription.endDate, -refund) } });
     await syncSubscriptionStatuses(tx);
+    await reapplyPatternTx(tx, f.subscriptionId, t);
     return refund;
   });
 }

@@ -1,6 +1,7 @@
 import { requireSession } from "@/lib/auth";
 import { canAccess } from "@/lib/permissions";
 import { ROLE_LABEL } from "@/lib/constants";
+import { pendingRequestCount } from "@/lib/services/pt-request";
 import { getSetting } from "@/lib/settings";
 import { Shell, type NavItem } from "@/components/nav";
 import { Icon } from "@/components/icons";
@@ -14,6 +15,7 @@ const MENU: NavItem[] = [
   { href: "/packages", label: "Gói tập", icon: "ticket", group: "Lễ tân" },
   { href: "/classes", label: "Lịch lớp", icon: "calendar-days", group: "Lịch tập" },
   { href: "/pt", label: "Lịch PT", icon: "dumbbell", group: "Lịch tập" },
+  { href: "/yeu-cau-lich", label: "Yêu cầu lịch tập", icon: "message-circle", group: "Lịch tập" },
   { href: "/day-thay", label: "Dạy thay", icon: "repeat", group: "Lịch tập" },
   { href: "/payments", label: "Phiếu thu", icon: "banknote", group: "Tài chính" },
   { href: "/debts", label: "Công nợ", icon: "wallet", group: "Tài chính" },
@@ -29,7 +31,10 @@ const MENU: NavItem[] = [
 export default async function AppLayout({ children }: LayoutProps<"/">) {
   const session = await requireSession();
   const gymName = await getSetting("GYM_NAME").catch(() => "GymApp");
-  const items = MENU.filter((m) => canAccess(session.role, m.href));
+  const waiting = canAccess(session.role, "/yeu-cau-lich") ? await pendingRequestCount() : 0;
+  const items = MENU.filter((m) => canAccess(session.role, m.href)).map((m) =>
+    m.href === "/yeu-cau-lich" && waiting > 0 ? { ...m, label: `${m.label} (${waiting})` } : m,
+  );
   const brand = (
     <div className="flex items-center gap-2.5">
       <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-brand-600 text-white">

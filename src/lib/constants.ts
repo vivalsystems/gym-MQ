@@ -103,4 +103,15 @@ export const AUDIT_ACTION_LABEL: Record<string, string> = {
   LOCK: "Khóa cổng",
   UNLOCK: "Mở khóa cổng",
   BOOK: "Đặt chỗ lớp",
+  SCHEDULE: "Xếp lịch PT",
+  NEGOTIATE: "Trao đổi lịch tập",
+};
+
+export const PT_REQUEST_STATUS_LABEL: Record<string, string> = {
+  PENDING: "Chờ phòng gym trả lời",
+  OFFERED: "Chờ hội viên trả lời",
+  ACCEPTED: "Đã chốt",
+  REJECTED: "Phòng gym từ chối",
+  WITHDRAWN: "Hội viên đã rút",
+  CLOSED: "Đã đóng",
 };

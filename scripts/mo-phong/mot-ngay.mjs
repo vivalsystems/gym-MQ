@@ -328,7 +328,7 @@ await buoc("10:00", "letan", "Xếp lịch PT ngày mai cho hội viên gói PT"
   const mai = new Date(Date.now() + 31 * 3600_000).toISOString().slice(0, 10);
   for (const href of links.reverse()) {
     await page.goto(B + href);
-    const f = page.locator("input[name=startAt]");
+    const f = page.locator("form:has(button:text-is('Xếp lịch PT')) input[name=startAt]");
     if (!(await f.count())) continue;
     const dk = ((await noiDung(page)).match(/DK\d+/) ?? [""])[0];
     // Hội viên đề nghị 18:00; nếu HLV đã kín lịch thì lễ tân đề xuất khung giờ khác

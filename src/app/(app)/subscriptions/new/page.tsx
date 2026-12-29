@@ -7,7 +7,8 @@ import { money, pct } from "@/lib/format";
 import { getNumber } from "@/lib/settings";
 import { ActionForm } from "@/components/action-form";
 import { Card, Field, PageHeader, inputCls } from "@/components/ui";
-import { createSubscriptionAction } from "../actions";
+import { createSubscriptionAction, saleSlotSearch } from "../actions";
+import { PackageFields } from "./package-fields";
 
 export default async function NewSubscriptionPage({ searchParams }: PageProps<"/subscriptions/new">) {
   await requirePageRole(ACTION_ROLES.subscriptionWrite);
@@ -33,24 +34,17 @@ export default async function NewSubscriptionPage({ searchParams }: PageProps<"/
                 {members.map((m) => <option key={m.id} value={m.id}>{m.fullName} - {m.phone} ({m.code})</option>)}
               </select>
             </Field>
-            <Field label="Gói tập *">
-              <select name="packageId" className={inputCls}>
-                <option value="">-- Chọn gói --</option>
-                {packages.map((p) => <option key={p.id} value={p.id}>{p.name} - {money(p.price)}</option>)}
-              </select>
-            </Field>
+            <PackageFields
+              packages={packages.map((p) => ({ id: p.id, type: p.type, label: `${p.name} - ${money(p.price)}` }))}
+              trainers={trainers.map((t) => ({ id: t.id, fullName: t.fullName }))}
+              search={saleSlotSearch}
+            />
             <Field label="Ngày bắt đầu *"><input type="date" name="startDate" defaultValue={toDateInput(today())} className={inputCls} /></Field>
             <Field label="Giảm giá (đồng)"><input type="number" name="discount" step={1000} defaultValue={0} className={inputCls} /></Field>
             <Field label="Nhân viên tư vấn (hưởng hoa hồng)">
               <select name="saleEmployeeId" className={inputCls}>
                 <option value="">-- Không có --</option>
                 {sellers.map((e) => <option key={e.id} value={e.id}>{e.fullName} ({e.code})</option>)}
-              </select>
-            </Field>
-            <Field label="Huấn luyện viên (bắt buộc với gói PT)">
-              <select name="trainerId" className={inputCls}>
-                <option value="">-- Không có --</option>
-                {trainers.map((e) => <option key={e.id} value={e.id}>{e.fullName}</option>)}
               </select>
             </Field>
             <Field label="Thu ngay (đồng)"><input type="number" name="initialPayment" step={1000} defaultValue={0} className={inputCls} /></Field>

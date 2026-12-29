@@ -28,6 +28,7 @@ describe("Tranh chấp đồng thời trên PostgreSQL", { skip }, async () => {
   const { selfBookClass, bookClass, createPtSession, completePtSession } = await import("../../src/lib/services/schedule");
   const { activatePortal, issueActivationCode } = await import("../../src/lib/services/portal-account");
   const { BusinessError } = await import("../../src/lib/services/errors");
+  const { acceptRequest, submitRequest } = await import("../../src/lib/services/pt-request");
   const { substituteTrainer } = await import("../../src/lib/services/day-thay");
   let base: Awaited<ReturnType<typeof seedBasics>>;
   const T = today();
@@ -136,6 +137,30 @@ describe("Tranh chấp đồng thời trên PostgreSQL", { skip }, async () => {
     assert.equal(ok(rs).length, 1);
     assert.equal((await db.subscription.findUniqueOrThrow({ where: { id: s.id } })).sessionsUsed, 1);
     assert.equal(await db.commission.count({ where: { ptSessionId: pt.id } }), 1);
+  });
+
+  test("BR-33/BR-23: 8 lễ tân cùng bán gói PT cùng khung giờ, cùng HLV -> người sau dời ngày, HLV không trùng lịch", async () => {
+    const hlv = await db.employee.create({ data: { code: "NV333", fullName: "HLV khung giờ", position: "TRAINER", baseSalary: 1, startDate: T } });
+    const ms = await Promise.all(Array.from({ length: N }, (_, i) => db.member.create({ data: { code: `HV33${i}`, fullName: `HV khung ${i}`, phone: `091133300${i}` } })));
+    // Khung mỗi ngày một buổi, hạn gói 60 ngày: người sau thấy ngày vướng và dời, nên kiểm bằng "không chồng giờ" thay vì "bị từ chối"
+    const rs = await settle(ms.map((m) => () => createSubscription({
+      memberId: m.id, packageId: base.pt12.id, discount: 0, saleEmployeeId: null, trainerId: hlv.id, initialPayment: 0, paymentMethod: "CASH",
+      receivedById: null, startDate: addDays(T, 1), ptPattern: { weekdays: [0, 1, 2, 3, 4, 5, 6], startTime: "05:00", durationMin: 60 },
+    })));
+    assert.equal(ok(rs).length, N);
+    const at = (await db.ptSession.findMany({ where: { trainerId: hlv.id } })).map((p) => p.startAt.getTime());
+    assert.equal(at.length, N * 3);
+    assert.equal(new Set(at).size, at.length, "không có hai buổi cùng giờ của một HLV");
+  });
+
+  test("BR-34/BR-23: bấm đồng ý yêu cầu 8 lần cùng lúc -> chốt 1 lần; gửi 8 yêu cầu cùng lúc -> 1 yêu cầu mở", async () => {
+    const { m, s } = await memberWithSub(base.pt12.id, base.trainer.id);
+    const prop = { pattern: { weekdays: [0, 1, 2, 3, 4, 5, 6], startTime: "21:00", durationMin: 60 }, trainerId: base.trainer.id, fromDate: addDays(T, 1) };
+    const sent = ok(await settle(Array.from({ length: N }, () => () => submitRequest({ memberId: m.id, subscriptionId: s.id, actorName: "HV", ...prop }))));
+    assert.equal(sent.length, 1);
+    const rs = await settle(Array.from({ length: N }, () => () => acceptRequest(sent[0].value.id, { side: "STAFF", name: "LT" }, 1)));
+    assert.equal(ok(rs).length, 1);
+    assert.equal(await db.ptSession.count({ where: { subscriptionId: s.id } }), 3);
   });
 
   test("BR-27/BR-23: 8 buổi chồng giờ của 8 HLV cùng nhờ một HLV dạy thay -> chỉ 1 buổi nhận được", async () => {

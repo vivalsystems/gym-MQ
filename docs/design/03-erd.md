@@ -30,6 +30,10 @@ erDiagram
   SUBSCRIPTION ||--o{ PTSESSION : "gồm buổi PT"
   MEMBER ||--o{ PTSESSION : "tập"
   EMPLOYEE ||--o{ PTSESSION : "hướng dẫn"
+  SUBSCRIPTION ||--o{ PTSCHEDULEREQUEST : "xin khung giờ"
+  MEMBER ||--o{ PTSCHEDULEREQUEST : "gửi"
+  EMPLOYEE ||--o{ PTSCHEDULEREQUEST : "HLV được đề nghị"
+  PTSCHEDULEREQUEST ||--o{ PTSCHEDULETURN : "lượt trao đổi"
   EMPLOYEE ||--o{ COMMISSION : "hưởng"
   PAYMENT |o--o{ COMMISSION : "sinh HH sale"
   PTSESSION |o--o| COMMISSION : "sinh HH PT"
@@ -57,13 +61,15 @@ erDiagram
 | Member | Hội viên | code, fullName, phone, birthDate, status, joinedAt | code, phone duy nhất |
 | MemberAccount | Tài khoản cổng hội viên (BR-28) | memberId, passwordHash, activationHash, activationExpiresAt, isActive, sessionVersion, lastLoginAt | 1 hội viên tối đa 1 tài khoản; chỉ lưu bản băm của mật khẩu và mã kích hoạt |
 | Package | Gói tập | code, name, type, durationDays, sessions, price, isActive | sessions bắt buộc khi type = PT |
-| Subscription | Đăng ký gói | code, memberId, packageId, startDate, endDate, sessionsTotal, sessionsUsed, listPrice, discount, finalAmount, status, saleEmployeeId, trainerId | finalAmount = listPrice − discount |
+| Subscription | Đăng ký gói | code, memberId, packageId, startDate, endDate, sessionsTotal, sessionsUsed, listPrice, discount, finalAmount, status, saleEmployeeId, trainerId, ptWeekdays, ptStartTime, ptDurationMin (lịch PT cố định, BR-33) | finalAmount = listPrice − discount |
 | Payment | Phiếu thu | code, subscriptionId, memberId, amount, method, paidAt, receivedById, status, voidReason, voidedAt | tổng amount phiếu VALID ≤ finalAmount; không xóa, chỉ VOID |
 | CheckIn | Lượt vào | memberId, subscriptionId, checkInAt, checkOutAt | |
 | ClassType | Loại lớp | name, description, color | name duy nhất |
 | ClassSession | Buổi lớp | classTypeId, trainerId, room, startAt, endAt, capacity, status | |
 | ClassBooking | Đặt chỗ lớp | sessionId, memberId, status | duy nhất (sessionId, memberId) |
-| PtSession | Buổi PT | subscriptionId, memberId, trainerId, startAt, durationMin, status | |
+| PtSession | Buổi PT | subscriptionId, memberId, trainerId, startAt, durationMin, status, noShowCharged (vắng bị trừ buổi, BR-35) | |
+| PtScheduleRequest | Yêu cầu lịch tập (BR-34) | subscriptionId, memberId, status, weekdays, startTime, durationMin, trainerId, fromDate, version, openSubscriptionId | openSubscriptionId duy nhất: mỗi gói một yêu cầu đang mở |
+| PtScheduleTurn | Lượt trao đổi của yêu cầu | requestId, at, side, actorName, action, proposal, note | chỉ thêm |
 | Commission | Hoa hồng | employeeId, type, period, baseAmount, rate, amount, paymentId, ptSessionId | ptSessionId duy nhất (1 buổi 1 hoa hồng) |
 | Payroll | Bảng lương kỳ | period, standardDays, status, approvedAt | period duy nhất |
 | SubscriptionFreeze | Kỳ bảo lưu gói | subscriptionId, fromDate, toDate, days, reason, status, createdById | không chồng kỳ trong cùng đăng ký (kiểm tra ở tầng nghiệp vụ, BR-18) |
@@ -79,12 +85,14 @@ erDiagram
 | Package.type | MEMBERSHIP, PT |
 | Subscription.status | ACTIVE, FROZEN, EXPIRED, CANCELLED |
 | SubscriptionFreeze.status | ACTIVE, ENDED_EARLY, CANCELLED |
-| AuditLog.action | LOGIN, LOGIN_FAIL, CREATE, UPDATE, CANCEL, VOID, FREEZE, UNFREEZE, APPROVE, COMPUTE, CHECKIN, CHECKOUT, STATUS, PRINT, ISSUE_CODE, ACTIVATE, LOCK, UNLOCK, BOOK |
+| AuditLog.action | LOGIN, LOGIN_FAIL, CREATE, UPDATE, CANCEL, VOID, FREEZE, UNFREEZE, APPROVE, COMPUTE, CHECKIN, CHECKOUT, STATUS, PRINT, ISSUE_CODE, ACTIVATE, LOCK, UNLOCK, BOOK, SCHEDULE, NEGOTIATE |
 | Payment.method | CASH, TRANSFER, CARD |
 | Payment.status | VALID, VOID |
 | ClassSession.status | SCHEDULED, DONE, CANCELLED |
 | ClassBooking.status | BOOKED, ATTENDED, CANCELLED, NO_SHOW |
 | PtSession.status | SCHEDULED, DONE, CANCELLED, NO_SHOW |
+| PtScheduleRequest.status | PENDING, OFFERED, ACCEPTED, REJECTED, WITHDRAWN, CLOSED |
+| PtScheduleTurn.action | PROPOSE, NOTE, ACCEPT, REJECT, WITHDRAW, CLOSE |
 | Attendance.status | PRESENT, LATE, ABSENT, LEAVE |
 | Commission.type | SALE, PT |
 | Payroll.status | DRAFT, APPROVED |

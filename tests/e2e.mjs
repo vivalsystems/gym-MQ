@@ -1,5 +1,5 @@
 /**
- * Kịch bản kiểm thử chức năng tự động (end-to-end) GymApp - TC01..TC31.
+ * Kịch bản kiểm thử chức năng tự động (end-to-end) GymApp - TC01..TC33.
  * Yêu cầu: app đang chạy tại BASE_URL (mặc định http://localhost:3000) với dữ liệu mẫu vừa seed,
  * máy có Google Chrome. Chạy: npm run test:e2e
  * Biến môi trường: BASE_URL, CHROME_PATH (đường dẫn chrome nếu không dùng channel "chrome").
@@ -304,6 +304,72 @@ ok("TC23 Sale chỉ thấy đăng ký của mình, không vào Phiếu thu", ngu
   await q.goto(B + "/reports/doanh-thu-chua-thuc-hien");
   ok("TC31 Doanh thu chưa thực hiện: đối chiếu khớp, tiền thu bằng báo cáo thực thu, lễ tân bị chặn", khop === 1 && thu === br17 && thu !== "0 đ" && q.url().includes("denied=1"), thu);
   await q.context().close();
+}
+// TC32–TC33 (BR-33, BR-34, BR-35): bán gói PT theo khung giờ, hội viên xin đổi giờ, thương lượng, báo nghỉ
+{
+  const p = await login("letan");
+  const sdt = "07" + String(Date.now()).slice(-8);
+  await p.goto(B + "/members/new");
+  await p.fill("input[name=fullName]", "Phạm Khung Giờ"); await p.fill("input[name=phone]", sdt);
+  await p.click("button[type=submit]"); await p.waitForURL(/\/members\/\d+$/);
+  const hvUrl = p.url();
+  await p.goto(B + "/subscriptions/new?memberId=" + hvUrl.split("/").pop());
+  await p.selectOption("select[name=packageId]", { label: "PT 12 buổi - 3.600.000 đ" });
+  const chonThu = async (page, ds) => { for (const t of ds) await page.locator("label:has(input[name=weekdays])", { hasText: t }).first().click(); };
+  await chonThu(p, ["T2", "T4", "T6"]);
+  await p.selectOption("select[name=startTime]", "13:00");
+  await p.click("button:has-text('Kiểm tra HLV rảnh')");
+  const goiY = p.locator("select[name=trainerId] option", { hasText: "rảnh đủ 12 buổi" });
+  await goiY.first().waitFor({ state: "attached" });
+  await p.selectOption("select[name=trainerId]", await goiY.first().getAttribute("value"));
+  await p.click("button:has-text('Lưu đăng ký')"); await p.waitForURL(/\/subscriptions\/\d+/);
+  const dkUrl = p.url().split("?")[0];
+  let c = await p.locator("main").innerText();
+  ok("TC32 Bán gói PT theo khung giờ: gợi ý HLV rảnh, tự xếp đủ 12 buổi", c.includes("Thứ 2, 4, 6 lúc 13:00") && c.includes("đã lên lịch 12"));
+
+  await p.goto(hvUrl);
+  await p.click("button:has-text('Cấp mã kích hoạt')");
+  const ma = (await p.locator("text=/Mã kích hoạt: \\d{4} \\d{4}/").textContent()).match(/\d{4} \d{4}/)[0];
+  const ctx = await b.newContext({ viewport: { width: 390, height: 844 } });
+  const hv = await ctx.newPage();
+  hv.on("pageerror", (e) => results.push("PAGEERROR " + e.message));
+  hv.on("dialog", (d) => d.accept());
+  await hv.goto(B + "/hoi-vien/kich-hoat");
+  await hv.fill("input[name=keyword]", sdt); await hv.fill("input[name=code]", ma);
+  await hv.fill("input[name=password]", "matkhau-e2e"); await hv.fill("input[name=confirm]", "matkhau-e2e");
+  await hv.click("button[type=submit]"); await hv.waitForURL(/\/hoi-vien$/);
+  await hv.goto(B + "/hoi-vien/lich-pt");
+  await hv.click("summary:has-text('Xin đổi khung giờ')");
+  await hv.selectOption("select[name=startTime]", "14:00");
+  await hv.fill("input[name=note]", "Em tan làm muộn hơn");
+  await hv.click("button:has-text('Gửi yêu cầu')");
+  await hv.locator("[data-testid=yeu-cau]").waitFor();
+
+  await p.goto(B + "/yeu-cau-lich");
+  const yc = p.locator("[data-testid=yeu-cau]", { hasText: "Phạm Khung Giờ" });
+  const thayGhiChu = (await yc.innerText()).includes("Em tan làm muộn hơn");
+  await yc.locator("summary:has-text('Đề nghị giờ khác')").click();
+  await yc.locator("select[name=startTime]").selectOption("12:00");
+  await yc.locator("button:has-text('Gửi đề nghị')").click();
+  await yc.getByText("Chờ hội viên trả lời").waitFor();
+
+  await hv.reload();
+  const xem = await hv.locator("[data-testid=yeu-cau]").innerText();
+  await hv.click("button:has-text('Đồng ý giờ này')");
+  await hv.locator("[data-testid=yeu-cau]").waitFor({ state: "detached" });
+  const gio = await hv.locator("[data-testid=buoi-pt]").allInnerTexts();
+  await p.goto(dkUrl);
+  c = await p.locator("main").innerText();
+  // Buổi sắp diễn ra trong 12 giờ tới (nếu có) giữ giờ cũ 13:00
+  ok("TC33 Hội viên xin đổi giờ, lễ tân đề nghị giờ khác, hội viên đồng ý: lịch tự đổi",
+    thayGhiChu && xem.includes("12:00") && gio.length === 12 && gio.filter((g) => g.includes("12:00")).length >= 11 && c.includes("Thứ 2, 4, 6 lúc 12:00"), `${gio.length} buổi`);
+
+  const cuoi = gio.at(-1).split("\n")[0];
+  await hv.locator("[data-testid=buoi-pt] button:has-text('Báo nghỉ')").last().click();
+  await hv.getByText("buổi bù").waitFor();
+  const sau = await hv.locator("[data-testid=buoi-pt]").allInnerTexts();
+  ok("TC33b Hội viên báo nghỉ trước hạn: không trừ buổi, có buổi bù", sau.length === 12 && !sau.some((x) => x.split("\n")[0] === cuoi) && (await hv.locator("main").innerText()).includes("12/12 buổi"));
+  await ctx.close(); await p.context().close();
 }
 // TC27 BR-26: dò mật khẩu bị tạm khóa (tài khoản giả, không ảnh hưởng tài khoản demo; chạy cuối cùng)
 {

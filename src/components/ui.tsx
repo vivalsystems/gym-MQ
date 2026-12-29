@@ -61,6 +61,7 @@ const STATUS_TONE: Record<string, keyof typeof BADGE> = {
   ACTIVE: "green", VALID: "green", DONE: "green", ATTENDED: "green", PRESENT: "green", APPROVED: "green",
   EXPIRED: "slate", INACTIVE: "slate", FROZEN: "blue", ENDED_EARLY: "slate", DRAFT: "amber", LEAVE: "blue", SCHEDULED: "blue", BOOKED: "blue",
   CANCELLED: "red", VOID: "red", NO_SHOW: "red", ABSENT: "red", LATE: "amber",
+  PENDING: "amber", OFFERED: "blue", ACCEPTED: "green", REJECTED: "red", WITHDRAWN: "slate", CLOSED: "slate",
 };
 
 export function Badge({ children, status, tone }: { children: React.ReactNode; status?: string; tone?: keyof typeof BADGE }) {
