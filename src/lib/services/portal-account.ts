@@ -17,9 +17,13 @@ const PASSWORD_MAX_BYTES = 72;
 const DUMMY_HASH = bcrypt.hashSync("khong-co-tai-khoan", 10);
 
 /** Kiểm tra mật khẩu hội viên tự đặt (kích hoạt bằng mã, đăng ký trực tuyến). */
-export function assertPortalPassword(password: string) {
-  assertBiz(password.length >= PASSWORD_MIN, `Mật khẩu tối thiểu ${PASSWORD_MIN} ký tự`);
-  assertBiz(Buffer.byteLength(password) <= PASSWORD_MAX_BYTES, "Mật khẩu quá dài");
+export function portalPasswordError(password: string): string | null {
+  if (password.length < PASSWORD_MIN) return `Mật khẩu tối thiểu ${PASSWORD_MIN} ký tự`;
+  return Buffer.byteLength(password) > PASSWORD_MAX_BYTES ? "Mật khẩu quá dài" : null;
+}
+function assertPortalPassword(password: string) {
+  const err = portalPasswordError(password);
+  assertBiz(!err, err ?? "");
 }
 
 export const hashPortalPassword = (password: string) => bcrypt.hash(password, 10);

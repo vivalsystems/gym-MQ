@@ -1,3 +1,5 @@
+import { addDays } from "./dates";
+
 // Quyền của gói tập (BR-38, ADR-017). Không phụ thuộc CSDL nên dùng được cả ở trình duyệt.
 
 export const ALL_CLASSES = "ALL";
@@ -24,6 +26,24 @@ function includesAccess(a: Access, b: Access) {
 export function conflicts(a: PackageLike, b: PackageLike) {
   if (a.type !== b.type) return false;
   return a.type === "PT" || includesAccess(a, b) || includesAccess(b, a);
+}
+
+export type HeldSub = Access & { code: string; packageName: string; packageType: string; startDate: Date; endDate: Date; sessionsLeft: number | null };
+
+/**
+ * Ngày bắt đầu của gói mua thêm (BR-36). Gói thời hạn đang có đã gồm hết quyền của gói mới thì gói mới nối tiếp sau ngày
+ * hết hạn, để khách không trả tiền hai lần cho cùng một khoảng thời gian. Gói PT tính theo buổi nên không cần nối tiếp.
+ */
+export function startAfterHeld(pkg: Access & { type: string }, wanted: Date, held: HeldSub[]): { startDate: Date; after: HeldSub | null } {
+  let startDate = wanted;
+  let after: HeldSub | null = null;
+  const covering = pkg.type === "PT" ? [] : held.filter((h) => h.packageType === pkg.type && includesAccess(h, pkg));
+  for (;;) {
+    const h = covering.find((x) => x.startDate <= startDate && x.endDate >= startDate);
+    if (!h) return { startDate, after };
+    after = h;
+    startDate = addDays(h.endDate, 1);
+  }
 }
 
 /** Trả về lỗi tiếng Việt, hoặc null nếu các gói mua cùng nhau được. */

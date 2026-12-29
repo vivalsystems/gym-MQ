@@ -24,6 +24,8 @@ type Props = {
   closed?: boolean;
   /** Tên riêng của form: khi phải tải lại vì trang là bản cũ thì giữ nội dung đã điền (trừ mật khẩu, ô đồng ý). */
   draftKey?: string;
+  /** Tắt kiểm tra của trình duyệt (chỉ báo từng ô một); máy chủ phải trả về đủ các lỗi cùng lúc. */
+  noValidate?: boolean;
 };
 
 const BTN = {
@@ -46,6 +48,7 @@ export function ActionForm({
   doneView = false,
   closed = false,
   draftKey,
+  noValidate,
 }: Props) {
   const [state, formAction, pending] = useActionState(async (prev: ActionState, fd: FormData): Promise<ActionState> => {
     try {
@@ -57,11 +60,16 @@ export function ActionForm({
     }
   }, {});
   const ref = useRef<HTMLFormElement>(null);
+  const errorRef = useRef<HTMLSpanElement>(null);
   const [restored, setRestored] = useState(false);
   const stale = state.stale || (!!state.error && !!state.build && state.build !== process.env.APP_BUILD);
   useEffect(() => {
     if (draftKey && ref.current) restoreDraft(draftKey, ref.current).then((had) => had && setRestored(true));
   }, [draftKey]);
+  // Form dài trên điện thoại: lỗi hiện dưới nút gửi, cuộn tới cho khách thấy
+  useEffect(() => {
+    if (state.error) errorRef.current?.scrollIntoView({ block: "nearest" });
+  }, [state]);
   useEffect(() => {
     if (resetOnSuccess && state.ok) ref.current?.reset();
   }, [state, resetOnSuccess]);
@@ -73,6 +81,7 @@ export function ActionForm({
   return (
     <form
       ref={ref}
+      noValidate={noValidate}
       action={formAction}
       className={inline ? `inline-flex items-center gap-2 ${className}` : `space-y-3 ${className}`}
       onSubmit={(e) => {
@@ -94,7 +103,7 @@ export function ActionForm({
         >
           {pending ? "Đang xử lý..." : submitLabel}
         </button>
-        {state.error && !state.stale && <span className="text-sm text-red-600">{state.error}</span>}
+        {state.error && !state.stale && <span ref={errorRef} className="scroll-mb-4 text-sm whitespace-pre-line text-red-600">{state.error}</span>}
         {state.ok && <span className="text-sm text-green-700">{state.ok}</span>}
       </div>
       {stale && (
@@ -125,7 +134,7 @@ function FollowUp({ state }: { state: ActionState }) {
       <div className="font-semibold text-brand-700">Bước tiếp theo</div>
       {state.copy && <><p className="my-2">Gửi khách tin nhắn này:</p><p className="mb-2 rounded-md bg-white p-2.5 break-words whitespace-pre-line select-all">{state.copy}</p><CopyButton text={state.copy} /></>}
       {state.next && (
-        <Link href={state.next.href} target={state.next.newTab ? "_blank" : undefined} className="mt-2 inline-flex rounded-lg bg-brand-600 px-3.5 py-2 font-medium text-white hover:bg-brand-700">{state.next.label}</Link>
+        <Link href={state.next.href} target={state.next.newTab ? "_blank" : undefined} className={`mt-2 inline-flex rounded-lg bg-brand-600 px-3.5 py-2 font-medium text-white hover:bg-brand-700 ${state.copy ? "ml-2" : ""}`}>{state.next.label}</Link>
       )}
     </div>
   );

@@ -205,5 +205,16 @@ describe("Tranh chấp đồng thời trên PostgreSQL", { skip }, async () => {
     assert.equal(await db.member.count({ where: { phone } }), 1);
     assert.equal(await db.payment.count({ where: { member: { phone }, method: "ASSUMED" } }), 1);
     assert.equal(await db.memberAccount.count({ where: { member: { phone }, passwordHash: { not: null } } }), 1);
+
+    // Cùng số gửi lần nữa: 8 lễ tân cùng bấm thêm gói vào hồ sơ -> thêm đúng một gói, nối tiếp gói cũ
+    const m = await db.member.findUniqueOrThrow({ where: { phone } });
+    assert.equal(await submitRegistration(form), true);
+    const { id: id2 } = await db.onlineRegistration.findUniqueOrThrow({ where: { openPhone: phone } });
+    const rs2 = await settle(Array.from({ length: N }, () => () =>
+      approveRegistration({ id: id2, existingMemberId: m.id, packageIds: [base.month.id], startDate: T, trainerId: null, ptPattern: null, staff: { name: "LT", employeeId: null } })));
+    assert.equal(ok(rs2).length, 1);
+    const subs = await db.subscription.findMany({ where: { memberId: m.id }, orderBy: { startDate: "asc" } });
+    assert.equal(subs.length, 2);
+    assert.ok(subs[1].startDate > subs[0].endDate);
   });
 });
