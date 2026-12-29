@@ -113,7 +113,7 @@ model Member {
   ptSessions    PtSession[]
   ptRequests    PtScheduleRequest[]
   portalAccount MemberAccount?
-  registration  OnlineRegistration?
+  registrations OnlineRegistration[]
 }
 
 /// Đăng ký hội viên trực tuyến (BR-36, ADR-016): khách tự điền trên trang công khai /dang-ky, lễ tân gọi xác nhận rồi duyệt.
@@ -141,12 +141,14 @@ model OnlineRegistration {
   handledAt      DateTime?
   handledBy      String?
   rejectReason   String?
-  memberId       Int?                        @unique
+  /// Hội viên được lập, hoặc hội viên có sẵn được thêm gói (một người đăng ký trực tuyến được nhiều lần)
+  memberId       Int?
   member         Member?                     @relation(fields: [memberId], references: [id])
   /// Đăng ký gói sinh ra khi duyệt, mỗi gói một dòng
   subscriptions  Subscription[]
 
   @@index([status])
+  @@index([memberId])
 }
 
 /// Gói khách chọn trong một đăng ký trực tuyến.

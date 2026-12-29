@@ -1,5 +1,5 @@
 /**
- * Kịch bản kiểm thử chức năng tự động (end-to-end) GymApp - TC01..TC38.
+ * Kịch bản kiểm thử chức năng tự động (end-to-end) GymApp - TC01..TC39.
  * Yêu cầu: app đang chạy tại BASE_URL (mặc định http://localhost:3000) với dữ liệu mẫu vừa seed,
  * máy có Google Chrome. Chạy: npm run test:e2e
  * Biến môi trường: BASE_URL, CHROME_PATH (đường dẫn chrome nếu không dùng channel "chrome").
@@ -406,7 +406,6 @@ ok("TC23 Sale chỉ thấy đăng ký của mình, không vào Phiếu thu", ngu
   const baoTin = await p.locator("main").innerText();
   await p.goto(B + "/duyet-dang-ky");
   const the = (ten) => p.locator("[data-testid=dang-ky]", { hasText: ten });
-  const biChan = (await the("Người Lạ Dò Số").innerText()).includes("đã có hồ sơ") && (await the("Người Lạ Dò Số").locator("button:has-text('Duyệt')").count()) === 0;
   const t = the("Đỗ Đăng Ký Mới");
   await t.locator("button:has-text('Kiểm tra HLV rảnh')").click();
   const goiY = t.locator("select[name=trainerId] option", { hasText: "đủ 12 buổi" });
@@ -423,13 +422,28 @@ ok("TC23 Sale chỉ thấy đăng ký của mình, không vào Phiếu thu", ngu
   const phieu = await p.locator("article").innerText();
   await p.goto(B + "/payments");
   const ds = await p.locator("main").innerText();
-  ok("TC35 Duyệt: tạo hồ sơ, đủ ba gói đã chọn, gói hiệu lực hết nợ, đủ 12 buổi, phiếu thu giả định tách khỏi doanh thu; số trùng bị chặn",
-    baoTin.includes("Đăng ký hội viên trực tuyến chờ duyệt") && biChan && kq.includes("với 3 gói") && kq.includes("Yoga 1 tháng (DK") && kq.includes("Đã xếp 12 buổi") && dk.includes("Đang hiệu lực") && /Còn nợ\s+0 đ/.test(dk) && phieu.includes("GIẢ ĐỊNH") && ds.includes("3 phiếu giả định đã thu, 4.700.000 đ"));
+  ok("TC35 Duyệt: tạo hồ sơ, đủ ba gói đã chọn, gói hiệu lực hết nợ, đủ 12 buổi, phiếu thu giả định tách khỏi doanh thu",
+    baoTin.includes("Đăng ký hội viên trực tuyến chờ duyệt") && kq.includes("với 3 gói") && kq.includes("Yoga 1 tháng (DK") && kq.includes("Đã xếp 12 buổi") && dk.includes("Đang hiệu lực") && /Còn nợ\s+0 đ/.test(dk) && phieu.includes("GIẢ ĐỊNH") && ds.includes("3 phiếu giả định đã thu, 4.700.000 đ"));
 
   await kh.goto(B + "/hoi-vien/dang-nhap");
   await kh.fill("input[name=keyword]", sdt); await kh.fill("input[name=password]", "matkhau-e2e");
   await kh.click("button[type=submit]"); await kh.waitForURL(/\/hoi-vien$/);
   ok("TC35b Khách đăng nhập cổng ngay sau khi duyệt bằng mật khẩu đặt lúc đăng ký; lễ tân có sẵn tin nhắn gửi khách", tin.includes("/hoi-vien/dang-nhap") && tin.includes(sdt) && !tin.includes("matkhau-e2e") && await (async () => { await kh.goto(B + "/hoi-vien/goi-tap"); const x = await kh.locator("main").innerText(); return ["Gói 1 tháng", "Yoga 1 tháng", "PT 12 buổi"].every((g) => x.includes(g)); })());
+
+  // TC39: khách cũ (số vừa duyệt ở TC35) gửi thêm gói; duyệt một lần là gói vào hồ sơ đang có
+  await gui("Đỗ Đăng Ký Mơi", sdt, ["Gói 6 tháng", "Kickboxing 1 tháng"]);
+  await p.goto(B + "/duyet-dang-ky");
+  const cu = p.locator("[data-testid=dang-ky]", { has: p.locator("[data-testid=ho-so-cu]") }).filter({ hasText: "Đỗ Đăng Ký Mơi" });
+  const truoc = await cu.innerText();
+  const ma = truoc.match(/hồ sơ (HV\d+)/)?.[1];
+  await cu.locator(`button:has-text('thêm gói vào hồ sơ ${ma}')`).click();
+  const xong = p.locator("[data-testid=dang-ky]", { hasText: "Đã thêm 2 gói vào hồ sơ" });
+  await xong.getByText("Đã duyệt", { exact: true }).waitFor();
+  const sau = await xong.innerText();
+  await p.goto(B + "/members?q=" + sdt);
+  const soHoSo = await p.locator("main").innerText();
+  ok("TC39 Khách cũ đăng ký thêm gói: báo tên khác nhau, duyệt một lần thêm hai gói vào hồ sơ cũ, gói cùng loại nối tiếp, không có hồ sơ thứ hai",
+    truoc.includes("Đỗ Đăng Ký Mới (" + ma) && truoc.includes("Hai tên khác nhau") && truoc.includes("gói mới nối tiếp") && sau.includes("giữ nguyên như cũ") && !sau.includes("Lý do") && /(^|\s)1 hội viên/.test(soHoSo), ma);
   await ctx.close(); await p.context().close();
 }
 // TC36 Định hướng trên máy tính bảng dọc: tài khoản, vai trò, mục đang mở, nút quay lại, tên tab; hai tab đổi tài khoản
@@ -489,6 +503,18 @@ ok("TC23 Sale chỉ thấy đăng ký của mình, không vào Phiếu thu", ngu
   const b3 = (await tin.innerText()).includes(B + "/hoi-vien/kich-hoat");
   ok("TC37b Chỉ bước tiếp theo: thêm hội viên, đăng ký gói, thu nốt tiền, cấp mã kèm tin nhắn gửi khách", b1 && b2 && b3, `${b1} ${b2} ${b3}`);
   await p.context().close();
+}
+// TC39b Trang đăng ký để trống, nhập sai nhiều chỗ: báo đủ các lỗi cùng lúc
+{
+  const ctx = await b.newContext({ viewport: { width: 390, height: 844 } });
+  const kh = await ctx.newPage();
+  await kh.goto(B + "/dang-ky");
+  await kh.fill("input[name=phone]", "012345678"); await kh.fill("input[name=password]", "matkhau-e2e"); await kh.fill("input[name=confirm]", "khac");
+  await kh.click("button:has-text('Gửi đăng ký')");
+  await kh.getByText("Cần sửa").waitFor({ timeout: 5000 });
+  const loi = await kh.locator("form").innerText();
+  ok("TC39b Trang đăng ký báo đủ sáu lỗi trong một lần bấm", loi.includes("Cần sửa 6 chỗ") && ["Nhập họ tên", "gồm 10 chữ số", "không khớp", "ít nhất một gói", "ít nhất một thứ", "tích ô đồng ý"].every((x) => loi.includes(x)));
+  await ctx.close();
 }
 // TC38 Trang mở từ trước lần nâng cấp: báo tiếng Việt, tải lại vẫn giữ nội dung đã điền; số điện thoại thiếu chữ số
 {

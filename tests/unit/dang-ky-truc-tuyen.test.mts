@@ -49,6 +49,14 @@ describe("BR-36: khách gửi đăng ký", () => {
     await rejects(submitRegistration(form({ packageIds: [off.id] })), /đang bán/);
   });
 
+  test("Nhập sai nhiều chỗ: báo đủ các lỗi trong một lần gửi", async () => {
+    const e = await submitRegistration(form({ fullName: " ", phone: "012345678", password: "ngan", confirm: "khac", packageIds: [], weekdays: [], consent: false })).catch((x: Error) => x);
+    assert.ok(e instanceof BusinessError);
+    assert.match(e.message, /^Cần sửa 7 chỗ:/);
+    for (const m of [/họ tên/, /10 chữ số/, /tối thiểu 8/, /không khớp/, /một gói/, /một thứ/, /đồng ý/]) assert.match(e.message, m);
+    await rejects(submitRegistration(form({ phone: "012345678" })), /^Số điện thoại gồm 10 chữ số, bắt đầu bằng 0$/);
+  });
+
   test("Số đang có đăng ký chờ: giữ bản đầu, không báo lỗi cho khách", async () => {
     const r = await send({ fullName: "Bản Đầu" });
     assert.equal(await submitRegistration(form({ phone: r.phone, fullName: "Bản Sau" })), false);
@@ -81,7 +89,7 @@ describe("BR-36: khách gửi đăng ký", () => {
     assert.ok(await activatePortal(a.member.code, a.activation.code, "matkhau-moi"));
   });
 
-  test("Số đã là hội viên: khách nhận kết quả như số mới, lễ tân thấy hồ sơ trùng, duyệt bị chặn", async () => {
+  test("Số đã là hội viên: khách nhận kết quả như số mới, lễ tân thấy hồ sơ trùng; duyệt như khách mới bị chặn", async () => {
     const r = await send({ phone: base.member2.phone });
     assert.equal((await staffRegistrations()).find((x) => x.id === r.id)?.existing?.code, base.member2.code);
     const before = await db.member.count();
@@ -216,5 +224,90 @@ describe("BR-36, BR-38: chọn nhiều gói trong một đăng ký", () => {
     await rejects(approve(r.id, { packageIds: [gym.id, base.pt12.id] }), /huấn luyện viên/); // gói đầu đã lập trong transaction, gói PT lỗi
     assert.equal(await db.member.count(), members);
     assert.equal(await db.subscription.count({ where: { registrationId: r.id } }), 0);
+  });
+});
+
+describe("BR-36: số điện thoại đã có hồ sơ, duyệt thì thêm gói vào hồ sơ đó", () => {
+  let gym6: { id: number }, yoga: { id: number }, seq = 0;
+  before(async () => {
+    const type = await db.classType.create({ data: { name: "Yoga khách cũ" } });
+    gym6 = await db.package.create({ data: { code: "GOI21", name: "Gói 6 tháng", type: "MEMBERSHIP", durationDays: 180, price: 3_000_000 } });
+    yoga = await db.package.create({ data: { code: "GOI22", name: "Yoga 1 tháng", type: "MEMBERSHIP", durationDays: 30, price: 500_000, gymAccess: false, classAccess: String(type.id) } });
+  });
+  /** Hội viên cũ có sẵn gói tập tự do 6 tháng, cổng đang dùng mật khẩu "mat-khau-cu" */
+  async function oldMember() {
+    const r = await send({ fullName: `Khách Cũ ${++seq}`, packageIds: [gym6.id], password: "mat-khau-cu" });
+    const a = await approve(r.id, { packageIds: [gym6.id] });
+    return { ...a.member, sub: a.items[0].sub };
+  }
+  const again = (m: { phone: string }, over: object = {}) => send({ phone: m.phone, fullName: "Tên Khác", password: "mat-khau-nguoi-la", note: "ghi chú mới", ...over });
+
+  test("Duyệt một lần: không thêm hồ sơ, trạng thái đã duyệt; gói cùng quyền nối tiếp, gói khác quyền bắt đầu ngay", async () => {
+    const m = await oldMember();
+    const r = await again(m, { packageIds: [gym6.id, yoga.id] });
+    const seen = (await staffRegistrations()).find((x) => x.id === r.id)!.existing!;
+    assert.deepEqual([seen.code, seen.fullName, seen.portal, seen.held.map((h) => h.code)], [m.code, m.fullName, "KEEP", [m.sub.code]]);
+    assert.ok(!JSON.stringify(seen).includes("$2"), "bản băm mật khẩu không ra giao diện");
+    const members = await db.member.count();
+    const a = await approve(r.id, { existingMemberId: m.id, packageIds: [gym6.id, yoga.id] });
+    assert.equal(await db.member.count(), members);
+    assert.deepEqual([a.member.id, a.portal, a.activation], [m.id, "KEEP", null]);
+    const start = new Map(a.items.map((x) => [x.sub.packageId, x.sub]));
+    assert.deepEqual(start.get(gym6.id)!.startDate, addDays(m.sub.endDate, 1));
+    assert.deepEqual(start.get(gym6.id)!.endDate, addDays(m.sub.endDate, 180));
+    assert.deepEqual(start.get(yoga.id)!.startDate, T);
+    for (const x of a.items) assert.equal(await paidAmount(x.sub.id), x.sub.finalAmount);
+    const reg = await db.onlineRegistration.findUniqueOrThrow({ where: { id: r.id } });
+    assert.deepEqual([reg.status, reg.memberId, reg.openPhone, reg.passwordHash, reg.rejectReason], ["APPROVED", m.id, null, null, null]);
+    // Lần thứ ba: nối tiếp sau gói vừa nối
+    const r3 = await again(m, { packageIds: [gym6.id] });
+    const c = await approve(r3.id, { existingMemberId: m.id, packageIds: [gym6.id] });
+    assert.deepEqual(c.items[0].sub.startDate, addDays(m.sub.endDate, 181));
+  });
+
+  test("Mật khẩu gửi kèm không vào được cổng, mật khẩu cũ vẫn dùng được; họ tên và ghi chú trong hồ sơ giữ nguyên", async () => {
+    const m = await oldMember();
+    const r = await again(m, { packageIds: [yoga.id] });
+    await approve(r.id, { existingMemberId: m.id, packageIds: [yoga.id] });
+    assert.equal(await verifyPortalLogin(m.phone, "mat-khau-nguoi-la"), null);
+    assert.ok(await verifyPortalLogin(m.phone, "mat-khau-cu"));
+    const now = await db.member.findUniqueOrThrow({ where: { id: m.id } });
+    assert.deepEqual([now.fullName, now.note], [m.fullName, m.note]);
+  });
+
+  test("Hội viên chưa có mật khẩu cổng: cấp mã; cổng đang khóa: vẫn khóa; hồ sơ ngừng hoạt động: mở lại", async () => {
+    const m = await db.member.create({ data: { code: "HV0901", fullName: "Lập Tại Quầy", phone: "0966000001", status: "INACTIVE" } });
+    const a = await approve((await again(m)).id, { existingMemberId: m.id });
+    assert.deepEqual([a.reactivated, a.member.status, a.portal, !!a.activation], [true, "ACTIVE", "CODE", true]);
+    assert.equal(await verifyPortalLogin(m.phone, "mat-khau-nguoi-la"), null);
+
+    const k = await oldMember();
+    await db.memberAccount.update({ where: { memberId: k.id }, data: { isActive: false } });
+    const b = await approve((await again(k, { packageIds: [yoga.id] })).id, { existingMemberId: k.id, packageIds: [yoga.id] });
+    assert.deepEqual([b.portal, b.activation], ["LOCKED", null]);
+    assert.equal((await db.memberAccount.findUniqueOrThrow({ where: { memberId: k.id } })).isActive, false);
+  });
+
+  test("Hồ sơ trùng số khác với hồ sơ lễ tân đã thấy: không duyệt; duyệt hai lần chỉ thêm một lần", async () => {
+    const [m, other] = [await oldMember(), await oldMember()];
+    const r = await again(m, { packageIds: [yoga.id] });
+    await rejects(approve(r.id, { packageIds: [yoga.id] }), /đã có hồ sơ/);
+    await rejects(approve(r.id, { existingMemberId: other.id, packageIds: [yoga.id] }), /Tải lại trang/);
+    assert.equal(await db.subscription.count({ where: { memberId: m.id } }), 1);
+    await approve(r.id, { existingMemberId: m.id, packageIds: [yoga.id] });
+    await rejects(approve(r.id, { existingMemberId: m.id, packageIds: [yoga.id] }), /đã được xử lý/);
+    assert.equal(await db.subscription.count({ where: { memberId: m.id } }), 2);
+    const fresh = await send();
+    await rejects(approve(fresh.id, { existingMemberId: m.id }), /vừa thay đổi/);
+  });
+
+  test("Ngày nối tiếp: gói cũ gồm mọi lớp thì gói lớp cũng nối tiếp; gói mới thêm quyền, gói PT thì bắt đầu ngay", async () => {
+    const { startAfterHeld } = await import("../../src/lib/package-access");
+    const held = [{ code: "DK1", packageName: "Cũ", packageType: "MEMBERSHIP", gymAccess: true, classAccess: "ALL", startDate: T, endDate: addDays(T, 9), sessionsLeft: null }];
+    const start = (type: string, gymAccess: boolean, classAccess: string, h = held, from = T) => startAfterHeld({ type, gymAccess, classAccess }, from, h).startDate;
+    assert.deepEqual(start("MEMBERSHIP", false, "6"), addDays(T, 10));
+    assert.deepEqual(start("PT", true, "NONE"), T);
+    assert.deepEqual(start("MEMBERSHIP", true, "ALL", [{ ...held[0], classAccess: "NONE" }]), T);
+    assert.deepEqual(start("MEMBERSHIP", true, "NONE", held, addDays(T, 20)), addDays(T, 20), "ngày chọn sau khi gói cũ hết hạn thì giữ");
   });
 });

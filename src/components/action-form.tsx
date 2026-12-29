@@ -24,6 +24,8 @@ type Props = {
   closed?: boolean;
   /** Tên riêng của form: khi phải tải lại vì trang là bản cũ thì giữ nội dung đã điền (trừ mật khẩu, ô đồng ý). */
   draftKey?: string;
+  /** Tắt kiểm tra của trình duyệt (chỉ báo từng ô một); máy chủ phải trả về đủ các lỗi cùng lúc. */
+  noValidate?: boolean;
 };
 
 const BTN = {
@@ -46,6 +48,7 @@ export function ActionForm({
   doneView = false,
   closed = false,
   draftKey,
+  noValidate,
 }: Props) {
   const [state, formAction, pending] = useActionState(async (prev: ActionState, fd: FormData): Promise<ActionState> => {
     try {
@@ -73,6 +76,7 @@ export function ActionForm({
   return (
     <form
       ref={ref}
+      noValidate={noValidate}
       action={formAction}
       className={inline ? `inline-flex items-center gap-2 ${className}` : `space-y-3 ${className}`}
       onSubmit={(e) => {
@@ -94,7 +98,7 @@ export function ActionForm({
         >
           {pending ? "Đang xử lý..." : submitLabel}
         </button>
-        {state.error && !state.stale && <span className="text-sm text-red-600">{state.error}</span>}
+        {state.error && !state.stale && <span className="text-sm whitespace-pre-line text-red-600">{state.error}</span>}
         {state.ok && <span className="text-sm text-green-700">{state.ok}</span>}
       </div>
       {stale && (

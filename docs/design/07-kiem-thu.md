@@ -56,8 +56,9 @@ Công cụ: trình chạy kiểm thử có sẵn của Node.js (`node:test`, `no
 | Giữ chân | Mức nguy cơ | BR-29 | Nghỉ 6 ngày: không; 7 và 13 ngày: trung bình; 14 ngày: cao; tần suất giảm đúng 50%: trung bình |
 | Giữ chân | Không báo nhầm | BR-29 | Người mới, đang bảo lưu, vừa hết bảo lưu, có buổi PT gần đây: không vào danh sách |
 | Lịch PT | Lịch cố định (11 ca) | BR-33, BR-01, BR-18, BR-27 | Gói 6 buổi, 2 thứ: sinh đúng 6 buổi; HLV vướng 1 ngày: báo ngày đó, dời sang ngày sau; khung không đủ chỗ: không bán; đổi khung giữa khóa: buổi đã tập và buổi trong 12 giờ tới giữ nguyên; bảo lưu 7 ngày: các buổi tự dời |
-| Đăng ký trực tuyến | Khách gửi (6 ca), lễ tân duyệt (4 ca) | BR-36 | Thiếu đồng ý bị từ chối; số trùng không lộ cho khách và bị chặn khi duyệt; duyệt lỗi thì không tạo gì; từ chối xóa dữ liệu cá nhân và mật khẩu; duyệt xong đăng nhập được bằng mật khẩu đã đặt; cùng số gửi hai mật khẩu khác nhau thì cấp mã |
+| Đăng ký trực tuyến | Khách gửi (7 ca), lễ tân duyệt (4 ca) | BR-36 | Thiếu đồng ý bị từ chối; nhập sai nhiều chỗ báo đủ; số trùng không lộ cho khách, không lập hồ sơ thứ hai; duyệt lỗi thì không tạo gì; từ chối xóa dữ liệu cá nhân và mật khẩu; duyệt xong đăng nhập được bằng mật khẩu đã đặt; cùng số gửi hai mật khẩu khác nhau thì cấp mã |
 | Phiếu giả định | Báo cáo, thay bằng tiền thật (2 ca) | BR-37, BR-17, BR-30 | Phiếu giả định 600.000 đ: doanh thu không đổi, báo riêng 600.000 đ; hủy rồi thu tiền mặt: doanh thu tăng 600.000 đ |
+| Đăng ký trực tuyến | Khách cũ thêm gói (5 ca) | BR-36 | Gói vào hồ sơ đang có, đăng ký ở trạng thái đã duyệt; gói cùng quyền nối tiếp; mật khẩu cũ giữ nguyên, mật khẩu gửi kèm không đăng nhập được; hồ sơ khác với hồ sơ lễ tân đã thấy thì không duyệt |
 | Đăng ký trực tuyến | Nhiều gói (3 ca) | BR-36, BR-38 | Tập tự do + Yoga + PT: ba đăng ký, ba phiếu giả định, hết nợ; hai gói trùng quyền hoặc hai gói PT bị từ chối; gói sau lỗi thì gói trước cũng không được lập |
 | Quyền của gói | Đặt lớp, bán trước khi đổi quyền, check-in, mô tả, nâng cấp CSDL (6 ca) | BR-38, BR-07, BR-10 | Gói Yoga đặt được Yoga, không đặt được Kickboxing; nâng cấp CSDL có dữ liệu: đăng ký cũ giữ quyền mọi lớp, không mất bản ghi |
 | Lịch PT | Vắng, báo nghỉ (4 ca) | BR-35, BR-30 | Báo đúng 12 giờ trước: không trừ, có buổi bù; trễ hơn: từ chối; vắng: trừ 1 buổi, hoa hồng 300.000 × 40% = 120.000 đ, tham số 0.5 thì 60.000 đ; tắt trừ buổi: gói giữ nguyên |
@@ -106,7 +107,7 @@ Môi trường lần chạy: Node.js 22, Next.js 16.5.3, SQLite, Chrome; ngày 2
 | TC33 | Hội viên xin 14:00, lễ tân đề nghị 12:00, hội viên đồng ý | UC26, BR-34 | Các buổi chưa tập chuyển sang 12:00 | Đạt |
 | TC33b | Hội viên báo nghỉ buổi cuối | UC27, BR-35 | Không trừ buổi, có buổi bù | Đạt |
 | TC34 | Khách chưa đăng nhập gửi đăng ký ba gói bằng số mới, rồi bằng số của một hội viên; mở `/duyet-dang-ky` | UC28, BR-36 | Hai câu trả lời giống hệt nhau; trang duyệt chuyển về đăng nhập | Đạt |
-| TC35 | Lễ tân duyệt đăng ký Gói 1 tháng + Yoga 1 tháng + PT 12 buổi | UC29, BR-36, BR-37 | Tạo hồ sơ, ba gói hiệu lực, còn nợ 0 đ, xếp 12 buổi; ba phiếu 4.700.000 đ; phiếu in có dấu "GIẢ ĐỊNH", không vào tổng thực thu; số trùng không duyệt được | Đạt |
+| TC35 | Lễ tân duyệt đăng ký Gói 1 tháng + Yoga 1 tháng + PT 12 buổi | UC29, BR-36, BR-37 | Tạo hồ sơ, ba gói hiệu lực, còn nợ 0 đ, xếp 12 buổi; ba phiếu 4.700.000 đ; phiếu in có dấu "GIẢ ĐỊNH", không vào tổng thực thu | Đạt |
 | TC35b | Khách đăng nhập cổng ngay sau khi duyệt bằng mật khẩu đặt lúc đăng ký | UC29, BR-36, BR-28 | Vào được cổng, thấy đủ ba gói; lễ tân có tin nhắn soạn sẵn gửi khách, không chứa mật khẩu | Đạt |
 | TC36 | Lễ tân mở hồ sơ hội viên trên khung máy tính bảng dọc 800 × 1280, bấm nút quay lại | NFR giao diện, GYM-TK-04 mục 6 | Thanh trên cùng có tên, vai trò; thanh vị trí ghi "Hội viên / Hồ sơ hội viên"; tên tab là tên hội viên; quay lại về danh sách | Đạt |
 | TC36b | Tab khác đăng nhập tài khoản Quản lý | GYM-TK-04 mục 6 | Tab đang mở tự đổi sang tên và vai trò mới | Đạt |
@@ -115,6 +116,8 @@ Môi trường lần chạy: Node.js 22, Next.js 16.5.3, SQLite, Chrome; ngày 2
 | TC38 | Trang `/dang-ky` thiếu hai ô mật khẩu như trang mở từ trước lần nâng cấp, bấm "Gửi đăng ký" | GYM-TK-04 mục 6.3 | Báo tiếng Việt trang là bản cũ, có nút tải lại, không có câu tiếng Anh | Đạt |
 | TC38b | Bấm "Tải lại trang" | GYM-TK-04 mục 6.3 | Giữ họ tên, số điện thoại, gói, giờ tập, ghi chú; không giữ mật khẩu và ô đồng ý | Đạt |
 | TC38c | Gửi với số điện thoại 9 chữ số | BR-36 | Báo "Số điện thoại gồm 10 chữ số, bắt đầu bằng 0" | Đạt |
+| TC39 | Khách ở TC35 gửi thêm Gói 6 tháng + Kickboxing với tên gõ khác; lễ tân bấm duyệt | UC29, BR-36 | Báo hai tên khác nhau; thêm hai gói vào hồ sơ cũ, Gói 6 tháng nối tiếp; vẫn một hồ sơ; mật khẩu giữ nguyên | Đạt |
+| TC39b | Gửi `/dang-ky` khi nhập sai và để trống sáu chỗ | UC28, BR-36 | Báo đủ sáu lỗi trong một lần bấm | Đạt |
 
 Kiểm tra bổ sung: `npm run build` không lỗi kiểu (TypeScript strict), `eslint` không cảnh báo; 17 trang chính tải mã 200, không lỗi JavaScript phía trình duyệt; cài mới từ repo (`git clone` → `npm install` → `npm run setup` → `npm run build`) thành công.
 

@@ -4,6 +4,9 @@ import { useState } from "react";
 import { PackagePicker } from "@/components/package-picker";
 import { PtSlotPicker, type SlotSearch } from "@/components/pt-slot-picker";
 import { Field, inputCls } from "@/components/ui";
+import { parseDateInput } from "@/lib/dates";
+import { fmtDate } from "@/lib/format";
+import { startAfterHeld, type HeldSub } from "@/lib/package-access";
 import type { PtPattern } from "@/lib/pt-pattern";
 import type { PackageOption } from "@/lib/services/packages";
 
@@ -27,9 +30,10 @@ export function PackageFields({ packages, trainers, search }: { packages: Pkg[] 
   );
 }
 
-/** Các gói lễ tân chốt khi duyệt đăng ký trực tuyến (BR-36): chọn sẵn gói và khung giờ khách đã gửi, sửa được. */
-export function RegistrationPackages({ packages, initial, trainers, search }: { packages: PackageOption[]; initial: { packageIds: number[]; pattern: PtPattern } } & PtProps) {
+/** Các gói lễ tân chốt khi duyệt đăng ký trực tuyến (BR-36): chọn sẵn gói và khung giờ khách đã gửi, sửa được. `existing`: thêm gói vào hồ sơ đang có. */
+export function RegistrationPackages({ packages, initial, existing, trainers, search }: { packages: PackageOption[]; initial: { packageIds: number[]; pattern: PtPattern; startDate: string }; existing?: { id: number; held: HeldSub[] } } & PtProps) {
   const [ids, setIds] = useState(() => initial.packageIds.filter((id) => packages.some((p) => p.id === id)));
+  const [startDate, setStartDate] = useState(initial.startDate);
   const pt = packages.find((p) => p.type === "PT" && ids.includes(p.id));
   return (
     <>
@@ -37,7 +41,33 @@ export function RegistrationPackages({ packages, initial, trainers, search }: { 
       {pt && <PtFields key={pt.id} trainers={trainers} search={search} initial={initial.pattern} />}
       {/* Gói dùng khi bấm "Kiểm tra HLV rảnh" */}
       {pt && <input type="hidden" name="packageId" value={pt.id} />}
+      {pt && existing && <input type="hidden" name="memberId" value={existing.id} />}
+      <Field label="Ngày bắt đầu *"><input type="date" name="startDate" value={startDate} onChange={(e) => setStartDate(e.target.value)} className={inputCls} /></Field>
+      {existing && startDate && <StartNotes packages={packages.filter((p) => ids.includes(p.id))} wanted={parseDateInput(startDate)} held={existing.held} />}
     </>
+  );
+}
+
+/** Thêm gói vào hồ sơ đang có: từng gói bắt đầu ngày nào, vì sao. Cùng phép tính với lúc duyệt. */
+function StartNotes({ packages, wanted, held }: { packages: PackageOption[]; wanted: Date; held: HeldSub[] }) {
+  if (packages.length === 0) return null;
+  return (
+    <div data-testid="ngay-goi" className="rounded-lg border border-slate-200 bg-slate-50 p-3 text-sm text-slate-700 md:col-span-2">
+      <div className="font-medium text-slate-900">Ngày bắt đầu từng gói</div>
+      <ul className="mt-1 space-y-1.5">
+        {packages.map((p) => {
+          const { startDate, after } = startAfterHeld(p, wanted, held);
+          const oldPt = p.type === "PT" ? held.find((h) => h.packageType === "PT" && h.sessionsLeft) : undefined;
+          return (
+            <li key={p.id}>
+              <b className="font-medium">{p.name}</b>: từ {fmtDate(startDate)}
+              {after && <span className="block text-amber-800">{after.packageName} ({after.code}) đã gồm quyền này đến {fmtDate(after.endDate)}, nên gói mới nối tiếp. Khách không cần gia hạn thì bỏ tích gói này.</span>}
+              {oldPt && <span className="block text-amber-800">{oldPt.packageName} ({oldPt.code}) còn {oldPt.sessionsLeft} buổi. Lịch gói mới tự tránh các buổi đã xếp.</span>}
+            </li>
+          );
+        })}
+      </ul>
+    </div>
   );
 }
 

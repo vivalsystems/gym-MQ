@@ -70,7 +70,7 @@ erDiagram
 | PtSession | Buổi PT | subscriptionId, memberId, trainerId, startAt, durationMin, status, noShowCharged (vắng bị trừ buổi, BR-35) | |
 | PtScheduleRequest | Yêu cầu lịch tập (BR-34) | subscriptionId, memberId, status, weekdays, startTime, durationMin, trainerId, fromDate, version, openSubscriptionId | openSubscriptionId duy nhất: mỗi gói một yêu cầu đang mở |
 | PtScheduleTurn | Lượt trao đổi của yêu cầu | requestId, at, side, actorName, action, proposal, note | chỉ thêm |
-| OnlineRegistration | Đăng ký hội viên trực tuyến (BR-36) | status, fullName, phone, weekdays, startTime, note, consentAt, consentVersion, passwordHash, openPhone, handledAt, handledBy, rejectReason, memberId | openPhone duy nhất: mỗi số một đăng ký chờ; từ chối thì xóa họ tên, số điện thoại, ghi chú, mật khẩu; duyệt thì chuyển passwordHash sang MemberAccount |
+| OnlineRegistration | Đăng ký hội viên trực tuyến (BR-36) | status, fullName, phone, weekdays, startTime, note, consentAt, consentVersion, passwordHash, openPhone, handledAt, handledBy, rejectReason, memberId | openPhone duy nhất: mỗi số một đăng ký chờ; từ chối thì xóa họ tên, số điện thoại, ghi chú, mật khẩu; duyệt khách mới thì chuyển passwordHash sang MemberAccount, khách cũ thì xóa; một hội viên có nhiều đăng ký |
 | OnlineRegistrationPackage | Gói khách chọn trong đăng ký trực tuyến (BR-36) | registrationId, packageId | khóa chính (registrationId, packageId) |
 | Commission | Hoa hồng | employeeId, type, period, baseAmount, rate, amount, paymentId, ptSessionId | ptSessionId duy nhất (1 buổi 1 hoa hồng) |
 | Payroll | Bảng lương kỳ | period, standardDays, status, approvedAt | period duy nhất |
