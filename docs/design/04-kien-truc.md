@@ -187,6 +187,7 @@ Cổng hội viên `/hoi-vien` cũng nằm ngoài ma trận (BR-28, ADR-011): t�
 | Thu đủ tiền, khách chưa có tài khoản cổng | Cấp mã cổng hội viên |
 | Lập phiếu thu | In phiếu cho khách |
 | Cấp mã kích hoạt | Tin nhắn soạn sẵn có đường dẫn và mã, bấm để sao chép |
+| Duyệt đăng ký trực tuyến | Tin nhắn soạn sẵn có đường dẫn đăng nhập (hoặc kích hoạt, khi khách chưa có mật khẩu), bấm để sao chép; tin không chứa mật khẩu |
 | Check-in khách còn nợ hoặc sắp hết hạn | Thu tiền, gia hạn |
 | Tính lương | Xem lại, duyệt |
 
