@@ -8,6 +8,7 @@ import { WeekdayPicker } from "@/components/weekday-picker";
 import { db } from "@/lib/db";
 import { money } from "@/lib/format";
 import { START_TIMES } from "@/lib/pt-pattern";
+import { PASSWORD_MIN } from "@/lib/services/portal-account";
 import { REG_NOTE_MAX } from "@/lib/services/registration";
 import { getSetting } from "@/lib/settings";
 import { registerAction } from "./actions";
@@ -44,6 +45,8 @@ export default async function RegisterPage() {
             <div className="grid gap-3 sm:grid-cols-2">
               <Field label="Họ và tên *"><input name="fullName" required maxLength={100} autoComplete="name" className={inputCls} /></Field>
               <Field label="Số điện thoại *"><input name="phone" required type="tel" inputMode="tel" maxLength={20} autoComplete="tel" placeholder="0912345678" className={inputCls} /></Field>
+              <Field label={`Mật khẩu cổng hội viên * (tối thiểu ${PASSWORD_MIN} ký tự)`}><input name="password" type="password" required minLength={PASSWORD_MIN} maxLength={72} autoComplete="new-password" className={inputCls} /></Field>
+              <Field label="Nhập lại mật khẩu *"><input name="confirm" type="password" required maxLength={72} autoComplete="new-password" className={inputCls} /></Field>
             </div>
             <fieldset>
               <legend className="mb-1 text-sm font-medium text-slate-700">Gói quan tâm *</legend>
@@ -68,9 +71,9 @@ export default async function RegisterPage() {
             <label className="flex items-start gap-3 rounded-lg bg-slate-50 p-3 text-sm text-slate-700">
               <input type="checkbox" name="consent" value="1" required className="mt-0.5 h-4 w-4 shrink-0 accent-brand-600" />
               <span>
-                Tôi đồng ý để {gymName}{address && ` (${address})`} xử lý họ tên, số điện thoại, gói và giờ tập tôi vừa điền, chỉ để liên hệ xác nhận và lập hồ sơ hội viên.
+                Tôi đồng ý để {gymName}{address && ` (${address})`} xử lý họ tên, số điện thoại, gói và giờ tập tôi vừa điền, chỉ để liên hệ xác nhận, lập hồ sơ và tài khoản hội viên. Mật khẩu được lưu dạng mã hóa một chiều.
                 <span className="mt-1 block text-xs text-slate-500">
-                  Tôi có quyền xem, sửa, rút lại đồng ý hoặc yêu cầu xóa dữ liệu{phone && ` qua hotline ${phone}`}. Nếu không thành hội viên, họ tên và số điện thoại được xóa khi lễ tân đóng đăng ký.
+                  Tôi có quyền xem, sửa, rút lại đồng ý hoặc yêu cầu xóa dữ liệu{phone && ` qua hotline ${phone}`}. Nếu không thành hội viên, họ tên, số điện thoại và mật khẩu được xóa khi lễ tân đóng đăng ký.
                 </span>
               </span>
             </label>

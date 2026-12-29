@@ -45,7 +45,7 @@ const loginSchema = z.object({ keyword: zText("mã hội viên hoặc số đi�
 export async function memberLoginAction(_: ActionState, fd: FormData): Promise<ActionState> {
   const res = await run(async () => {
     const d = loginSchema.parse(formObject(fd));
-    const acc = await guarded(d.keyword, "Sai thông tin đăng nhập, hoặc tài khoản chưa kích hoạt", { action: "LOGIN", summary: "Đăng nhập cổng hội viên" }, () =>
+    const acc = await guarded(d.keyword, "Sai thông tin đăng nhập, hoặc tài khoản chưa được duyệt hay kích hoạt", { action: "LOGIN", summary: "Đăng nhập cổng hội viên" }, () =>
       verifyPortalLogin(d.keyword, d.password),
     );
     await startMemberSession(acc);

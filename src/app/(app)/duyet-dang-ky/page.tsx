@@ -26,7 +26,7 @@ export default async function RegistrationsPage() {
   const options = packages.map((p) => ({ id: p.id, type: p.type, label: `${p.name} - ${money(p.price)}` }));
   return (
     <div>
-      <PageHeader title="Đăng ký trực tuyến" subtitle="Gọi xác nhận với khách rồi duyệt. Duyệt thì hệ thống giả định đã thu đủ tiền, lập hồ sơ, phiếu thu giả định và mã kích hoạt." />
+      <PageHeader title="Đăng ký trực tuyến" subtitle="Gọi xác nhận với khách rồi duyệt. Duyệt thì hệ thống giả định đã thu đủ tiền, lập hồ sơ, phiếu thu giả định và mở cổng hội viên. Chỉ duyệt khi khách nhận chính mình đã gửi đăng ký." />
       {list.length === 0 && <Card><p className="text-sm text-slate-500">Chưa có đăng ký nào.</p></Card>}
       <div className="grid items-start gap-4 lg:grid-cols-2">
         {/* Đăng ký chờ và đã xử lý nằm chung một danh sách: thẻ vừa duyệt giữ nguyên component nên mã kích hoạt không mất khi trang tải lại */}
@@ -48,6 +48,7 @@ export default async function RegistrationsPage() {
                 <dt className="text-slate-500">Gói quan tâm</dt><dd>{r.package.name}</dd>
                 <dt className="text-slate-500">Muốn tập</dt><dd>{describePattern(pattern).replace(/ \(.*\)$/, "")}</dd>
                 {r.note && <><dt className="text-slate-500">Ghi chú</dt><dd className="break-words">{r.note}</dd></>}
+                {canApprove && <><dt className="text-slate-500">Mật khẩu cổng</dt><dd>{r.hasPassword ? "Khách đã tự đặt, duyệt xong đăng nhập được ngay" : "Chưa có, duyệt xong hệ thống cấp mã kích hoạt"}</dd></>}
                 {r.handledAt && <><dt className="text-slate-500">Xử lý</dt><dd>{r.handledBy}, {fmtDateTime(r.handledAt)}</dd></>}
                 {r.rejectReason && <><dt className="text-slate-500">Lý do</dt><dd className="break-words">{r.rejectReason}</dd></>}
                 {r.member && <><dt className="text-slate-500">Hồ sơ</dt><dd><Link href={`/members/${r.member.id}`} className={link}>{r.member.code}</Link></dd></>}
@@ -68,7 +69,7 @@ export default async function RegistrationsPage() {
               {pending && (
                 <details>
                   <summary className="cursor-pointer text-sm font-medium text-red-600">Từ chối</summary>
-                  <ActionForm action={rejectAction.bind(null, r.id)} submitLabel="Xác nhận từ chối" variant="danger" className="mt-2" confirm="Từ chối sẽ xóa hẳn họ tên và số điện thoại của khách. Tiếp tục?">
+                  <ActionForm action={rejectAction.bind(null, r.id)} submitLabel="Xác nhận từ chối" variant="danger" className="mt-2" confirm="Từ chối sẽ xóa hẳn họ tên, số điện thoại và mật khẩu của khách. Tiếp tục?">
                     <input name="reason" aria-label="Lý do từ chối" placeholder="Lý do từ chối" maxLength={REG_NOTE_MAX} className={inputCls} />
                   </ActionForm>
                 </details>

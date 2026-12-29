@@ -6,7 +6,7 @@ import { seedBasics, setupDb } from "./helpers.mjs";
 const db = await setupDb("dang-ky-truc-tuyen");
 const { today, addDays, vnParts, periodOf } = await import("../../src/lib/dates");
 const { approveRegistration, normalizePhone, pendingRegistrationCount, rejectRegistration, staffRegistrations, submitRegistration } = await import("../../src/lib/services/registration");
-const { activatePortal } = await import("../../src/lib/services/portal-account");
+const { activatePortal, verifyPortalLogin } = await import("../../src/lib/services/portal-account");
 const { checkIn } = await import("../../src/lib/services/checkin");
 const { createPayment, voidPayment } = await import("../../src/lib/services/payment");
 const { paidAmount } = await import("../../src/lib/services/subscription");
@@ -23,7 +23,7 @@ let n = 0;
 before(async () => { base = await seedBasics(db); });
 
 const form = (over: object = {}) => ({
-  fullName: "Khách Mới", phone: `0955${String(++n).padStart(6, "0")}`, packageId: base.month.id, weekdays: [1, 3, 5], startTime: "18:00", note: null, consent: true, ...over,
+  fullName: "Khách Mới", phone: `0955${String(++n).padStart(6, "0")}`, packageId: base.month.id, weekdays: [1, 3, 5], startTime: "18:00", note: null, consent: true, password: "matkhau-moi", ...over,
 });
 async function send(over: object = {}) {
   const f = form(over);
@@ -56,6 +56,31 @@ describe("BR-36: khách gửi đăng ký", () => {
     assert.deepEqual(all.map((x) => x.fullName), ["Bản Đầu"]);
   });
 
+  test("Mật khẩu: tối thiểu 8 ký tự, chỉ lưu bản băm, không đưa ra giao diện; chưa duyệt thì chưa đăng nhập được", async () => {
+    await rejects(submitRegistration(form({ password: "1234567" })), /tối thiểu 8/);
+    await rejects(submitRegistration(form({ password: "ă".repeat(40) })), /quá dài/);
+    const r = await send();
+    assert.match(r.passwordHash ?? "", /^\$2/);
+    const row = (await staffRegistrations()).find((x) => x.id === r.id)!;
+    assert.equal(row.hasPassword, true);
+    assert.ok(!("passwordHash" in row));
+    assert.equal(await verifyPortalLogin(r.phone!, "matkhau-moi"), null);
+  });
+
+  test("Gửi lại cùng số: cùng mật khẩu thì giữ; khác mật khẩu thì bỏ, duyệt cấp mã kích hoạt", async () => {
+    const same = await send();
+    assert.equal(await submitRegistration(form({ phone: same.phone })), false);
+    assert.equal((await approve(same.id)).activation, null);
+
+    const r = await send({ password: "nguoi-la-dat" });
+    assert.equal(await submitRegistration(form({ phone: r.phone, password: "chu-so-dat" })), false);
+    const a = await approve(r.id);
+    assert.ok(a.activation);
+    assert.equal(await verifyPortalLogin(a.member.code, "nguoi-la-dat"), null);
+    assert.equal(await verifyPortalLogin(a.member.code, "chu-so-dat"), null);
+    assert.ok(await activatePortal(a.member.code, a.activation.code, "matkhau-moi"));
+  });
+
   test("Số đã là hội viên: khách nhận kết quả như số mới, lễ tân thấy hồ sơ trùng, duyệt bị chặn", async () => {
     const r = await send({ phone: base.member2.phone });
     assert.equal((await staffRegistrations()).find((x) => x.id === r.id)?.existing?.code, base.member2.code);
@@ -66,7 +91,7 @@ describe("BR-36: khách gửi đăng ký", () => {
 });
 
 describe("BR-36: lễ tân duyệt", () => {
-  test("Duyệt gói thời hạn: có hồ sơ, gói hiệu lực, hết nợ, mã kích hoạt dùng được, check-in được", async () => {
+  test("Duyệt gói thời hạn: có hồ sơ, gói hiệu lực, hết nợ, đăng nhập được bằng mật khẩu đã đặt, check-in được", async () => {
     const r = await send();
     const waiting = await pendingRegistrationCount();
     const a = await approve(r.id);
@@ -74,7 +99,11 @@ describe("BR-36: lễ tân duyệt", () => {
     assert.equal(a.member.phone, r.phone);
     assert.equal(a.subscription.status, "ACTIVE");
     assert.equal(await paidAmount(a.subscription.id), a.subscription.finalAmount);
-    assert.ok(await activatePortal(a.member.code, a.activation.code, "matkhau-moi"));
+    assert.equal(a.activation, null);
+    assert.ok(await verifyPortalLogin(r.phone!, "matkhau-moi"));
+    assert.ok(await verifyPortalLogin(a.member.code, "matkhau-moi"));
+    assert.equal(await verifyPortalLogin(a.member.code, "sai-mat-khau"), null);
+    assert.equal((await db.onlineRegistration.findUniqueOrThrow({ where: { id: r.id } })).passwordHash, null, "đã chuyển sang MemberAccount");
     await checkIn(a.member.code);
     assert.equal(await db.checkIn.count({ where: { memberId: a.member.id } }), 1);
   });
@@ -102,9 +131,10 @@ describe("BR-36: lễ tân duyệt", () => {
   test("Từ chối: bắt buộc lý do, xóa dữ liệu cá nhân, số điện thoại gửi lại được", async () => {
     const r = await send({ note: "đau lưng" });
     await rejects(rejectRegistration(r.id, " ", "Lễ tân"), /lý do/);
+    assert.ok(r.passwordHash);
     await rejectRegistration(r.id, "Khách đổi ý", "Lễ tân");
     const x = await db.onlineRegistration.findUniqueOrThrow({ where: { id: r.id } });
-    assert.deepEqual([x.status, x.fullName, x.phone, x.note, x.rejectReason], ["REJECTED", null, null, null, "Khách đổi ý"]);
+    assert.deepEqual([x.status, x.fullName, x.phone, x.note, x.passwordHash, x.rejectReason], ["REJECTED", null, null, null, null, "Khách đổi ý"]);
     await send({ phone: r.phone });
   });
 });

@@ -193,7 +193,7 @@ describe("Tranh chấp đồng thời trên PostgreSQL", { skip }, async () => {
   // Đặt cuối: duyệt sinh mã hội viên kế tiếp, còn memberWithSub đặt mã cố định
   test("BR-36/BR-23: gửi 8 đăng ký cùng số -> 1 đăng ký chờ; 8 lễ tân cùng duyệt -> 1 hội viên, 1 phiếu thu", async () => {
     const phone = "0977000001";
-    const form = { fullName: "Khách Tranh Chấp", phone, packageId: base.month.id, weekdays: [1], startTime: "18:00", note: null, consent: true };
+    const form = { fullName: "Khách Tranh Chấp", phone, packageId: base.month.id, weekdays: [1], startTime: "18:00", note: null, consent: true, password: "matkhau-moi" };
     const sent = ok(await settle(Array.from({ length: N }, () => () => submitRegistration(form))));
     assert.equal(sent.length, N, "khách nào cũng nhận kết quả bình thường");
     assert.equal(sent.filter((r) => r.value).length, 1);
@@ -204,5 +204,6 @@ describe("Tranh chấp đồng thời trên PostgreSQL", { skip }, async () => {
     for (const r of rs) if (r.status === "rejected") assert.ok(r.reason instanceof BusinessError, String(r.reason));
     assert.equal(await db.member.count({ where: { phone } }), 1);
     assert.equal(await db.payment.count({ where: { member: { phone }, method: "ASSUMED" } }), 1);
+    assert.equal(await db.memberAccount.count({ where: { member: { phone }, passwordHash: { not: null } } }), 1);
   });
 });

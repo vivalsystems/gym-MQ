@@ -132,6 +132,8 @@ model OnlineRegistration {
   /// Thời điểm khách tích ô đồng ý và phiên bản nội dung đã đồng ý
   consentAt      DateTime
   consentVersion String
+  /// Bản băm mật khẩu cổng khách tự đặt, chuyển sang MemberAccount khi duyệt; xóa khi từ chối. NULL = duyệt thì cấp mã kích hoạt
+  passwordHash   String?
   /// = phone khi còn chờ, NULL khi đã xử lý: CSDL chặn hai đăng ký chờ cùng một số (giống CheckIn.openDay)
   openPhone      String?       @unique
   createdAt      DateTime      @default(now())

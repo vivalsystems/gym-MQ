@@ -174,9 +174,9 @@ Quan hệ include: UC04 «include» UC05 (thu tiền ngay khi đăng ký, tùy c
 - **Luồng thay thế:** quá hạn → nút không hiện; hội viên không đến thì HLV hoặc lễ tân ghi "Vắng", gói bị trừ một buổi.
 
 ### UC28. Đăng ký hội viên trực tuyến
-- **Luồng chính:** khách mở `/dang-ky` (liên kết ở trang đăng nhập, trang tư vấn, cổng hội viên) → điền họ tên, số điện thoại, chọn gói, các thứ và giờ muốn tập, tích ô đồng ý → "Gửi đăng ký" → hệ thống báo lễ tân sẽ gọi lại (BR-36).
+- **Luồng chính:** khách mở `/dang-ky` (liên kết ở trang đăng nhập, trang tư vấn, cổng hội viên) → điền họ tên, số điện thoại, đặt mật khẩu, chọn gói, các thứ và giờ muốn tập, tích ô đồng ý → "Gửi đăng ký" → hệ thống báo lễ tân sẽ gọi lại (BR-36).
 - **Luồng thay thế:** thiếu thông tin hoặc chưa đồng ý → báo lỗi, giữ dữ liệu đã nhập; số đang chờ hoặc đã là hội viên → khách vẫn nhận cùng câu trả lời; gửi quá 10 lần trong 15 phút → tạm chặn.
 
 ### UC29. Duyệt đăng ký trực tuyến
-- **Luồng chính:** lễ tân thấy số đăng ký chờ trên menu và Tổng quan → mở Đăng ký trực tuyến, gọi khách xác nhận → sửa gói, ngày bắt đầu, khung giờ, chọn HLV nếu là gói PT → "Duyệt, giả định đã thu đủ tiền" → hệ thống tạo hồ sơ, đăng ký gói, phiếu thu giả định, mã kích hoạt (BR-36, BR-37) → lễ tân đọc mã cho khách (UC22).
-- **Luồng thay thế:** số đã có hồ sơ → không duyệt được, lễ tân đăng ký gói trên hồ sơ cũ rồi từ chối; khách đổi ý → từ chối kèm lý do, thông tin cá nhân bị xóa; người khác vừa xử lý → báo đã được xử lý.
+- **Luồng chính:** lễ tân thấy số đăng ký chờ trên menu và Tổng quan → mở Đăng ký trực tuyến, gọi khách xác nhận → sửa gói, ngày bắt đầu, khung giờ, chọn HLV nếu là gói PT → "Duyệt, giả định đã thu đủ tiền" → hệ thống tạo hồ sơ, đăng ký gói, phiếu thu giả định, tài khoản cổng (BR-36, BR-37) → khách đăng nhập bằng số điện thoại và mật khẩu đã đặt.
+- **Luồng thay thế:** đăng ký không có mật khẩu (gửi trước khi có ô này, hoặc cùng số gửi hai mật khẩu khác nhau) → hệ thống cấp mã kích hoạt, lễ tân đọc cho khách (UC22); số đã có hồ sơ → không duyệt được, lễ tân đăng ký gói trên hồ sơ cũ rồi từ chối; khách đổi ý → từ chối kèm lý do, thông tin cá nhân bị xóa; người khác vừa xử lý → báo đã được xử lý.
