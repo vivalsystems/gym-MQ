@@ -41,7 +41,7 @@ export default async function RegisterPage() {
         <h1 className="text-xl font-semibold tracking-tight text-slate-900">Đăng ký hội viên</h1>
         <p className="mt-1 mb-4 text-sm text-slate-500">Điền thông tin, lễ tân gọi lại xác nhận gói và giờ tập. Trang này không thu tiền.</p>
         <div className="rounded-xl border border-slate-200/80 bg-surface p-5 shadow-sm">
-          <ActionForm action={registerAction} submitLabel="Gửi đăng ký" block doneView className="space-y-5">
+          <ActionForm action={registerAction} submitLabel="Gửi đăng ký" block doneView draftKey="dang-ky" className="space-y-5">
             <div className="grid gap-3 sm:grid-cols-2">
               <Field label="Họ và tên *"><input name="fullName" required maxLength={100} autoComplete="name" className={inputCls} /></Field>
               <Field label="Số điện thoại *"><input name="phone" required type="tel" inputMode="tel" maxLength={20} autoComplete="tel" placeholder="0912345678" className={inputCls} /></Field>

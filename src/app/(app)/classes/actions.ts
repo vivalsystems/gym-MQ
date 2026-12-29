@@ -16,8 +16,8 @@ const schema = z.object({
   room: zText("phòng"),
   date: zDate("ngày"),
   start: z.string().regex(/^\d{2}:\d{2}$/, "Nhập giờ bắt đầu"),
-  durationMin: z.coerce.number().int().positive(),
-  capacity: z.coerce.number().int().positive("Sức chứa phải lớn hơn 0"),
+  durationMin: z.coerce.number({ message: "Thời lượng phải là số phút" }).int("Thời lượng phải là số nguyên").positive("Thời lượng phải lớn hơn 0"),
+  capacity: z.coerce.number({ message: "Sức chứa phải là số" }).int("Sức chứa phải là số nguyên").positive("Sức chứa phải lớn hơn 0"),
 });
 
 export async function createClassAction(_: ActionState, fd: FormData): Promise<ActionState> {

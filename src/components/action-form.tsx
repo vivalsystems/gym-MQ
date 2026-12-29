@@ -1,8 +1,10 @@
 "use client";
 
-import { startTransition, useActionState, useEffect, useRef } from "react";
+import { startTransition, useActionState, useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { unstable_isUnrecognizedActionError as isUnknownAction } from "next/navigation";
 import type { ActionState } from "@/lib/action";
+import { restoreDraft, saveDraft } from "@/lib/form-draft";
 import { CopyButton } from "./copy-button";
 
 type Props = {
@@ -20,6 +22,8 @@ type Props = {
   doneView?: boolean;
   /** Dùng với doneView: việc đã xong từ trước, không hiện form. Giữ component để thông báo vừa trả về không mất khi trang tải lại. */
   closed?: boolean;
+  /** Tên riêng của form: khi phải tải lại vì trang là bản cũ thì giữ nội dung đã điền (trừ mật khẩu, ô đồng ý). */
+  draftKey?: string;
 };
 
 const BTN = {
@@ -41,9 +45,23 @@ export function ActionForm({
   block = false,
   doneView = false,
   closed = false,
+  draftKey,
 }: Props) {
-  const [state, formAction, pending] = useActionState(action, {});
+  const [state, formAction, pending] = useActionState(async (prev: ActionState, fd: FormData): Promise<ActionState> => {
+    try {
+      return await action(prev, fd);
+    } catch (e) {
+      // Bản mới không còn thao tác này. Lỗi khác (kể cả lệnh chuyển trang của Next) để Next xử lý
+      if (isUnknownAction(e)) return { stale: true };
+      throw e;
+    }
+  }, {});
   const ref = useRef<HTMLFormElement>(null);
+  const [restored, setRestored] = useState(false);
+  const stale = state.stale || (!!state.error && !!state.build && state.build !== process.env.APP_BUILD);
+  useEffect(() => {
+    if (draftKey && ref.current) restoreDraft(draftKey, ref.current).then((had) => had && setRestored(true));
+  }, [draftKey]);
   useEffect(() => {
     if (resetOnSuccess && state.ok) ref.current?.reset();
   }, [state, resetOnSuccess]);
@@ -66,6 +84,7 @@ export function ActionForm({
         startTransition(() => formAction(fd));
       }}
     >
+      {restored && <p role="note" className="rounded-lg bg-amber-50 p-3 text-sm text-amber-800">Đã tải bản mới và giữ lại nội dung vừa điền. Vui lòng kiểm tra lại, điền các ô còn trống rồi gửi.</p>}
       {children}
       <div className={inline ? "inline-flex items-center gap-2" : block ? "flex flex-col items-stretch gap-2 pt-1" : "flex flex-wrap items-center gap-3"}>
         <button
@@ -75,9 +94,24 @@ export function ActionForm({
         >
           {pending ? "Đang xử lý..." : submitLabel}
         </button>
-        {state.error && <span className="text-sm text-red-600">{state.error}</span>}
+        {state.error && !state.stale && <span className="text-sm text-red-600">{state.error}</span>}
         {state.ok && <span className="text-sm text-green-700">{state.ok}</span>}
       </div>
+      {stale && (
+        <div role="alert" className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
+          <p>Phần mềm vừa được nâng cấp nên trang đang mở là bản cũ. Tải lại trang rồi gửi lại{draftKey ? "; nội dung đã điền được giữ, trừ mật khẩu và ô đồng ý" : ""}.</p>
+          <button
+            type="button"
+            className="mt-2 rounded-lg bg-brand-600 px-3.5 py-2 font-medium text-white hover:bg-brand-700"
+            onClick={() => {
+              if (draftKey && ref.current) saveDraft(draftKey, ref.current);
+              window.location.reload();
+            }}
+          >
+            Tải lại trang
+          </button>
+        </div>
+      )}
       <FollowUp state={state} />
     </form>
   );

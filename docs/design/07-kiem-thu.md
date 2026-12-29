@@ -62,6 +62,7 @@ Công cụ: trình chạy kiểm thử có sẵn của Node.js (`node:test`, `no
 | Quyền của gói | Đặt lớp, bán trước khi đổi quyền, check-in, mô tả, nâng cấp CSDL (6 ca) | BR-38, BR-07, BR-10 | Gói Yoga đặt được Yoga, không đặt được Kickboxing; nâng cấp CSDL có dữ liệu: đăng ký cũ giữ quyền mọi lớp, không mất bản ghi |
 | Lịch PT | Vắng, báo nghỉ (4 ca) | BR-35, BR-30 | Báo đúng 12 giờ trước: không trừ, có buổi bù; trễ hơn: từ chối; vắng: trừ 1 buổi, hoa hồng 300.000 × 40% = 120.000 đ, tham số 0.5 thì 60.000 đ; tắt trừ buổi: gói giữ nguyên |
 | Lịch PT | Yêu cầu lịch tập (3 ca) | BR-34, BR-25 | Đủ vòng gửi, đề nghị, gửi lại, đồng ý; đồng ý phương án cũ bị từ chối; hội viên khác không đọc, không thao tác được |
+| Báo lỗi form | Thiếu ô, ô để trống, schema thiếu câu báo lỗi (3 ca) | GYM-TK-04 mục 6.3 | Thiếu hẳn ô: báo tải lại trang; để trống: báo đúng ô; không trường hợp nào ra tiếng Anh |
 
 ## 2. Kiểm thử chức năng end-to-end
 
@@ -111,6 +112,9 @@ Môi trường lần chạy: Node.js 22, Next.js 16.5.3, SQLite, Chrome; ngày 2
 | TC36b | Tab khác đăng nhập tài khoản Quản lý | GYM-TK-04 mục 6 | Tab đang mở tự đổi sang tên và vai trò mới | Đạt |
 | TC37 | Lễ tân và Quản lý đăng nhập | GYM-TK-04 mục 6.1 | Lễ tân thấy việc của mình, không có doanh thu và Tham số; Quản lý có nhóm Thiết lập và số liệu | Đạt |
 | TC37b | Thêm hội viên, đăng ký gói thu trước 100.000 đ, thu nốt, cấp mã cổng | GYM-TK-04 mục 6.2 | Mỗi bước hiện đúng bước kế; tin nhắn gửi khách có đường dẫn kích hoạt | Đạt |
+| TC38 | Trang `/dang-ky` thiếu hai ô mật khẩu như trang mở từ trước lần nâng cấp, bấm "Gửi đăng ký" | GYM-TK-04 mục 6.3 | Báo tiếng Việt trang là bản cũ, có nút tải lại, không có câu tiếng Anh | Đạt |
+| TC38b | Bấm "Tải lại trang" | GYM-TK-04 mục 6.3 | Giữ họ tên, số điện thoại, gói, giờ tập, ghi chú; không giữ mật khẩu và ô đồng ý | Đạt |
+| TC38c | Gửi với số điện thoại 9 chữ số | BR-36 | Báo "Số điện thoại gồm 10 chữ số, bắt đầu bằng 0" | Đạt |
 
 Kiểm tra bổ sung: `npm run build` không lỗi kiểu (TypeScript strict), `eslint` không cảnh báo; 17 trang chính tải mã 200, không lỗi JavaScript phía trình duyệt; cài mới từ repo (`git clone` → `npm install` → `npm run setup` → `npm run build`) thành công.
 

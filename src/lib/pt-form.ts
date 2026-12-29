@@ -2,6 +2,7 @@ import "server-only";
 import type { SlotSearch } from "@/components/pt-slot-picker";
 import { zDate, zId } from "./action";
 import { parseDateInput } from "./dates";
+import { zodMessage } from "./form-errors";
 import { patternFromForm } from "./pt-pattern";
 import { BusinessError } from "./services/errors";
 import { blockedText, type ScheduleOptions } from "./services/pt-schedule";
@@ -40,7 +41,7 @@ export async function slotSearch(fn: () => Promise<ScheduleOptions>): Promise<Sl
     };
   } catch (e) {
     if (e instanceof BusinessError) return { error: e.message };
-    if (e instanceof ZodError) return { error: e.issues.map((i) => i.message).join("; ") };
+    if (e instanceof ZodError) return { error: zodMessage(e).error };
     if (e instanceof Error && /quyền|đăng nhập/.test(e.message)) return { error: e.message };
     console.error(e);
     return { error: "Có lỗi hệ thống, vui lòng thử lại" };
