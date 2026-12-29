@@ -1,13 +1,12 @@
 "use client";
 
 import { useRef, useState, useTransition } from "react";
-import { WEEKDAYS, WEEKDAY_SHORT, PT_DURATIONS, type PtPattern } from "@/lib/pt-pattern";
+import { PT_DURATIONS, START_TIMES as TIMES, type PtPattern } from "@/lib/pt-pattern";
 import { Field, btnSecondary, inputCls } from "./ui";
+import { WeekdayPicker } from "./weekday-picker";
 
 export type TrainerHint = { id: number; fullName: string; free: boolean; hint: string; detail: string | null };
 export type SlotSearch = { error?: string | null; count?: number; trainers?: TrainerHint[]; otherTimes?: string[] };
-
-const TIMES = Array.from({ length: 34 }, (_, i) => `${String(5 + Math.floor(i / 2)).padStart(2, "0")}:${i % 2 ? "30" : "00"}`);
 
 /**
  * Chọn khung giờ PT cố định và HLV (BR-33). Đặt bên trong <ActionForm>; `search` nhận dữ liệu của cả form.
@@ -46,19 +45,7 @@ export function PtSlotPicker({ trainers, search, initial, trainerId: initialTrai
   return (
     <div ref={root} className="space-y-3">
       <div onChange={() => setResult(null)} className="space-y-3">
-        <fieldset>
-          <legend className="mb-1 text-sm font-medium text-slate-700">Các thứ trong tuần</legend>
-          <div className="flex flex-wrap gap-1.5">
-            {WEEKDAYS.map((d) => (
-              <label key={d} className="cursor-pointer">
-                <input type="checkbox" name="weekdays" value={d} defaultChecked={initial?.weekdays.includes(d)} className="peer sr-only" />
-                <span className="inline-flex h-9 min-w-10 items-center justify-center rounded-lg border border-slate-300 bg-white px-2 text-sm text-slate-700 shadow-sm peer-checked:border-brand-600 peer-checked:bg-brand-600 peer-checked:font-medium peer-checked:text-white peer-focus-visible:ring-2 peer-focus-visible:ring-brand-500/40">
-                  {WEEKDAY_SHORT[d]}
-                </span>
-              </label>
-            ))}
-          </div>
-        </fieldset>
+        <WeekdayPicker initial={initial?.weekdays} />
         <div className="grid grid-cols-2 gap-3">
           <Field label="Giờ tập">
             <select name="startTime" value={startTime} onChange={(e) => setStartTime(e.target.value)} className={inputCls}>

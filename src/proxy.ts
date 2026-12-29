@@ -18,8 +18,8 @@ export async function proxy(request: NextRequest) {
 
   const session = await verifySession(request.cookies.get(SESSION_COOKIE)?.value);
 
-  // Trang tư vấn khách hàng công khai, không cần đăng nhập
-  if (pathname === "/tu-van" || pathname.startsWith("/tu-van/")) return NextResponse.next();
+  // Trang tư vấn và đăng ký hội viên trực tuyến (BR-36) là trang công khai, không cần đăng nhập
+  if (pathname === "/dang-ky" || pathname === "/tu-van" || pathname.startsWith("/tu-van/")) return NextResponse.next();
   if (pathname === "/login") {
     return session ? NextResponse.redirect(new URL("/dashboard", request.url)) : NextResponse.next();
   }

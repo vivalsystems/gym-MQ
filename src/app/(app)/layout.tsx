@@ -2,6 +2,7 @@ import { requireSession } from "@/lib/auth";
 import { canAccess } from "@/lib/permissions";
 import { ROLE_LABEL } from "@/lib/constants";
 import { pendingRequestCount } from "@/lib/services/pt-request";
+import { pendingRegistrationCount } from "@/lib/services/registration";
 import { getSetting } from "@/lib/settings";
 import { Shell, type NavItem } from "@/components/nav";
 import { Icon } from "@/components/icons";
@@ -10,6 +11,7 @@ import { logoutAction } from "../login/actions";
 const MENU: NavItem[] = [
   { href: "/dashboard", label: "Tổng quan", icon: "layout-dashboard", group: "Chung" },
   { href: "/checkin", label: "Check-in", icon: "user-check", group: "Lễ tân" },
+  { href: "/duyet-dang-ky", label: "Đăng ký trực tuyến", icon: "id-card", group: "Lễ tân" },
   { href: "/members", label: "Hội viên", icon: "users", group: "Lễ tân" },
   { href: "/subscriptions", label: "Đăng ký gói", icon: "clipboard-list", group: "Lễ tân" },
   { href: "/packages", label: "Gói tập", icon: "ticket", group: "Lễ tân" },
@@ -31,9 +33,13 @@ const MENU: NavItem[] = [
 export default async function AppLayout({ children }: LayoutProps<"/">) {
   const session = await requireSession();
   const gymName = await getSetting("GYM_NAME").catch(() => "GymApp");
-  const waiting = canAccess(session.role, "/yeu-cau-lich") ? await pendingRequestCount() : 0;
+  const [requests, registrations] = await Promise.all([
+    canAccess(session.role, "/yeu-cau-lich") ? pendingRequestCount() : 0,
+    canAccess(session.role, "/duyet-dang-ky") ? pendingRegistrationCount() : 0,
+  ]);
+  const waiting: Record<string, number> = { "/yeu-cau-lich": requests, "/duyet-dang-ky": registrations };
   const items = MENU.filter((m) => canAccess(session.role, m.href)).map((m) =>
-    m.href === "/yeu-cau-lich" && waiting > 0 ? { ...m, label: `${m.label} (${waiting})` } : m,
+    waiting[m.href] ? { ...m, label: `${m.label} (${waiting[m.href]})` } : m,
   );
   const brand = (
     <div className="flex items-center gap-2.5">

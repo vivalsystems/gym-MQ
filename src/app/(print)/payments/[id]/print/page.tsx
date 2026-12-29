@@ -5,7 +5,7 @@ import { ACTION_ROLES } from "@/lib/permissions";
 import { getSetting } from "@/lib/settings";
 import { fmtDate, fmtDateTime, money, moneyInWords } from "@/lib/format";
 import { vnParts } from "@/lib/dates";
-import { PAYMENT_METHOD_LABEL } from "@/lib/constants";
+import { ASSUMED_METHOD, PAYMENT_METHOD_LABEL } from "@/lib/constants";
 import { logAction } from "@/lib/audit-log";
 import { PrintButton } from "./print-button";
 
@@ -31,6 +31,8 @@ export default async function PaymentPrintPage({ params }: PageProps<"/payments/
   await logAction(session, "PRINT", "Payment", p.code, `In phiếu thu ${p.code}`);
   const d = vnParts(p.paidAt);
   const isVoid = p.status === "VOID";
+  const isAssumed = p.method === ASSUMED_METHOD; // BR-37
+  const stamp = isVoid ? "ĐÃ HỦY" : isAssumed ? "GIẢ ĐỊNH" : null;
 
   return (
     <div className="min-h-screen bg-slate-100 py-6 print:bg-white print:py-0">
@@ -39,9 +41,9 @@ export default async function PaymentPrintPage({ params }: PageProps<"/payments/
         <PrintButton />
       </div>
       <article className="relative mx-auto max-w-[210mm] bg-white p-8 text-[13px] leading-relaxed text-slate-900 shadow print:max-w-none print:p-0 print:shadow-none">
-        {isVoid && (
+        {stamp && (
           <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
-            <span className="-rotate-12 rounded border-4 border-rose-500 px-6 py-2 text-5xl font-bold text-rose-500/70">ĐÃ HỦY</span>
+            <span className="-rotate-12 rounded border-4 border-rose-500 px-6 py-2 text-5xl font-bold text-rose-500/70">{stamp}</span>
           </div>
         )}
         <header className="flex items-start justify-between gap-4">
@@ -84,7 +86,7 @@ export default async function PaymentPrintPage({ params }: PageProps<"/payments/
           </div>
         </div>
         <p className="mt-6 border-t pt-2 text-[11px] text-slate-500">
-          Phiếu thu nội bộ xác nhận đã nhận tiền, không thay thế hóa đơn. In lúc {fmtDateTime(new Date())} bởi {session.fullName}.
+          {isAssumed ? "Phiếu giả định đã thu, chưa có giao dịch tiền thật, không dùng làm chứng từ." : "Phiếu thu nội bộ xác nhận đã nhận tiền, không thay thế hóa đơn."} In lúc {fmtDateTime(new Date())} bởi {session.fullName}.
         </p>
       </article>
     </div>

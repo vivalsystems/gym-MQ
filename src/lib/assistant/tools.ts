@@ -69,6 +69,8 @@ export async function howToRegister(): Promise<ToolResult> {
   return {
     text:
       "Cách đăng ký hội viên:\n" +
+      "Đăng ký trực tuyến: mở trang /dang-ky, điền họ tên, số điện thoại, gói và giờ muốn tập. Lễ tân gọi lại xác nhận rồi cấp mã kích hoạt cổng hội viên.\n" +
+      "Hoặc đăng ký tại quầy:\n" +
       "1. Đến quầy lễ tân, mang theo CCCD và số điện thoại.\n" +
       "2. Chọn gói tập (có thể hỏi tôi \"bảng giá\" để xem trước), nhân viên tư vấn sẽ hỗ trợ chọn gói phù hợp.\n" +
       "3. Thanh toán (tiền mặt, chuyển khoản hoặc thẻ), có thể trả trước một phần và trả nốt sau. Lễ tân in phiếu thu cho anh/chị.\n" +

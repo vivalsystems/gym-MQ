@@ -14,6 +14,10 @@ type Props = {
   inline?: boolean;
   /** Nút gửi chiếm hết chiều ngang (dùng cho form hẹp như đăng nhập). */
   block?: boolean;
+  /** Thành công thì thay cả form bằng thông báo (kết quả chỉ hiện một lần, không gửi lại được). */
+  doneView?: boolean;
+  /** Dùng với doneView: việc đã xong từ trước, không hiện form. Giữ component để thông báo vừa trả về không mất khi trang tải lại. */
+  closed?: boolean;
 };
 
 const BTN = {
@@ -33,6 +37,8 @@ export function ActionForm({
   confirm,
   inline = false,
   block = false,
+  doneView = false,
+  closed = false,
 }: Props) {
   const [state, formAction, pending] = useActionState(action, {});
   const ref = useRef<HTMLFormElement>(null);
@@ -40,6 +46,10 @@ export function ActionForm({
     if (resetOnSuccess && state.ok) ref.current?.reset();
   }, [state, resetOnSuccess]);
 
+  if (doneView && state.ok) {
+    return <div role="status" className="rounded-lg bg-emerald-50 p-4 text-sm leading-relaxed whitespace-pre-line text-emerald-800">{state.ok}</div>;
+  }
+  if (closed) return null;
   return (
     <form
       ref={ref}

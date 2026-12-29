@@ -1,5 +1,6 @@
 import { db } from "../db";
 import { addDays, addMonthsPeriod, diffDays, periodOf, periodRange, today } from "../dates";
+import { ASSUMED_PAYMENT, REAL_PAYMENT } from "./payment";
 
 /**
  * BR-30, ADR-013: doanh thu chưa thực hiện (tiền gói đã thu nhưng chưa cung cấp dịch vụ tương ứng).
@@ -75,20 +76,21 @@ export async function deferredRevenueReport(period: string, months = 12) {
   const at = closingDate(period);
   const end = addDays(at, 1);
   const { from } = periodRange(period);
+  // Đăng ký có phiếu giả định (BR-37) không có tiền thật nên đứng ngoài báo cáo; hủy phiếu giả định, thu thật thì vào lại.
   // Bốn truy vấn cố định, ghép trong bộ nhớ (ADR-009). Phiếu VOID coi như chưa từng thu, giống BR-17.
   const [subs, payments, sessions, freezes, cash] = await Promise.all([
     db.subscription.findMany({
-      where: { status: { not: "CANCELLED" } },
+      where: { status: { not: "CANCELLED" }, payments: { none: ASSUMED_PAYMENT } },
       select: {
         id: true, code: true, memberId: true, packageName: true, packageType: true, startDate: true, endDate: true,
         durationDays: true, sessionsTotal: true, finalAmount: true, member: { select: { fullName: true } },
       },
     }),
-    db.payment.findMany({ where: { status: "VALID", paidAt: { lt: end } }, select: { subscriptionId: true, amount: true, paidAt: true } }),
+    db.payment.findMany({ where: { ...REAL_PAYMENT, paidAt: { lt: end } }, select: { subscriptionId: true, amount: true, paidAt: true } }),
     db.ptSession.findMany({ where: { OR: [{ status: "DONE" }, { status: "NO_SHOW", noShowCharged: true }], startAt: { lt: end } }, select: { subscriptionId: true, startAt: true } }),
     db.subscriptionFreeze.findMany({ where: { status: { not: "CANCELLED" } }, select: { subscriptionId: true, fromDate: true, toDate: true } }),
     // Tổng thu trong kỳ lấy độc lập từ phiếu thu (đúng số BR-17) để đối chiếu với tổng theo từng đăng ký
-    db.payment.aggregate({ where: { status: "VALID", paidAt: { gte: from, lt: end } }, _sum: { amount: true } }),
+    db.payment.aggregate({ where: { ...REAL_PAYMENT, paidAt: { gte: from, lt: end } }, _sum: { amount: true } }),
   ]);
   const payBy = groupBy(payments), ptBy = groupBy(sessions), frBy = groupBy(freezes);
 

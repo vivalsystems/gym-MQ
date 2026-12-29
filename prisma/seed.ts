@@ -19,6 +19,7 @@ import {
 import { createSubscriptionTx, syncSubscriptionStatuses } from "../src/lib/services/subscription";
 import { createPayment } from "../src/lib/services/payment";
 import { cancelPtSession, completePtSession, createPtSession, markPtNoShow } from "../src/lib/services/schedule";
+import { submitRegistration } from "../src/lib/services/registration";
 import { submitRequest } from "../src/lib/services/pt-request";
 import { saveAttendance } from "../src/lib/services/attendance";
 import { approvePayroll, computePayroll } from "../src/lib/services/payroll";
@@ -47,6 +48,7 @@ async function clear() {
   await db.payrollItem.deleteMany();
   await db.payroll.deleteMany();
   await db.commission.deleteMany();
+  await db.onlineRegistration.deleteMany();
   await db.ptScheduleTurn.deleteMany();
   await db.ptScheduleRequest.deleteMany();
   await db.ptSession.deleteMany();
@@ -167,6 +169,14 @@ async function seedPtRequest() {
     pattern: { weekdays: [1, 3, 5], startTime: "18:00", durationMin: 60 }, note: "Thứ 6 em có thể trễ 15 phút",
   });
   return sub.member.code;
+}
+
+/** Hai đăng ký trực tuyến đang chờ duyệt (BR-36): một gói thời hạn, một gói PT. Không gọi rand(), không phát sinh tiền. */
+async function seedRegistrations() {
+  const pkgs = await db.package.findMany({ orderBy: { id: "asc" } });
+  const id = (type: string) => pkgs.find((p) => p.type === type)!.id;
+  await submitRegistration({ fullName: "Trịnh Hoài An", phone: "0868000101", packageId: id("MEMBERSHIP"), weekdays: [2, 4, 6], startTime: "06:30", note: null, consent: true });
+  await submitRegistration({ fullName: "Lương Gia Hân", phone: "0868000102", packageId: id("PT"), weekdays: [1, 3, 5], startTime: "14:00", note: "Lần đầu tập gym, muốn HLV nữ", consent: true });
 }
 
 async function seedEmployees() {
@@ -445,6 +455,7 @@ async function main() {
 
   const portal = await seedPortalAccounts();
   const ptDemo = await seedPtRequest();
+  await seedRegistrations();
 
   const counts = {
     members: await db.member.count(),

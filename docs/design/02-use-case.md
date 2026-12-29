@@ -37,6 +37,8 @@ ngay: 20/12/2026
 | UC25 | Lập và đổi lịch PT cố định | Lễ tân, Quản lý | M06 |
 | UC26 | Thương lượng yêu cầu lịch tập | Hội viên, Lễ tân | M06, M12 |
 | UC27 | Báo nghỉ buổi PT | Hội viên, Lễ tân, HLV | M06, M12 |
+| UC28 | Đăng ký hội viên trực tuyến | Khách hàng, không cần đăng nhập | M12 |
+| UC29 | Duyệt đăng ký trực tuyến | Lễ tân, Quản lý | M01, M03, M04 |
 
 ## 2. Sơ đồ use case tổng quát
 
@@ -77,14 +79,16 @@ flowchart LR
     UC25((UC25 Lịch PT cố định))
     UC26((UC26 Yêu cầu lịch tập))
     UC27((UC27 Báo nghỉ buổi PT))
+    UC28((UC28 Đăng ký trực tuyến))
+    UC29((UC29 Duyệt đăng ký))
   end
 
-  LT --- UC01 & UC02 & UC04 & UC05 & UC07 & UC09 & UC10 & UC17 & UC18 & UC22 & UC23 & UC25 & UC26 & UC27
+  LT --- UC01 & UC02 & UC04 & UC05 & UC07 & UC09 & UC10 & UC17 & UC18 & UC22 & UC23 & UC25 & UC26 & UC27 & UC29
   HLV --- UC01 & UC09 & UC10 & UC13 & UC27
   KT --- UC01 & UC05 & UC06 & UC12 & UC13 & UC14 & UC15 & UC18
   SL --- UC01 & UC13
-  QL --- UC01 & UC02 & UC03 & UC04 & UC06 & UC08 & UC11 & UC12 & UC14 & UC15 & UC16 & UC17 & UC18 & UC19 & UC25
-  KH --- UC20
+  QL --- UC01 & UC02 & UC03 & UC04 & UC06 & UC08 & UC11 & UC12 & UC14 & UC15 & UC16 & UC17 & UC18 & UC19 & UC25 & UC29
+  KH --- UC20 & UC28
   HV --- UC22 & UC23 & UC24 & UC26 & UC27
   classDef actor fill:#fff,stroke:#333
 ```
@@ -168,3 +172,11 @@ Quan hệ include: UC04 «include» UC05 (thu tiền ngay khi đăng ký, tùy c
 ### UC27. Báo nghỉ buổi PT
 - **Luồng chính:** hội viên bấm "Báo nghỉ" (hoặc nhân viên bấm "HV báo nghỉ") trước hạn → buổi hủy, không trừ, có buổi bù cuối lịch nếu gói có lịch cố định (BR-35).
 - **Luồng thay thế:** quá hạn → nút không hiện; hội viên không đến thì HLV hoặc lễ tân ghi "Vắng", gói bị trừ một buổi.
+
+### UC28. Đăng ký hội viên trực tuyến
+- **Luồng chính:** khách mở `/dang-ky` (liên kết ở trang đăng nhập, trang tư vấn, cổng hội viên) → điền họ tên, số điện thoại, chọn gói, các thứ và giờ muốn tập, tích ô đồng ý → "Gửi đăng ký" → hệ thống báo lễ tân sẽ gọi lại (BR-36).
+- **Luồng thay thế:** thiếu thông tin hoặc chưa đồng ý → báo lỗi, giữ dữ liệu đã nhập; số đang chờ hoặc đã là hội viên → khách vẫn nhận cùng câu trả lời; gửi quá 10 lần trong 15 phút → tạm chặn.
+
+### UC29. Duyệt đăng ký trực tuyến
+- **Luồng chính:** lễ tân thấy số đăng ký chờ trên menu và Tổng quan → mở Đăng ký trực tuyến, gọi khách xác nhận → sửa gói, ngày bắt đầu, khung giờ, chọn HLV nếu là gói PT → "Duyệt, giả định đã thu đủ tiền" → hệ thống tạo hồ sơ, đăng ký gói, phiếu thu giả định, mã kích hoạt (BR-36, BR-37) → lễ tân đọc mã cho khách (UC22).
+- **Luồng thay thế:** số đã có hồ sơ → không duyệt được, lễ tân đăng ký gói trên hồ sơ cũ rồi từ chối; khách đổi ý → từ chối kèm lý do, thông tin cá nhân bị xóa; người khác vừa xử lý → báo đã được xử lý.

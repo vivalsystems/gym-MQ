@@ -1,0 +1,49 @@
+# ADR-016. Đăng ký hội viên trực tuyến, phiếu thu giả định
+
+- Trạng thái: Chấp nhận, 29/12/2026
+- Quy tắc: BR-36 (đăng ký trực tuyến), BR-37 (phiếu thu giả định); liên quan BR-04a, BR-17, BR-23, BR-28, BR-30, BR-33
+
+## Bối cảnh
+
+Khách mới phải tới quầy mới có hồ sơ. Chủ đề tài muốn khách tự đăng ký trên web, và khi lễ tân duyệt thì giả định đã thu tiền thành công, vì đồ án chưa kết nối cổng thanh toán.
+
+## Quyết định
+
+**1. Khách ghi vào bảng chờ, không tạo hội viên ngay.** Trang công khai chỉ thêm dòng `OnlineRegistration`. Lễ tân gọi xác nhận rồi duyệt; lúc đó `Member`, `Subscription`, `Payment`, `MemberAccount` mới sinh, trong một transaction. Đăng ký rác không làm bẩn danh sách hội viên.
+
+**2. Không cho dò số điện thoại.** Khách nhận cùng một câu dù số mới, đang chờ hay đã là hội viên. Việc trùng chỉ hiện ở màn hình lễ tân, và bị chặn khi duyệt.
+
+**3. Phiếu thu giả định là một phương thức riêng, `method = ASSUMED`.** Phiếu bằng đúng thành tiền nên công nợ, check-in, cổng hội viên chạy không cần sửa. Báo cáo doanh thu lọc bỏ phương thức này và hiển thị số giả định ở dòng riêng. Báo cáo BR-30 bỏ cả đăng ký có phiếu giả định, nên vẫn đối chiếu khớp với BR-17.
+
+**4. Dữ liệu cá nhân.** Căn cứ Luật Bảo vệ dữ liệu cá nhân số 91/2025/QH15, hiệu lực 01/01/2026 (Điều 38 khoản 1):
+
+| Quy định | Cách làm |
+|---|---|
+| Điều 9 khoản 2: đồng ý chỉ có hiệu lực khi tự nguyện và biết rõ loại dữ liệu, mục đích, bên kiểm soát, quyền của mình | Ô đồng ý ghi đủ các nội dung này |
+| Điều 9 khoản 3, khoản 4 điểm d: thể hiện rõ ràng; im lặng không phải là đồng ý | Ô không tích sẵn, máy chủ kiểm tra lại, lưu thời điểm và phiên bản nội dung |
+| Điều 14 khoản 1 điểm b: xóa khi đã hoàn thành mục đích xử lý | Từ chối thì xóa họ tên, số điện thoại, ghi chú; nhật ký không ghi các thông tin này |
+
+Các điều khoản trên đối chiếu qua trang luật thứ cấp ngày 29/12/2026, chưa đối chiếu bản Công báo và nghị định hướng dẫn. Nội dung ô đồng ý cần người có chuyên môn pháp lý xem trước khi dùng thật.
+
+## Phương án đã cân nhắc
+
+| Phương án | Vì sao không chọn |
+|---|---|
+| Khách gửi là thành hội viên ngay | Ai cũng tạo được hồ sơ bằng số của người khác |
+| Báo "số điện thoại đã tồn tại" cho khách | Người lạ dò được ai là hội viên |
+| Ghi phiếu giả định là Tiền mặt | Doanh thu thực thu bị thổi lên, quỹ không khớp |
+| Kích hoạt gói mà không lập phiếu | Gói hiện còn nợ, trái với giả định đã thu |
+
+## Hệ quả
+
+- (+) Bỏ giả định sau này chỉ cần thay bước lập phiếu bằng kết quả từ cổng thanh toán.
+- (−) Nhận tiền thật thì kế toán hoặc quản lý phải hủy phiếu giả định rồi lập phiếu thu; chưa có nút chuyển một bước.
+- (−) Lễ tân thấy đăng ký mới khi tải trang (menu, Tổng quan), chưa có thông báo đẩy.
+- (−) Chưa xác thực số điện thoại bằng OTP; bước gọi xác nhận thay cho OTP. Đăng ký chờ chưa tự hết hạn.
+- (−) Giới hạn gửi theo IP chỉ tách được từng khách khi chạy bằng `server.mjs`; chạy `npm start` thì mọi khách dùng chung một hạn mức.
+
+## Truy vết
+
+- Mã nguồn: `src/lib/services/{registration,payment,report,doanh-thu-chua-thuc-hien}.ts`, `src/app/dang-ky/`, `src/app/(app)/duyet-dang-ky/`.
+- Migration: `20261229120000_dang_ky_truc_tuyen` (SQLite và PostgreSQL).
+- Kiểm thử: `tests/unit/dang-ky-truc-tuyen.test.mts` (10 ca), `tests/pg/tranh-chap.test.mts` (BR-36), e2e TC34, TC35, TC35b.

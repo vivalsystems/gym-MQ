@@ -72,7 +72,7 @@ Ký hiệu `[THAM_SO]` là tham số đọc từ bảng `Setting` theo ngày hi�
 
 ## 7. Doanh thu
 
-- **BR-17** Doanh thu báo cáo là **doanh thu thực thu** (cơ sở tiền mặt): Σ Payment.amount theo `paidAt`. Giá trị hợp đồng ký mới (Σ finalAmount theo ngày tạo đăng ký) hiển thị riêng để so sánh.
+- **BR-17** Doanh thu báo cáo là **doanh thu thực thu** (cơ sở tiền mặt): Σ Payment.amount theo `paidAt`. Giá trị hợp đồng ký mới (Σ finalAmount theo ngày tạo đăng ký) hiển thị riêng để so sánh. Phiếu thu giả định (BR-37) không tính vào.
 - **BR-30 Doanh thu chưa thực hiện.** Báo cáo quản trị đứng cạnh BR-17, không thay thế. Tại ngày chốt D (cuối tháng; tháng hiện tại là hôm nay), với mỗi đăng ký chưa hủy:
 
   `Đã thực hiện = finalAmount × số ngày đã dùng ÷ durationDays` (gói thời hạn, không tính ngày bảo lưu)
@@ -98,6 +98,8 @@ Ký hiệu `[THAM_SO]` là tham số đọc từ bảng `Setting` theo ngày hi�
 - **BR-33 Lịch PT cố định.** Khung giờ gồm các thứ trong tuần, giờ bắt đầu, thời lượng. Hệ thống sinh đủ `sessionsTotal − sessionsUsed` buổi trong hạn gói; ngày vướng (HLV hoặc hội viên có lịch khác, bảo lưu, buổi đã hủy) được báo riêng và dời sang ngày kế tiếp của khung. Bán gói kèm khung giờ phải xếp đủ số buổi. Đổi khung giữa khóa: buổi đã tập và buổi trong `[PT_ABSENCE_NOTICE_HOURS]` giờ tới giữ nguyên, các buổi chưa tập khác chuyển sang khung mới. Chi tiết: ADR-015.
 - **BR-34 Yêu cầu lịch tập.** Hội viên có gói PT đang hiệu lực gửi khung giờ mong muốn trên cổng; lễ tân đồng ý, từ chối (bắt buộc lý do) hoặc đề nghị giờ khác; hội viên đồng ý hoặc gửi lại. Chỉ bên đang được hỏi mới đồng ý được, và phải đúng phương án mới nhất. Đồng ý thì lịch được xếp ngay theo BR-33. Mỗi gói tối đa một yêu cầu đang mở; mọi lượt trao đổi được lưu.
 - **BR-35 Vắng buổi PT.** Hội viên báo nghỉ trước giờ tập ít nhất `[PT_ABSENCE_NOTICE_HOURS]` giờ: buổi hủy, không trừ. Vắng không báo trước: trừ một buổi nếu `[PT_NO_SHOW_CHARGE] = 1`, và `Hoa hồng PT = Đơn giá buổi × [PT_COMMISSION_RATE] × [PT_NO_SHOW_COMMISSION_SHARE]`. Tham số lấy tại ngày của buổi tập. Phòng gym hủy thì không trừ. Gói có lịch cố định thì buổi hủy tự có buổi bù cuối lịch.
+- **BR-36 Đăng ký hội viên trực tuyến.** Khách điền họ tên, số điện thoại, gói, giờ muốn tập trên trang công khai và phải tự tích ô đồng ý xử lý dữ liệu cá nhân; lưu thời điểm và phiên bản nội dung đồng ý. Mỗi số tối đa một đăng ký chờ; tối đa 10 lần gửi mỗi 15 phút trên một IP. Khách nhận cùng một câu trả lời dù số mới, đang chờ hay đã là hội viên. Số đã có hồ sơ thì lễ tân thấy hồ sơ đó và không duyệt được. Duyệt thì tạo hội viên, đăng ký gói, lịch PT cố định (nếu có), phiếu thu theo BR-37 và mã kích hoạt trong một transaction. Từ chối bắt buộc lý do và xóa họ tên, số điện thoại, ghi chú. Chi tiết: ADR-016.
+- **BR-37 Phiếu thu giả định.** Khi duyệt đăng ký trực tuyến, hệ thống giả định lễ tân đã thu đủ tiền: lập phiếu thu `method = ASSUMED` đúng bằng thành tiền, nên gói hiệu lực và hết nợ. Phiếu này không tính vào doanh thu thực thu (BR-17) và doanh thu chưa thực hiện (BR-30), hiển thị riêng, in ra có dấu "GIẢ ĐỊNH", không sinh hoa hồng sale; không form thu tiền nào chọn được phương thức này. Khi nhận tiền thật: hủy phiếu giả định (BR-04a), lập phiếu thu thật.
 
 ## 9. Các câu hỏi thiết kế đã chốt
 

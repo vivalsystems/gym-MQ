@@ -1,5 +1,5 @@
 /**
- * Chụp ảnh màn hình SC01–SC30 (GYM-TK-04 mục 5) cho quyển đồ án và slide.
+ * Chụp ảnh màn hình SC01–SC32 (GYM-TK-04 mục 5) cho quyển đồ án và slide.
  * Yêu cầu: app đang chạy tại BASE_URL với dữ liệu mẫu vừa nạp (npm run db:seed), máy có Chrome/Chromium.
  * Chạy:    npm run screenshots        (ảnh ghi vào thư mục SHOT_OUT, mặc định screenshots-output)
  * Biến môi trường: BASE_URL, CHROME_PATH, SHOT_OUT, SHOT_SCALE (mặc định 2 = ảnh nét để in).
@@ -122,6 +122,13 @@ await shot(admin, "SC21-nhat-ky-thao-tac", { url: "/audit" });
     await hv.waitForURL(/\/hoi-vien$/);
     await shot(hv, "SC30-cong-lich-pt", { url: "/hoi-vien/lich-pt", full: true });
   }
+}
+
+// SC31–SC32: đăng ký hội viên trực tuyến (hai đăng ký mẫu của seed)
+{
+  const kh = await (await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: SCALE, locale: "vi-VN" })).newPage();
+  await shot(kh, "SC31-dang-ky-truc-tuyen", { url: "/dang-ky", full: true });
+  await shot(await open("letan"), "SC32-duyet-dang-ky", { url: "/duyet-dang-ky", full: true });
 }
 
 // Tổng quan theo vai trò

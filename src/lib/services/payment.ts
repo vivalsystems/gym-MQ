@@ -1,9 +1,14 @@
 import type { Tx } from "../db";
 import { periodOf } from "../dates";
 import { getNumber } from "../settings";
+import { ASSUMED_METHOD } from "../constants";
 import { nextCode } from "./codes";
 import { assertBiz } from "./errors";
 import { isUniqueViolation, lockRow, runTx } from "./concurrency";
+
+/** Phiếu tính vào doanh thu thực thu (BR-17): hợp lệ và có tiền thật, không gồm phiếu giả định (BR-37). */
+export const REAL_PAYMENT = { status: "VALID", method: { not: ASSUMED_METHOD } };
+export const ASSUMED_PAYMENT = { status: "VALID", method: ASSUMED_METHOD };
 
 export type CreatePaymentInput = {
   subscriptionId: number;

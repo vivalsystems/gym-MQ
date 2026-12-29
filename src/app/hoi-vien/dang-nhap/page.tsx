@@ -21,7 +21,8 @@ export default async function MemberLoginPage() {
       subtitle="Xem gói tập, đặt lớp và lấy mã QR check-in"
       footer={<>
         <Link href="/hoi-vien/kich-hoat" className="block font-medium text-brand-600 hover:text-brand-700">Lần đầu sử dụng hoặc quên mật khẩu: nhập mã kích hoạt</Link>
-        <Link href="/tu-van" className="block text-slate-500 hover:text-slate-700">Chưa là hội viên: hỏi đáp gói tập, lịch lớp</Link>
+        <Link href="/dang-ky" className="block text-slate-500 hover:text-slate-700">Chưa là hội viên: đăng ký trực tuyến</Link>
+        <Link href="/tu-van" className="block text-slate-500 hover:text-slate-700">Hỏi đáp gói tập, lịch lớp</Link>
       </>}
     >
       <ActionForm action={memberLoginAction} submitLabel="Đăng nhập" block>
