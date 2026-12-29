@@ -104,7 +104,7 @@ Môi trường lần chạy: Node.js 22, Next.js 16.5.3, SQLite, Chrome; ngày 2
 | TC33b | Hội viên báo nghỉ buổi cuối | UC27, BR-35 | Không trừ buổi, có buổi bù | Đạt |
 | TC34 | Khách chưa đăng nhập gửi đăng ký bằng số mới, rồi bằng số của một hội viên; mở `/duyet-dang-ky` | UC28, BR-36 | Hai câu trả lời giống hệt nhau; trang duyệt chuyển về đăng nhập | Đạt |
 | TC35 | Lễ tân duyệt đăng ký gói PT 12 buổi | UC29, BR-36, BR-37 | Tạo hồ sơ, gói hiệu lực, còn nợ 0 đ, xếp 12 buổi; phiếu in có dấu "GIẢ ĐỊNH", không vào tổng thực thu; số trùng không duyệt được | Đạt |
-| TC35b | Khách đăng nhập cổng ngay sau khi duyệt bằng mật khẩu đặt lúc đăng ký | UC29, BR-36, BR-28 | Vào được cổng, thấy gói PT 12 buổi | Đạt |
+| TC35b | Khách đăng nhập cổng ngay sau khi duyệt bằng mật khẩu đặt lúc đăng ký | UC29, BR-36, BR-28 | Vào được cổng, thấy gói PT 12 buổi; lễ tân có tin nhắn soạn sẵn gửi khách, không chứa mật khẩu | Đạt |
 | TC36 | Lễ tân mở hồ sơ hội viên trên khung máy tính bảng dọc 800 × 1280, bấm nút quay lại | NFR giao diện, GYM-TK-04 mục 6 | Thanh trên cùng có tên, vai trò; thanh vị trí ghi "Hội viên / Hồ sơ hội viên"; tên tab là tên hội viên; quay lại về danh sách | Đạt |
 | TC36b | Tab khác đăng nhập tài khoản Quản lý | GYM-TK-04 mục 6 | Tab đang mở tự đổi sang tên và vai trò mới | Đạt |
 | TC37 | Lễ tân và Quản lý đăng nhập | GYM-TK-04 mục 6.1 | Lễ tân thấy việc của mình, không có doanh thu và Tham số; Quản lý có nhóm Thiết lập và số liệu | Đạt |
