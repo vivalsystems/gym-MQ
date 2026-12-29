@@ -1,5 +1,5 @@
 /**
- * Chụp ảnh màn hình SC01–SC28 (GYM-TK-04 mục 5) cho quyển đồ án và slide.
+ * Chụp ảnh màn hình SC01–SC30 (GYM-TK-04 mục 5) cho quyển đồ án và slide.
  * Yêu cầu: app đang chạy tại BASE_URL với dữ liệu mẫu vừa nạp (npm run db:seed), máy có Chrome/Chromium.
  * Chạy:    npm run screenshots        (ảnh ghi vào thư mục SHOT_OUT, mặc định screenshots-output)
  * Biến môi trường: BASE_URL, CHROME_PATH, SHOT_OUT, SHOT_SCALE (mặc định 2 = ảnh nét để in).
@@ -107,6 +107,21 @@ await shot(admin, "SC21-nhat-ky-thao-tac", { url: "/audit" });
   await shot(hv, "SC26-the-qr", { url: "/hoi-vien", before: (p) => p.locator("[data-testid=member-qr][data-token]").waitFor() });
   await shot(hv, "SC27-tu-dat-lop", { url: "/hoi-vien/lop-nhom" });
   await shot(hv, "SC28-goi-cua-toi", { url: "/hoi-vien/goi-tap" });
+}
+// SC29–SC30: yêu cầu lịch tập; hội viên có gói PT lấy từ chính yêu cầu mẫu
+{
+  const lt = await open("letan");
+  await shot(lt, "SC29-yeu-cau-lich-tap", { url: "/yeu-cau-lich", full: true });
+  const ma = (await lt.locator("[data-testid=yeu-cau]").first().innerText()).match(/HV\d+/)?.[0];
+  if (ma) {
+    const hv = await (await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: SCALE, locale: "vi-VN" })).newPage();
+    await hv.goto(B + "/hoi-vien/dang-nhap");
+    await hv.fill("input[name=keyword]", ma);
+    await hv.fill("input[name=password]", "123456");
+    await hv.click("button[type=submit]");
+    await hv.waitForURL(/\/hoi-vien$/);
+    await shot(hv, "SC30-cong-lich-pt", { url: "/hoi-vien/lich-pt", full: true });
+  }
 }
 
 // Tổng quan theo vai trò

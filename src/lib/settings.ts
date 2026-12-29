@@ -33,6 +33,9 @@ export const SETTING_KEYS = [
   "QR_TTL_SECONDS",
   "SELF_BOOKING_DAYS_AHEAD",
   "SELF_CANCEL_HOURS",
+  "PT_ABSENCE_NOTICE_HOURS",
+  "PT_NO_SHOW_CHARGE",
+  "PT_NO_SHOW_COMMISSION_SHARE",
 ] as const;
 export type SettingKey = (typeof SETTING_KEYS)[number];
 

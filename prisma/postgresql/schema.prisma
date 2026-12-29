@@ -62,13 +62,14 @@ model Employee {
   createdAt  DateTime @default(now())
 
   user             User?
-  soldSubs         Subscription[] @relation("SaleEmployee")
-  trainerSubs      Subscription[] @relation("Trainer")
+  soldSubs         Subscription[]      @relation("SaleEmployee")
+  trainerSubs      Subscription[]      @relation("Trainer")
   receivedPayments Payment[]
-  classSessions    ClassSession[] @relation("ClassTrainer")
-  ptSessions       PtSession[]    @relation("PtTrainer")
-  classCovered     ClassSession[] @relation("ClassOriginalTrainer")
-  ptCovered        PtSession[]    @relation("PtOriginalTrainer")
+  classSessions    ClassSession[]      @relation("ClassTrainer")
+  ptSessions       PtSession[]         @relation("PtTrainer")
+  classCovered     ClassSession[]      @relation("ClassOriginalTrainer")
+  ptCovered        PtSession[]         @relation("PtOriginalTrainer")
+  ptRequests       PtScheduleRequest[]
   commissions      Commission[]
   attendances      Attendance[]
   payrollItems     PayrollItem[]
@@ -110,6 +111,7 @@ model Member {
   checkIns      CheckIn[]
   bookings      ClassBooking[]
   ptSessions    PtSession[]
+  ptRequests    PtScheduleRequest[]
   portalAccount MemberAccount?
 }
 
@@ -174,11 +176,16 @@ model Subscription {
   createdAt      DateTime  @default(now())
   /// Khóa chống gửi lặp (idempotency key, BR-24): form sinh một lần; gửi lại cùng khóa trả về đăng ký đã tạo.
   requestKey     String?   @unique
+  /// Lịch PT cố định (BR-33): các thứ trong tuần "1,3,5" (0 = Chủ nhật), giờ "18:00", thời lượng phút. NULL = xếp từng buổi.
+  ptWeekdays     String?
+  ptStartTime    String?
+  ptDurationMin  Int?
 
   payments   Payment[]
   checkIns   CheckIn[]
   ptSessions PtSession[]
   freezes    SubscriptionFreeze[]
+  ptRequests PtScheduleRequest[]
 
   /// Đích của khóa ngoại kép (ADR-008): phiếu thu, lượt check-in, buổi PT tham chiếu (id, memberId)
   @@unique([id, memberId])
@@ -292,6 +299,7 @@ model ClassBooking {
 
 /// Buổi tập PT 1-1. status: SCHEDULED | DONE | CANCELLED | NO_SHOW
 /// Khi DONE: tăng Subscription.sessionsUsed và sinh Commission loại PT.
+/// Khi NO_SHOW: noShowCharged = true nếu buổi vắng bị trừ vào gói (BR-35); hoa hồng theo tham số.
 model PtSession {
   id                Int          @id @default(autoincrement())
   subscriptionId    Int
@@ -308,9 +316,55 @@ model PtSession {
   startAt           DateTime
   durationMin       Int          @default(60)
   status            String       @default("SCHEDULED")
+  noShowCharged     Boolean      @default(false)
   note              String?
 
   commission Commission?
+}
+
+/// Yêu cầu lịch tập (BR-34): hội viên và lễ tân thương lượng khung giờ PT cố định.
+/// status: PENDING (chờ phòng gym) | OFFERED (phòng gym đề nghị giờ khác, chờ hội viên) | ACCEPTED | REJECTED | WITHDRAWN | CLOSED
+/// Các cột khung giờ là phương án đang nằm trên bàn; mọi lượt trao đổi nằm ở PtScheduleTurn.
+model PtScheduleRequest {
+  id                 Int          @id @default(autoincrement())
+  subscriptionId     Int
+  subscription       Subscription @relation(fields: [subscriptionId, memberId], references: [id, memberId])
+  memberId           Int
+  member             Member       @relation(fields: [memberId], references: [id])
+  status             String       @default("PENDING")
+  weekdays           String
+  startTime          String
+  durationMin        Int
+  trainerId          Int
+  trainer            Employee     @relation(fields: [trainerId], references: [id])
+  fromDate           DateTime
+  /// Tăng 1 mỗi khi phương án đổi. Bấm đồng ý phải kèm đúng version đang xem, nên không đồng ý nhầm phương án vừa bị sửa.
+  version            Int          @default(1)
+  /// = subscriptionId khi yêu cầu còn mở, NULL khi đã đóng: CSDL chặn hai yêu cầu mở cho một gói (giống CheckIn.openDay)
+  openSubscriptionId Int?         @unique
+  createdAt          DateTime     @default(now())
+  updatedAt          DateTime     @updatedAt
+
+  turns PtScheduleTurn[]
+
+  @@index([memberId])
+  @@index([status])
+}
+
+/// Một lượt trao đổi (chỉ thêm). side: MEMBER | STAFF. action: PROPOSE | NOTE | ACCEPT | REJECT | WITHDRAW | CLOSE
+model PtScheduleTurn {
+  id        Int               @id @default(autoincrement())
+  requestId Int
+  request   PtScheduleRequest @relation(fields: [requestId], references: [id])
+  at        DateTime          @default(now())
+  side      String
+  actorName String
+  action    String
+  /// Mô tả phương án tại lượt này, ví dụ "Thứ 2, 4, 6 lúc 18:00 (60 phút), HLV Nam, từ 05/01/2027"
+  proposal  String?
+  note      String?
+
+  @@index([requestId])
 }
 
 // ---------- Hoa hồng & lương ----------

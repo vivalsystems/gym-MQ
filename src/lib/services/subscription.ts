@@ -6,6 +6,9 @@ import { nextCode } from "./codes";
 import { assertBiz } from "./errors";
 import { createPaymentTx } from "./payment";
 import { isUniqueViolation, lockRow, runTx } from "./concurrency";
+import { closeForCancelledSubTx } from "./pt-request";
+import { applyPatternTx, type PlanResult } from "./pt-schedule";
+import type { PtPattern } from "../pt-pattern";
 
 /** Tổng đã thu (chỉ phiếu VALID) của một đăng ký. BR-04 */
 export async function paidAmount(subscriptionId: number, client: Tx | typeof db = db) {
@@ -71,6 +74,8 @@ export type CreateSubscriptionInput = {
   createdAt?: Date; // dùng cho dữ liệu mẫu
   /** Khóa chống gửi lặp do form sinh (BR-24). */
   requestKey?: string | null;
+  /** Lịch PT cố định chọn lúc bán (BR-33): phải xếp đủ số buổi trong hạn, không đủ thì không bán. */
+  ptPattern?: PtPattern | null;
 };
 
 export async function createSubscriptionTx(tx: Tx, input: CreateSubscriptionInput) {
@@ -95,6 +100,7 @@ export async function createSubscriptionTx(tx: Tx, input: CreateSubscriptionInpu
     `Giảm giá tối đa ${Math.round(maxRate * 100)}% giá niêm yết`,
   );
   if (pkg.type === "PT") assertBiz(input.trainerId, "Gói PT bắt buộc chọn huấn luyện viên");
+  assertBiz(!input.ptPattern || pkg.type === "PT", "Chỉ gói PT mới có lịch tập cố định");
 
   const finalAmount = pkg.price - input.discount; // BR-03
   assertBiz(input.initialPayment >= 0 && input.initialPayment <= finalAmount, "Số tiền thu ngay không hợp lệ");
@@ -132,7 +138,11 @@ export async function createSubscriptionTx(tx: Tx, input: CreateSubscriptionInpu
       note: "Thu khi đăng ký",
     });
   }
-  return sub;
+  let plan: PlanResult | null = null;
+  if (input.ptPattern && input.trainerId) {
+    plan = await applyPatternTx(tx, { subscriptionId: sub.id, pattern: input.ptPattern, trainerId: input.trainerId, fromDate: startDate, requireFull: true });
+  }
+  return { ...sub, plan };
 }
 
 export async function createSubscription(input: CreateSubscriptionInput) {
@@ -153,5 +163,8 @@ export async function cancelSubscription(id: number) {
     const used = await tx.checkIn.count({ where: { subscriptionId: id } });
     assertBiz(used === 0, "Đăng ký đã có lượt check-in, không thể hủy");
     await tx.subscription.update({ where: { id }, data: { status: "CANCELLED" } });
+    // Trả lại giờ của HLV: buổi PT chưa tập của gói bị hủy không còn giữ chỗ
+    await tx.ptSession.updateMany({ where: { subscriptionId: id, status: "SCHEDULED" }, data: { status: "CANCELLED", note: "Hủy đăng ký gói" } });
+    await closeForCancelledSubTx(tx, id);
   });
 }

@@ -34,6 +34,9 @@ ngay: 20/12/2026
 | UC22 | Kích hoạt và sử dụng cổng hội viên | Hội viên; Lễ tân (cấp mã, khóa) | M12 |
 | UC23 | Check-in bằng mã QR | Hội viên, Lễ tân | M05, M12 |
 | UC24 | Tự đặt và hủy chỗ lớp | Hội viên | M12 |
+| UC25 | Lập và đổi lịch PT cố định | Lễ tân, Quản lý | M06 |
+| UC26 | Thương lượng yêu cầu lịch tập | Hội viên, Lễ tân | M06, M12 |
+| UC27 | Báo nghỉ buổi PT | Hội viên, Lễ tân, HLV | M06, M12 |
 
 ## 2. Sơ đồ use case tổng quát
 
@@ -71,15 +74,18 @@ flowchart LR
     UC22((UC22 Cổng hội viên))
     UC23((UC23 Check-in QR))
     UC24((UC24 Tự đặt lớp))
+    UC25((UC25 Lịch PT cố định))
+    UC26((UC26 Yêu cầu lịch tập))
+    UC27((UC27 Báo nghỉ buổi PT))
   end
 
-  LT --- UC01 & UC02 & UC04 & UC05 & UC07 & UC09 & UC10 & UC17 & UC18 & UC22 & UC23
-  HLV --- UC01 & UC09 & UC10 & UC13
+  LT --- UC01 & UC02 & UC04 & UC05 & UC07 & UC09 & UC10 & UC17 & UC18 & UC22 & UC23 & UC25 & UC26 & UC27
+  HLV --- UC01 & UC09 & UC10 & UC13 & UC27
   KT --- UC01 & UC05 & UC06 & UC12 & UC13 & UC14 & UC15 & UC18
   SL --- UC01 & UC13
-  QL --- UC01 & UC02 & UC03 & UC04 & UC06 & UC08 & UC11 & UC12 & UC14 & UC15 & UC16 & UC17 & UC18 & UC19
+  QL --- UC01 & UC02 & UC03 & UC04 & UC06 & UC08 & UC11 & UC12 & UC14 & UC15 & UC16 & UC17 & UC18 & UC19 & UC25
   KH --- UC20
-  HV --- UC22 & UC23 & UC24
+  HV --- UC22 & UC23 & UC24 & UC26 & UC27
   classDef actor fill:#fff,stroke:#333
 ```
 
@@ -112,7 +118,7 @@ Quan hệ include: UC04 «include» UC05 (thu tiền ngay khi đăng ký, tùy c
 
 ### UC10. Đặt lịch và xác nhận buổi PT
 - **Luồng chính (đặt lịch):** chọn đăng ký gói PT còn buổi → chọn thời gian, thời lượng → hệ thống kiểm tra HLV không trùng lịch (BR-09) → tạo buổi SCHEDULED.
-- **Luồng chính (xác nhận):** HLV/lễ tân chọn buổi → "Hoàn thành" → hệ thống tăng số buổi đã dùng, sinh hoa hồng PT (BR-11), nếu hết buổi thì đăng ký chuyển EXPIRED. Có thể đánh dấu CANCELLED/NO_SHOW (không trừ buổi).
+- **Luồng chính (xác nhận):** HLV/lễ tân chọn buổi → "Hoàn thành" → hệ thống tăng số buổi đã dùng, sinh hoa hồng PT (BR-11), nếu hết buổi thì đăng ký chuyển EXPIRED. Phòng gym hủy hoặc hội viên báo nghỉ trước hạn thì không trừ buổi; vắng không báo trước thì trừ theo tham số (BR-35).
 
 ### UC14. Lập và duyệt bảng lương
 - **Luồng chính:** Kế toán chọn kỳ YYYY-MM → hệ thống lấy tham số hiệu lực tại ngày cuối kỳ, tổng hợp chấm công và hoa hồng từng nhân viên đang làm việc → tạo bảng lương DRAFT. Kế toán có thể "Tính lại". Quản lý bấm "Duyệt" → APPROVED, khóa chỉnh sửa.
@@ -149,3 +155,16 @@ Quan hệ include: UC04 «include» UC05 (thu tiền ngay khi đăng ký, tùy c
 ### UC24. Tự đặt và hủy chỗ lớp
 - **Luồng chính:** hội viên mở Đặt lớp → xem lớp trong số ngày được đặt trước, số chỗ còn → "Đặt chỗ" → hệ thống kiểm BR-10 và BR-32 → lớp hiện trong Lịch sắp tới.
 - **Luồng thay thế:** hết chỗ, chồng giờ lớp đã đặt, gói không còn hiệu lực vào ngày học → từ chối kèm lý do; hủy sát giờ lớp → nút Hủy không hiện, hội viên gọi lễ tân.
+
+### UC25. Lập và đổi lịch PT cố định
+- **Luồng chính:** lễ tân bán gói PT (UC04), chọn các thứ, giờ, thời lượng → "Kiểm tra HLV rảnh" → hệ thống chỉ liệt kê HLV xếp được khung đó, kèm ngày vướng và giờ khác còn rảnh → chọn HLV, lưu → hệ thống sinh đủ số buổi (BR-33).
+- **Đổi giữa khóa:** ở chi tiết đăng ký, chọn "Đổi khung giờ" → các buổi chưa tập chuyển sang khung mới.
+- **Luồng thay thế:** khung giờ không đủ chỗ cho số buổi trong hạn gói → không lưu, đề nghị thêm thứ, đổi giờ hoặc HLV; một ngày cần tập giờ khác → "Dời" riêng buổi đó.
+
+### UC26. Thương lượng yêu cầu lịch tập
+- **Luồng chính:** hội viên mở Lịch PT trên cổng, chọn khung giờ, HLV, ghi chú → "Gửi yêu cầu" → lễ tân mở Yêu cầu lịch tập, xem HLV rảnh hay vướng → đồng ý, từ chối kèm lý do, hoặc đề nghị giờ khác → hội viên đồng ý hoặc gửi lại → bên được hỏi đồng ý thì lịch được xếp (BR-34).
+- **Luồng thay thế:** phương án vừa bị sửa → báo tải lại; hội viên rút yêu cầu; gói bị hủy → yêu cầu tự đóng.
+
+### UC27. Báo nghỉ buổi PT
+- **Luồng chính:** hội viên bấm "Báo nghỉ" (hoặc nhân viên bấm "HV báo nghỉ") trước hạn → buổi hủy, không trừ, có buổi bù cuối lịch nếu gói có lịch cố định (BR-35).
+- **Luồng thay thế:** quá hạn → nút không hiện; hội viên không đến thì HLV hoặc lễ tân ghi "Vắng", gói bị trừ một buổi.

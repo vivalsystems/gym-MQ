@@ -18,5 +18,6 @@ Mỗi ADR ghi **một** quyết định thiết kế: bối cảnh, quyết đ�
 | [ADR-012](ADR-012-bao-cao-giu-chan.md) | Báo cáo giữ chân: tính lúc xem, ngưỡng trong bảng tham số | BR-29 | Chấp nhận 23/12/2026 |
 | [ADR-013](ADR-013-doanh-thu-chua-thuc-hien.md) | Doanh thu chưa thực hiện: tính lại từ dữ liệu gốc, không lưu bút toán phân bổ | BR-30 | Chấp nhận 23/12/2026 |
 | [ADR-014](ADR-014-quy-mo-du-lieu-va-do-tai.md) | Quy mô dữ liệu: đo tải trong repo, số tham số SQL không tăng theo dữ liệu | — | Chấp nhận 23/12/2026 |
+| [ADR-015](ADR-015-lich-pt-co-dinh-va-yeu-cau-lich.md) | Lịch PT cố định, yêu cầu lịch tập, trừ buổi khi vắng không báo trước | BR-33, BR-34, BR-35 | Chấp nhận 29/12/2026 |
 
 Mẫu một ADR: `Bối cảnh → Quyết định → Phương án đã cân nhắc → Hệ quả → Truy vết`. ADR đã chấp nhận không sửa nội dung; quyết định thay đổi thì viết ADR mới và ghi "Thay thế ADR-xxx".

@@ -7,6 +7,7 @@ import { Icon } from "./icons";
 const TABS = [
   { href: "/hoi-vien", label: "Thẻ QR", icon: "qr-code" },
   { href: "/hoi-vien/lop-nhom", label: "Đặt lớp", icon: "calendar-days" },
+  { href: "/hoi-vien/lich-pt", label: "Lịch PT", icon: "dumbbell" },
   { href: "/hoi-vien/goi-tap", label: "Gói của tôi", icon: "ticket" },
 ];
 

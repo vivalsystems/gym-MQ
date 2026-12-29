@@ -20,6 +20,9 @@ export async function addSettingAction(_: ActionState, fd: FormData): Promise<Ac
     const d = schema.parse(formObject(fd));
     if (d.key === "WORK_START_TIME") assertBiz(/^\d{2}:\d{2}$/.test(d.value), "Giờ có dạng HH:MM");
     else if (d.key !== "GYM_NAME") assertBiz(!Number.isNaN(Number(d.value)), "Giá trị phải là số (tỷ lệ dùng dấu chấm, ví dụ 0.05)");
+    if (d.key === "PT_NO_SHOW_CHARGE") assertBiz(["0", "1"].includes(d.value), "Chỉ nhận 1 (có trừ buổi) hoặc 0 (không trừ)");
+    if (d.key === "PT_NO_SHOW_COMMISSION_SHARE") assertBiz(Number(d.value) >= 0 && Number(d.value) <= 1, "Nhập từ 0 đến 1, ví dụ 0.5 là một nửa hoa hồng");
+    if (d.key === "PT_ABSENCE_NOTICE_HOURS") assertBiz(Number(d.value) >= 0, "Số giờ không được âm");
     const prev = await db.setting.findFirst({ where: { key: d.key }, orderBy: { effectiveFrom: "desc" } });
     await db.setting.create({
       data: { key: d.key, value: d.value, unit: prev?.unit, description: prev?.description ?? d.key, effectiveFrom: parseDateInput(d.effectiveFrom) },

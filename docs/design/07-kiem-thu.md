@@ -55,6 +55,9 @@ Công cụ: trình chạy kiểm thử có sẵn của Node.js (`node:test`, `no
 | Giữ chân | Thời gian chờ, mốc hiệu lực tham số | BR-29 | Gói hết 31/05: ngày 15/06 "Đang chờ", ngày 16/06 "Không gia hạn"; đổi tham số từ 01/12 không đổi số liệu tháng 10 |
 | Giữ chân | Mức nguy cơ | BR-29 | Nghỉ 6 ngày: không; 7 và 13 ngày: trung bình; 14 ngày: cao; tần suất giảm đúng 50%: trung bình |
 | Giữ chân | Không báo nhầm | BR-29 | Người mới, đang bảo lưu, vừa hết bảo lưu, có buổi PT gần đây: không vào danh sách |
+| Lịch PT | Lịch cố định (11 ca) | BR-33, BR-01, BR-18, BR-27 | Gói 6 buổi, 2 thứ: sinh đúng 6 buổi; HLV vướng 1 ngày: báo ngày đó, dời sang ngày sau; khung không đủ chỗ: không bán; đổi khung giữa khóa: buổi đã tập và buổi trong 12 giờ tới giữ nguyên; bảo lưu 7 ngày: các buổi tự dời |
+| Lịch PT | Vắng, báo nghỉ (4 ca) | BR-35, BR-30 | Báo đúng 12 giờ trước: không trừ, có buổi bù; trễ hơn: từ chối; vắng: trừ 1 buổi, hoa hồng 300.000 × 40% = 120.000 đ, tham số 0.5 thì 60.000 đ; tắt trừ buổi: gói giữ nguyên |
+| Lịch PT | Yêu cầu lịch tập (3 ca) | BR-34, BR-25 | Đủ vòng gửi, đề nghị, gửi lại, đồng ý; đồng ý phương án cũ bị từ chối; hội viên khác không đọc, không thao tác được |
 
 ## 2. Kiểm thử chức năng end-to-end
 
@@ -94,6 +97,9 @@ Môi trường lần chạy: Node.js 22, Next.js 16.5.3, SQLite, Chrome; ngày 2
 | TC29d | Lễ tân khóa cổng khi hội viên đang mở phiên | BR-28 | Hội viên bị chuyển về trang đăng nhập ở lần tải trang kế tiếp | Đạt |
 | TC30 | Quản lý mở Báo cáo, vào Giữ chân hội viên | BR-29, SC18b | Có tỷ lệ gia hạn; danh sách nguy cơ xếp mức cao trước; lễ tân bị chặn | Đạt |
 | TC31 | Kế toán mở báo cáo doanh thu chưa thực hiện từ trang Báo cáo; lễ tân mở cùng địa chỉ | BR-30, SC18c | Nhãn đối chiếu "Khớp"; thực thu trong kỳ bằng số của báo cáo BR-17; lễ tân bị chặn | Đạt |
+| TC32 | Lễ tân bán gói PT 12 buổi, khung Thứ 2, 4, 6 lúc 13:00 | UC25, BR-33 | Gợi ý HLV rảnh; sinh đủ 12 buổi | Đạt |
+| TC33 | Hội viên xin 14:00, lễ tân đề nghị 12:00, hội viên đồng ý | UC26, BR-34 | Các buổi chưa tập chuyển sang 12:00 | Đạt |
+| TC33b | Hội viên báo nghỉ buổi cuối | UC27, BR-35 | Không trừ buổi, có buổi bù | Đạt |
 
 Kiểm tra bổ sung: `npm run build` không lỗi kiểu (TypeScript strict), `eslint` không cảnh báo; 17 trang chính tải mã 200, không lỗi JavaScript phía trình duyệt; cài mới từ repo (`git clone` → `npm install` → `npm run setup` → `npm run build`) thành công.
 

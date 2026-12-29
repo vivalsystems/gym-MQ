@@ -18,7 +18,8 @@ import {
 } from "../src/lib/dates";
 import { createSubscriptionTx, syncSubscriptionStatuses } from "../src/lib/services/subscription";
 import { createPayment } from "../src/lib/services/payment";
-import { completePtSession, createPtSession, setPtStatus } from "../src/lib/services/schedule";
+import { cancelPtSession, completePtSession, createPtSession, markPtNoShow } from "../src/lib/services/schedule";
+import { submitRequest } from "../src/lib/services/pt-request";
 import { saveAttendance } from "../src/lib/services/attendance";
 import { approvePayroll, computePayroll } from "../src/lib/services/payroll";
 
@@ -46,6 +47,8 @@ async function clear() {
   await db.payrollItem.deleteMany();
   await db.payroll.deleteMany();
   await db.commission.deleteMany();
+  await db.ptScheduleTurn.deleteMany();
+  await db.ptScheduleRequest.deleteMany();
   await db.ptSession.deleteMany();
   await db.classBooking.deleteMany();
   await db.classSession.deleteMany();
@@ -107,6 +110,9 @@ async function seedSettings() {
     ["QR_TTL_SECONDS", "60", "giây", "Thời hạn của một mã QR check-in trên cổng hội viên"],
     ["SELF_BOOKING_DAYS_AHEAD", "7", "ngày", "Hội viên tự đặt lớp trước tối đa bao nhiêu ngày"],
     ["SELF_CANCEL_HOURS", "2", "giờ", "Hội viên tự hủy chỗ muộn nhất trước giờ lớp bắt đầu"],
+    ["PT_ABSENCE_NOTICE_HOURS", "12", "giờ", "Hội viên báo nghỉ buổi PT trước giờ tập ít nhất bao nhiêu giờ thì không bị trừ buổi"],
+    ["PT_NO_SHOW_CHARGE", "1", "1 = có, 0 = không", "Hội viên vắng buổi PT không báo trước thì trừ một buổi của gói"],
+    ["PT_NO_SHOW_COMMISSION_SHARE", "1", "tỷ lệ", "Phần hoa hồng PT được hưởng cho buổi hội viên vắng bị trừ (1 = đủ như buổi dạy, 0.5 = một nửa, 0 = không)"],
   ];
   for (const [key, value, unit, description] of rows) {
     await db.setting.create({ data: { key, value, unit, description, effectiveFrom: from } });
@@ -141,6 +147,26 @@ async function seedPortalAccounts() {
   const passwordHash = await bcrypt.hash("123456", 10);
   for (const m of list) await db.memberAccount.create({ data: { memberId: m.id, passwordHash } });
   return list.map((m) => m.code);
+}
+
+/**
+ * Yêu cầu lịch tập mẫu (BR-34): hội viên có gói PT còn nhiều buổi xin tập cố định Thứ 2, 4, 6 lúc 18:00.
+ * Không gọi rand() và không phát sinh tiền, nên các số liệu mẫu khác giữ nguyên.
+ */
+async function seedPtRequest() {
+  const subs = await db.subscription.findMany({
+    where: { status: "ACTIVE", packageType: "PT", endDate: { gte: addDays(T, 21) } },
+    include: { member: { include: { portalAccount: true } } },
+    orderBy: { id: "asc" },
+  });
+  const sub = subs.sort((a, b) => (b.sessionsTotal! - b.sessionsUsed) - (a.sessionsTotal! - a.sessionsUsed))[0];
+  if (!sub?.trainerId || sub.sessionsUsed >= sub.sessionsTotal!) return null;
+  if (!sub.member.portalAccount) await db.memberAccount.create({ data: { memberId: sub.memberId, passwordHash: await bcrypt.hash("123456", 10) } });
+  await submitRequest({
+    memberId: sub.memberId, subscriptionId: sub.id, actorName: sub.member.fullName, trainerId: sub.trainerId, fromDate: addDays(T, 1),
+    pattern: { weekdays: [1, 3, 5], startTime: "18:00", durationMin: 60 }, note: "Thứ 6 em có thể trễ 15 phút",
+  });
+  return sub.member.code;
 }
 
 async function seedEmployees() {
@@ -356,7 +382,8 @@ async function main() {
           count++;
           if (startAt < new Date()) {
             if (chance(0.92)) await completePtSession(pt.id);
-            else await setPtStatus(pt.id, chance(0.5) ? "NO_SHOW" : "CANCELLED");
+            else if (chance(0.5)) await markPtNoShow(pt.id);
+            else await cancelPtSession(pt.id, "GYM");
           }
         } catch {
           // Trùng lịch HLV: bỏ qua khung giờ này
@@ -417,6 +444,7 @@ async function main() {
   await seedRiskMembers();
 
   const portal = await seedPortalAccounts();
+  const ptDemo = await seedPtRequest();
 
   const counts = {
     members: await db.member.count(),
@@ -429,6 +457,7 @@ async function main() {
   console.log("Hoàn tất:", counts);
   console.log("Tài khoản demo (mật khẩu 123456): admin, letan, ketoan, pt1, sale1");
   console.log(`Cổng hội viên /hoi-vien (mật khẩu 123456): ${portal.join(", ")}`);
+  if (ptDemo) console.log(`Hội viên có gói PT và một yêu cầu lịch tập đang chờ (mật khẩu 123456): ${ptDemo}`);
 }
 
 /**

@@ -4,10 +4,15 @@ import { requireSession } from "@/lib/auth";
 import { addDays, parseDateInput, toDateInput, today } from "@/lib/dates";
 import { fmtDate, fmtTime } from "@/lib/format";
 import { SESSION_STATUS_LABEL } from "@/lib/constants";
-import { ACTION_ROLES } from "@/lib/permissions";
+import { ACTION_ROLES, canAccess } from "@/lib/permissions";
+import { pendingRequestCount } from "@/lib/services/pt-request";
+import { getNumber } from "@/lib/settings";
 import { ActionForm } from "@/components/action-form";
 import { Badge, Card, Field, FilterBar, PageHeader, Table, inputCls, td } from "@/components/ui";
+import { describePattern, subPattern } from "@/lib/pt-pattern";
 import { ptStatusAction } from "./actions";
+
+const pat = (s: Parameters<typeof subPattern>[0]) => { const p = subPattern(s); return p ? describePattern(p) : "—"; };
 
 export default async function PtPage({ searchParams }: PageProps<"/pt">) {
   const session = await requireSession();
@@ -19,7 +24,8 @@ export default async function PtPage({ searchParams }: PageProps<"/pt">) {
   const canSubstitute = (ACTION_ROLES.trainerSubstitute as readonly string[]).includes(session.role);
   const now = new Date();
   const trainerId = isTrainer ? (session.employeeId ?? -1) : typeof sp.trainer === "string" && sp.trainer ? Number(sp.trainer) : undefined;
-  const [list, trainers, ptSubs] = await Promise.all([
+  const canNegotiate = canAccess(session.role, "/yeu-cau-lich");
+  const [list, trainers, ptSubs, noticeHours, charge, waiting] = await Promise.all([
     db.ptSession.findMany({
       where: { startAt: { gte: from, lt: addDays(from, days) }, trainerId },
       include: { member: true, trainer: true, originalTrainer: true, subscription: true },
@@ -31,10 +37,16 @@ export default async function PtPage({ searchParams }: PageProps<"/pt">) {
       include: { member: true, trainer: true },
       orderBy: { endDate: "asc" },
     }),
+    getNumber("PT_ABSENCE_NOTICE_HOURS"),
+    getNumber("PT_NO_SHOW_CHARGE").then((v) => v === 1),
+    canNegotiate ? pendingRequestCount() : 0,
   ]);
   return (
     <div>
-      <PageHeader title="Lịch PT 1-1" subtitle={`${fmtDate(from)} – ${fmtDate(addDays(from, days - 1))}. Xác nhận "Hoàn thành" sẽ trừ buổi và sinh hoa hồng PT.`} />
+      <PageHeader title="Lịch PT 1-1" subtitle={`${fmtDate(from)} – ${fmtDate(addDays(from, days - 1))}. Xác nhận "Hoàn thành" sẽ trừ buổi và sinh hoa hồng PT. Vắng không báo trước ${noticeHours} giờ: ${charge ? "trừ 1 buổi" : "không trừ buổi"}.`} />
+      {waiting > 0 && (
+        <p className="mb-4 rounded-lg bg-amber-50 px-4 py-3 text-sm text-amber-800">Có {waiting} yêu cầu lịch tập của hội viên đang chờ trả lời. <Link href="/yeu-cau-lich" className="font-medium underline">Xem yêu cầu</Link></p>
+      )}
       <Card>
         <FilterBar>
           <Field label="Từ ngày"><input type="date" name="from" defaultValue={fromS} className={inputCls} /></Field>
@@ -55,13 +67,18 @@ export default async function PtPage({ searchParams }: PageProps<"/pt">) {
               <td className={td}><Link href={`/subscriptions/${p.subscriptionId}`} className="text-blue-700 hover:underline">{p.member.fullName}</Link></td>
               <td className={td}>{p.trainer.fullName}{p.originalTrainer && <span className="block text-xs text-amber-700">dạy thay cho {p.originalTrainer.fullName}</span>}</td>
               <td className={td}>{p.subscription.sessionsUsed}/{p.subscription.sessionsTotal}</td>
-              <td className={td}><Badge status={p.status}>{SESSION_STATUS_LABEL[p.status]}</Badge></td>
+              <td className={td}><Badge status={p.status}>{SESSION_STATUS_LABEL[p.status]}</Badge>{p.noShowCharged && <span className="block text-xs text-slate-500">trừ 1 buổi</span>}</td>
               <td className={td}>
                 {p.status === "SCHEDULED" && (
-                  <div className="flex gap-1">
+                  <div className="flex flex-wrap gap-1">
                     <ActionForm action={ptStatusAction.bind(null, p.id, "DONE")} submitLabel="Hoàn thành" inline>{null}</ActionForm>
-                    <ActionForm action={ptStatusAction.bind(null, p.id, "NO_SHOW")} submitLabel="Vắng" variant="secondary" inline>{null}</ActionForm>
-                    <ActionForm action={ptStatusAction.bind(null, p.id, "CANCELLED")} submitLabel="Hủy" variant="secondary" inline>{null}</ActionForm>
+                    {p.startAt <= now && (
+                      <ActionForm action={ptStatusAction.bind(null, p.id, "NO_SHOW")} submitLabel="Vắng" variant="secondary" confirm={charge ? "Ghi hội viên vắng không báo trước? Gói sẽ bị trừ 1 buổi." : undefined} inline>{null}</ActionForm>
+                    )}
+                    {p.startAt.getTime() - now.getTime() >= noticeHours * 3_600_000 && (
+                      <ActionForm action={ptStatusAction.bind(null, p.id, "NOTICE")} submitLabel="HV báo nghỉ" variant="secondary" inline>{null}</ActionForm>
+                    )}
+                    <ActionForm action={ptStatusAction.bind(null, p.id, "CANCELLED")} submitLabel="Phòng gym hủy" variant="secondary" confirm="Phòng gym hủy buổi này? Hội viên không bị trừ buổi." inline>{null}</ActionForm>
                     {canSubstitute && p.startAt > now && (
                       <Link href={`/day-thay?trainer=${p.trainerId}&from=${toDateInput(p.startAt)}&to=${toDateInput(p.startAt)}`} className="self-center text-xs text-blue-700 hover:underline">Đổi HLV</Link>
                     )}
@@ -73,11 +90,12 @@ export default async function PtPage({ searchParams }: PageProps<"/pt">) {
         </Table>
       </Card>
       <Card title="Gói PT đang hiệu lực (đặt lịch tại trang chi tiết đăng ký)" className="mt-4">
-        <Table head={["Đăng ký", "Hội viên", "HLV", "Đã dùng", "Hết hạn"]} empty={ptSubs.length === 0}>
+        <Table head={["Đăng ký", "Hội viên", "HLV", "Lịch cố định", "Đã dùng", "Hết hạn"]} empty={ptSubs.length === 0}>
           {ptSubs.map((s) => (
             <tr key={s.id}>
               <td className={td}><Link href={`/subscriptions/${s.id}`} className="text-blue-700 hover:underline">{s.code}</Link></td>
               <td className={td}>{s.member.fullName}</td><td className={td}>{s.trainer?.fullName}</td>
+              <td className={td}>{pat(s)}</td>
               <td className={td}>{s.sessionsUsed}/{s.sessionsTotal}</td><td className={td}>{fmtDate(s.endDate)}</td>
             </tr>
           ))}

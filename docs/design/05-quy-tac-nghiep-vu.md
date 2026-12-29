@@ -76,14 +76,14 @@ Ký hiệu `[THAM_SO]` là tham số đọc từ bảng `Setting` theo ngày hi�
 - **BR-30 Doanh thu chưa thực hiện.** Báo cáo quản trị đứng cạnh BR-17, không thay thế. Tại ngày chốt D (cuối tháng; tháng hiện tại là hôm nay), với mỗi đăng ký chưa hủy:
 
   `Đã thực hiện = finalAmount × số ngày đã dùng ÷ durationDays` (gói thời hạn, không tính ngày bảo lưu)
-  `Đã thực hiện = finalAmount × số buổi DONE ÷ sessionsTotal` (gói PT)
+  `Đã thực hiện = finalAmount × số buổi DONE hoặc vắng bị trừ (BR-35) ÷ sessionsTotal` (gói PT)
   `Chưa thực hiện = max(0, Đã thu − Đã thực hiện)`; `Đã dùng, chưa thu tiền = max(0, Đã thực hiện − Đã thu)`
 
   Từ ngày kết thúc gói, Đã thực hiện = finalAmount (buổi PT không dùng ghi nhận nốt). Làm tròn trên số lũy kế; doanh thu thực hiện của kỳ = lũy kế cuối kỳ − lũy kế đầu kỳ. Phiếu thu hủy bị loại ở mọi kỳ. Căn cứ và các trường hợp: ADR-013.
 
 ## 8. Bảo lưu gói, phiếu thu, nhật ký
 
-- **BR-18 Bảo lưu gói.** Kỳ bảo lưu [từ ngày, đến ngày] tính cả hai đầu; khi tạo, ngày kết thúc gói lùi thêm đúng số ngày bảo lưu. Ràng buộc: bắt đầu từ hôm nay trở đi và trong thời hạn gói; mỗi lần ≥ `FREEZE_MIN_DAYS` ngày; tổng số ngày ≤ `FREEZE_MAX_DAYS`; số lần ≤ `FREEZE_MAX_TIMES`; không chồng kỳ khác; không còn buổi PT đã xếp trong kỳ. Trong kỳ bảo lưu, gói ở trạng thái FROZEN: không check-in được, không xếp được buổi PT. Kết thúc sớm: kỳ chưa bắt đầu thì hủy và trả lại toàn bộ số ngày; kỳ đang diễn ra thì chốt đến hôm qua và trả lại số ngày chưa dùng (ngày kết thúc gói lùi lại tương ứng).
+- **BR-18 Bảo lưu gói.** Kỳ bảo lưu [từ ngày, đến ngày] tính cả hai đầu; khi tạo, ngày kết thúc gói lùi thêm đúng số ngày bảo lưu. Ràng buộc: bắt đầu từ hôm nay trở đi và trong thời hạn gói; mỗi lần ≥ `FREEZE_MIN_DAYS` ngày; tổng số ngày ≤ `FREEZE_MAX_DAYS`; số lần ≤ `FREEZE_MAX_TIMES`; không chồng kỳ khác; không còn buổi PT đã xếp trong kỳ (gói có lịch PT cố định thì các buổi trong kỳ tự dời, BR-33). Trong kỳ bảo lưu, gói ở trạng thái FROZEN: không check-in được, không xếp được buổi PT. Kết thúc sớm: kỳ chưa bắt đầu thì hủy và trả lại toàn bộ số ngày; kỳ đang diễn ra thì chốt đến hôm qua và trả lại số ngày chưa dùng (ngày kết thúc gói lùi lại tương ứng).
 - **BR-19 Nhật ký thao tác.** Mọi thao tác ghi dữ liệu, đăng nhập, đăng nhập sai và in phiếu thu đều ghi một dòng `AuditLog` (người, vai trò, hành động, đối tượng, nội dung, IP). Nhật ký chỉ thêm, không có chức năng sửa/xóa; chỉ quản lý được xem. Lỗi ghi nhật ký không làm hỏng thao tác chính.
 - **BR-20 Phiếu thu in.** Phiếu thu in (SC20) là **chứng từ nội bộ** xác nhận đã nhận tiền, ghi số tiền bằng số và bằng chữ, không thay thế hóa đơn. Việc xuất hóa đơn (nếu phòng gym phải xuất) làm trên phần mềm hóa đơn điện tử riêng, ngoài phạm vi đồ án; chúng tôi chưa đối chiếu mẫu phiếu này với mẫu chứng từ kế toán theo chế độ kế toán doanh nghiệp đang áp dụng.
 - **BR-21 Phạm vi dữ liệu của nhân viên kinh doanh.** Vai trò SALES chỉ xem đăng ký gói do mình bán (theo `saleEmployeeId`), hoa hồng và phiếu lương của mình; không xem phiếu thu, công nợ toàn phòng, báo cáo doanh thu.
@@ -95,6 +95,9 @@ Ký hiệu `[THAM_SO]` là tham số đọc từ bảng `Setting` theo ngày hi�
   - Nguy cơ cao: số ngày nghỉ ≥ `[RISK_ABSENT_DAYS_HIGH]`. Nguy cơ trung bình: số ngày nghỉ ≥ `[RISK_ABSENT_DAYS_MEDIUM]`, hoặc `tần suất gần đây ≤ tần suất trước đó × (1 − [RISK_DROP_RATE])`, với tần suất gần đây tính trên `[RISK_RECENT_DAYS]` ngày, tần suất trước đó trên tối đa `[RISK_BASELINE_DAYS]` ngày liền trước. Chỉ đếm ngày được quyền tập, không tính ngày bảo lưu. Chi tiết: ADR-012.
 - **BR-31 Mã QR check-in.** Mã QR trên cổng có chữ ký, hết hạn sau `QR_TTL_SECONDS` giây; mã sai chữ ký, hết hạn, hoặc của tài khoản cổng đã khóa bị từ chối. Mã hợp lệ thì check-in theo đúng BR-07, BR-08.
 - **BR-32 Hội viên tự đặt, tự hủy lớp.** Ngoài BR-10: lớp chưa bắt đầu và trong `SELF_BOOKING_DAYS_AHEAD` ngày tới; không chồng giờ với lớp khác đã đặt; tự hủy được khi còn ít nhất `SELF_CANCEL_HOURS` giờ trước giờ lớp. Lễ tân đặt hoặc hủy hộ không bị các điều kiện thêm này.
+- **BR-33 Lịch PT cố định.** Khung giờ gồm các thứ trong tuần, giờ bắt đầu, thời lượng. Hệ thống sinh đủ `sessionsTotal − sessionsUsed` buổi trong hạn gói; ngày vướng (HLV hoặc hội viên có lịch khác, bảo lưu, buổi đã hủy) được báo riêng và dời sang ngày kế tiếp của khung. Bán gói kèm khung giờ phải xếp đủ số buổi. Đổi khung giữa khóa: buổi đã tập và buổi trong `[PT_ABSENCE_NOTICE_HOURS]` giờ tới giữ nguyên, các buổi chưa tập khác chuyển sang khung mới. Chi tiết: ADR-015.
+- **BR-34 Yêu cầu lịch tập.** Hội viên có gói PT đang hiệu lực gửi khung giờ mong muốn trên cổng; lễ tân đồng ý, từ chối (bắt buộc lý do) hoặc đề nghị giờ khác; hội viên đồng ý hoặc gửi lại. Chỉ bên đang được hỏi mới đồng ý được, và phải đúng phương án mới nhất. Đồng ý thì lịch được xếp ngay theo BR-33. Mỗi gói tối đa một yêu cầu đang mở; mọi lượt trao đổi được lưu.
+- **BR-35 Vắng buổi PT.** Hội viên báo nghỉ trước giờ tập ít nhất `[PT_ABSENCE_NOTICE_HOURS]` giờ: buổi hủy, không trừ. Vắng không báo trước: trừ một buổi nếu `[PT_NO_SHOW_CHARGE] = 1`, và `Hoa hồng PT = Đơn giá buổi × [PT_COMMISSION_RATE] × [PT_NO_SHOW_COMMISSION_SHARE]`. Tham số lấy tại ngày của buổi tập. Phòng gym hủy thì không trừ. Gói có lịch cố định thì buổi hủy tự có buổi bù cuối lịch.
 
 ## 9. Các câu hỏi thiết kế đã chốt
 

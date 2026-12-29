@@ -74,6 +74,8 @@ Ngoài phạm vi (nêu trong phần hướng phát triển): ứng dụng di đ�
 - FR-06.2 Đặt chỗ cho hội viên; HLV/lễ tân điểm danh (ATTENDED/NO_SHOW).
 - FR-06.3 Đặt lịch PT 1-1 từ đăng ký gói PT; xác nhận hoàn thành buổi PT.
 - FR-06.4 Xem lịch theo tuần; HLV chỉ thấy lịch của mình.
+- FR-06.5 Lịch PT cố định theo khung giờ của học viên: gợi ý HLV còn rảnh, tự sinh đủ buổi, báo ngày vướng, đổi khung giờ giữa khóa, dời từng buổi (BR-33).
+- FR-06.6 Trừ buổi khi hội viên vắng không báo trước, theo tham số (BR-35).
 
 ### M07. Nhân sự và chấm công
 - FR-07.1 CRUD nhân viên: mã `NV001`, chức vụ, lương cơ bản, phụ cấp, ngày vào làm. Tạo tài khoản đăng nhập cho nhân viên.
@@ -105,6 +107,8 @@ Ngoài phạm vi (nêu trong phần hướng phát triển): ứng dụng di đ�
 - FR-12.2 Hội viên kích hoạt, tự đặt mật khẩu, đăng nhập bằng mã hội viên hoặc số điện thoại.
 - FR-12.3 Hội viên xem thẻ QR, gói, công nợ, phiếu thu, lượt vào và lịch sắp tới của chính mình.
 - FR-12.4 Hội viên tự đặt và hủy chỗ lớp nhóm (BR-32).
+- FR-12.5 Hội viên gửi yêu cầu lịch tập PT, thương lượng khung giờ với lễ tân, đồng ý để hệ thống xếp lịch (BR-34).
+- FR-12.6 Hội viên xem lịch PT và báo nghỉ trước hạn (BR-35).
 
 ## 4. Yêu cầu phi chức năng
 

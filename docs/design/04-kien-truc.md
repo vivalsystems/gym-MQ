@@ -93,6 +93,7 @@ Ký hiệu: **F** toàn quyền, **C** tạo + xem, **R** chỉ xem, **O** chỉ
 | Check-in `/checkin` | F | F | – | – | – |
 | Lịch lớp `/classes` | F | C (đặt chỗ) | O (điểm danh) | – | – |
 | Buổi PT `/pt` | F | C | O (xác nhận) | – | – |
+| Yêu cầu lịch tập `/yeu-cau-lich`, lịch PT cố định | F | F | – | – | – |
 | Nhân viên `/employees` | F | – | – | R | – |
 | Chấm công `/attendance` | F | – | – | F | – |
 | Hoa hồng `/commissions` | F | – | O | F | O |
@@ -140,6 +141,8 @@ Cổng hội viên `/hoi-vien` cũng nằm ngoài ma trận (BR-28, ADR-011): t�
 | SC26 | Cổng hội viên: thẻ QR | `/hoi-vien` | mã QR tự đổi, gói đang dùng, lịch sắp tới |
 | SC27 | Cổng hội viên: đặt lớp | `/hoi-vien/lop-nhom` | lớp theo ngày, số chỗ còn, đặt và hủy chỗ |
 | SC28 | Cổng hội viên: gói của tôi | `/hoi-vien/goi-tap` | gói, công nợ, phiếu thu, lượt vào |
+| SC29 | Yêu cầu lịch tập | `/yeu-cau-lich` | phương án đang chờ, HLV rảnh hay vướng, đồng ý / đề nghị giờ khác / ghi chú / từ chối (BR-34) |
+| SC30 | Cổng hội viên: lịch PT | `/hoi-vien/lich-pt` | buổi sắp tới, báo nghỉ, gửi và trả lời yêu cầu lịch tập (BR-34, BR-35) |
 
 ## 7. Chatbot tư vấn khách hàng
 

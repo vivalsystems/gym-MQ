@@ -6,16 +6,19 @@ import { requireSession } from "@/lib/auth";
 import { subscriptionScope, within } from "@/lib/scope";
 import { ACTION_ROLES } from "@/lib/permissions";
 import { fmtDate, fmtDateTime, money } from "@/lib/format";
-import { toDateInput, toDateTimeInput, today } from "@/lib/dates";
+import { getNumber } from "@/lib/settings";
+import { addDays, parseDateInput, toDateInput, toDateTimeInput, today } from "@/lib/dates";
 import { FREEZE_STATUS_LABEL, PAYMENT_METHOD_LABEL, SESSION_STATUS_LABEL, SUB_STATUS_LABEL } from "@/lib/constants";
 import { paidAmount, syncSubscriptionStatuses } from "@/lib/services/subscription";
 import { ActionForm } from "@/components/action-form";
 import { Badge, Card, Field, PageHeader, Table, inputCls, td, tdNum } from "@/components/ui";
-import { addPaymentAction, cancelSubscriptionAction, createFreezeAction, endFreezeAction, schedulePtAction, voidPaymentAction } from "../actions";
+import { PtSlotPicker } from "@/components/pt-slot-picker";
+import { describePattern, subPattern } from "@/lib/pt-pattern";
+import { addPaymentAction, cancelSubscriptionAction, createFreezeAction, endFreezeAction, fixedScheduleAction, movePtAction, schedulePtAction, subSlotSearch, voidPaymentAction } from "../actions";
 
 const has = (roles: readonly string[], r: string) => roles.includes(r);
 
-export default async function SubscriptionDetailPage({ params }: PageProps<"/subscriptions/[id]">) {
+export default async function SubscriptionDetailPage({ params, searchParams }: PageProps<"/subscriptions/[id]">) {
   const session = await requireSession();
   await syncSubscriptionStatuses();
   const { id } = await params;
@@ -25,15 +28,26 @@ export default async function SubscriptionDetailPage({ params }: PageProps<"/sub
     include: {
       member: true, package: true, saleEmployee: true, trainer: true,
       payments: { include: { receivedBy: true, commissions: true }, orderBy: { paidAt: "asc" } },
-      ptSessions: { orderBy: { startAt: "asc" } },
+      ptSessions: { include: { trainer: true }, orderBy: { startAt: "asc" } },
+      ptRequests: { where: { status: { in: ["PENDING", "OFFERED"] } }, select: { id: true } },
       freezes: { orderBy: { fromDate: "asc" } },
     },
   });
   if (!s) notFound();
   const paid = await paidAmount(s.id);
   const debt = s.finalAmount - paid;
+  const noticeHours = await getNumber("PT_ABSENCE_NOTICE_HOURS");
   const path = `/subscriptions/${s.id}`;
   const scheduled = s.ptSessions.filter((p) => p.status === "SCHEDULED").length;
+  const canSchedule = has(ACTION_ROLES.ptSchedule, session.role);
+  const pattern = subPattern(s);
+  const left = (s.sessionsTotal ?? 0) - s.sessionsUsed;
+  const trainers = s.packageType === "PT" && canSchedule
+    ? await db.employee.findMany({ where: { position: "TRAINER", status: "ACTIVE" }, select: { id: true, fullName: true }, orderBy: { fullName: "asc" } })
+    : [];
+  // Ngày vướng lúc bán gói, truyền qua URL sau khi chuyển trang; chỉ nhận đúng dạng ngày
+  const { vuong } = await searchParams;
+  const blocked = typeof vuong === "string" ? vuong.split("_").filter((d) => /^\d{4}-\d{2}-\d{2}$/.test(d)) : [];
 
   return (
     <div>
@@ -146,16 +160,49 @@ export default async function SubscriptionDetailPage({ params }: PageProps<"/sub
 
         {s.packageType === "PT" && (
           <Card title="Buổi PT" className="lg:col-span-3">
-            <Table head={["#", "Thời gian", "Thời lượng", "Trạng thái"]} empty={s.ptSessions.length === 0}>
+            <div className="mb-4 text-sm">
+              <p><span className="text-slate-500">Lịch cố định:</span> <span className="font-medium">{pattern ? describePattern(pattern) : "Chưa có, đang xếp từng buổi"}</span></p>
+              <p className="mt-1 text-slate-500">Đã dùng {s.sessionsUsed}, đã lên lịch {scheduled}, chưa xếp {Math.max(0, left - scheduled)} buổi.</p>
+              {blocked.length > 0 && (
+                <p role="status" className="mt-2 rounded-lg bg-amber-50 px-3 py-2 text-amber-800">
+                  {blocked.length} ngày trong khung bị vướng nên đã dời sang ngày kế tiếp của khung: {blocked.map((d) => fmtDate(parseDateInput(d))).join(", ")}. Muốn tập bù ngày khác thì bấm Dời ở buổi tương ứng.
+                </p>
+              )}
+              {s.ptRequests.length > 0 && canSchedule && (
+                <p className="mt-2 rounded-lg bg-brand-50 px-3 py-2 text-brand-700">Hội viên đang có <Link href={`/yeu-cau-lich#yc-${s.ptRequests[0].id}`} className="font-medium underline">yêu cầu lịch tập</Link> chưa chốt.</p>
+              )}
+            </div>
+            <Table head={["#", "Thời gian", "Thời lượng", "HLV", "Trạng thái", ""]} empty={s.ptSessions.length === 0}>
               {s.ptSessions.map((p, i) => (
                 <tr key={p.id}>
                   <td className={td}>{i + 1}</td><td className={td}>{fmtDateTime(p.startAt)}</td><td className={td}>{p.durationMin} phút</td>
-                  <td className={td}><Badge status={p.status}>{SESSION_STATUS_LABEL[p.status]}</Badge></td>
+                  <td className={td}>{p.trainer.fullName}</td>
+                  <td className={td}><Badge status={p.status}>{SESSION_STATUS_LABEL[p.status]}</Badge>{p.noShowCharged && <span className="ml-1.5 text-xs text-slate-500">trừ 1 buổi</span>}{p.note && <span className="ml-1.5 text-xs text-slate-500">{p.note}</span>}</td>
+                  <td className={td}>
+                    {p.status === "SCHEDULED" && s.status === "ACTIVE" && canSchedule && (
+                      <details>
+                        <summary className="cursor-pointer text-xs text-blue-700">Dời</summary>
+                        <ActionForm action={movePtAction.bind(null, p.id, s.id)} submitLabel="Dời buổi" variant="secondary" className="mt-1">
+                          <input type="datetime-local" name="startAt" aria-label="Thời gian mới" defaultValue={toDateTimeInput(p.startAt)} className={inputCls} />
+                        </ActionForm>
+                      </details>
+                    )}
+                  </td>
                 </tr>
               ))}
             </Table>
-            {s.status === "ACTIVE" && s.sessionsUsed + scheduled < (s.sessionsTotal ?? 0) && has(ACTION_ROLES.ptSchedule, session.role) && (
+            {s.status === "ACTIVE" && left > 0 && canSchedule && (
+              <details className="mt-3 border-t pt-3" open={!pattern}>
+                <summary className="cursor-pointer text-sm font-semibold">{pattern ? "Đổi khung giờ" : "Đặt lịch cố định"}</summary>
+                <ActionForm action={fixedScheduleAction.bind(null, s.id)} submitLabel={pattern ? "Đổi khung giờ" : "Xếp lịch cố định"} className="mt-3 max-w-xl">
+                  <PtSlotPicker trainers={trainers} search={subSlotSearch.bind(null, s.id)} initial={pattern} trainerId={s.trainerId} fromDate={toDateInput(addDays(today(), 1))} />
+                </ActionForm>
+                <p className="mt-2 text-xs text-slate-500">Buổi đã tập và buổi sắp diễn ra trong {noticeHours} giờ tới giữ nguyên. Các buổi chưa tập khác chuyển sang khung giờ mới.</p>
+              </details>
+            )}
+            {s.status === "ACTIVE" && s.sessionsUsed + scheduled < (s.sessionsTotal ?? 0) && canSchedule && (
               <div className="mt-3 border-t pt-3">
+                <h3 className="mb-2 text-sm font-semibold">Xếp từng buổi</h3>
                 <ActionForm action={schedulePtAction.bind(null, s.id)} submitLabel="Xếp lịch PT" inline>
                   <input type="datetime-local" name="startAt" defaultValue={toDateTimeInput(new Date())} className={inputCls} />
                   <select name="durationMin" className={inputCls} defaultValue="60"><option value="60">60 phút</option><option value="90">90 phút</option></select>
