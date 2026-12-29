@@ -1,6 +1,7 @@
 import { db, type Tx } from "../db";
 import { addDays, diffDays, startOfDay, toDateInput } from "../dates";
 import { coversClass } from "../package-access";
+import { normalizePhone } from "../phone";
 import { getNumber } from "../settings";
 import { assertBiz } from "./errors";
 import { paidAmount, syncSubscriptionStatuses } from "./subscription";
@@ -32,9 +33,9 @@ export async function findAccessSubscription(memberId: number, at: Date, client:
 }
 
 export async function findMemberByKeyword(keyword: string) {
-  const k = keyword.trim();
+  const k = keyword.replace(/\s/g, "");
   return db.member.findFirst({
-    where: { OR: [{ code: k.toUpperCase() }, { phone: k }] },
+    where: { OR: [{ code: k.toUpperCase() }, { phone: normalizePhone(k) }] },
   });
 }
 

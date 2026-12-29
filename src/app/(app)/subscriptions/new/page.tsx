@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { ACTION_ROLES } from "@/lib/permissions";
 import { requirePageRole } from "@/lib/auth";
 import { randomUUID } from "node:crypto";
@@ -7,6 +8,7 @@ import { toDateInput, today } from "@/lib/dates";
 import { money, pct } from "@/lib/format";
 import { getNumber } from "@/lib/settings";
 import { ActionForm } from "@/components/action-form";
+import { MemberSelect } from "@/components/member-select";
 import { Card, Field, PageHeader, inputCls } from "@/components/ui";
 import { createSubscriptionAction, saleSlotSearch } from "../actions";
 import { PackageFields } from "./package-fields";
@@ -31,12 +33,10 @@ export default async function NewSubscriptionPage({ searchParams }: PageProps<"/
         <ActionForm action={createSubscriptionAction} submitLabel="Lưu đăng ký">
           <input type="hidden" name="requestKey" defaultValue={randomUUID()} />
           <div className="grid gap-3 md:grid-cols-2">
-            <Field label="Hội viên *">
-              <select name="memberId" defaultValue={typeof sp.memberId === "string" ? sp.memberId : ""} className={inputCls}>
-                <option value="">-- Chọn hội viên --</option>
-                {members.map((m) => <option key={m.id} value={m.id}>{m.fullName} - {m.phone} ({m.code})</option>)}
-              </select>
-            </Field>
+            <div className="text-sm">
+              <div className="mb-1 flex justify-between gap-2"><span className="font-medium text-slate-700">Hội viên *</span><Link href="/members/new" className="font-medium text-brand-700 hover:underline">Khách mới: thêm hội viên</Link></div>
+              <MemberSelect members={members.map((m) => ({ id: m.id, code: m.code, fullName: m.fullName, phone: m.phone }))} initial={typeof sp.memberId === "string" ? sp.memberId : ""} />
+            </div>
             <PackageFields
               packages={packages.map((p) => ({ id: p.id, type: p.type, label: `${p.name} - ${money(p.price)}` }))}
               trainers={trainers.map((t) => ({ id: t.id, fullName: t.fullName }))}

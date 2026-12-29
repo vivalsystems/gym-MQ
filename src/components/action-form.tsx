@@ -6,6 +6,7 @@ import { unstable_isUnrecognizedActionError as isUnknownAction } from "next/navi
 import type { ActionState } from "@/lib/action";
 import { restoreDraft, saveDraft } from "@/lib/form-draft";
 import { CopyButton } from "./copy-button";
+import { showToast } from "./toast";
 
 type Props = {
   action: (prev: ActionState, fd: FormData) => Promise<ActionState>;
@@ -26,6 +27,8 @@ type Props = {
   draftKey?: string;
   /** Tắt kiểm tra của trình duyệt (chỉ báo từng ô một); máy chủ phải trả về đủ các lỗi cùng lúc. */
   noValidate?: boolean;
+  /** Báo thành công ở góc màn hình: dùng khi làm xong thì form biến mất theo dòng vừa xử lý, câu báo cạnh nút không kịp thấy. */
+  toast?: boolean;
 };
 
 const BTN = {
@@ -49,10 +52,13 @@ export function ActionForm({
   closed = false,
   draftKey,
   noValidate,
+  toast = false,
 }: Props) {
   const [state, formAction, pending] = useActionState(async (prev: ActionState, fd: FormData): Promise<ActionState> => {
     try {
-      return await action(prev, fd);
+      const res = await action(prev, fd);
+      if (toast && res?.ok) showToast(res.ok);
+      return res;
     } catch (e) {
       // Bản mới không còn thao tác này. Lỗi khác (kể cả lệnh chuyển trang của Next) để Next xử lý
       if (isUnknownAction(e)) return { stale: true };
@@ -104,7 +110,7 @@ export function ActionForm({
           {pending ? "Đang xử lý..." : submitLabel}
         </button>
         {state.error && !state.stale && <span ref={errorRef} className="scroll-mb-4 text-sm whitespace-pre-line text-red-600">{state.error}</span>}
-        {state.ok && <span className="text-sm text-green-700">{state.ok}</span>}
+        {state.ok && !toast && <span className="text-sm text-green-700">{state.ok}</span>}
       </div>
       {stale && (
         <div role="alert" className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">

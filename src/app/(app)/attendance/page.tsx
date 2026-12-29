@@ -21,12 +21,15 @@ export default async function AttendancePage({ searchParams }: PageProps<"/atten
   const period = typeof sp.period === "string" && /^\d{4}-\d{2}$/.test(sp.period) ? sp.period : periodOf(today());
   const { from, to } = periodRange(period);
   const nDays = Math.round((to.getTime() - from.getTime()) / 86400_000);
-  const [emps, rows, start, grace] = await Promise.all([
+  const [emps, rows, start, grace, marked] = await Promise.all([
     db.employee.findMany({ where: { status: "ACTIVE" }, orderBy: { code: "asc" } }),
     db.attendance.findMany({ where: { workDate: { gte: from, lt: to } } }),
     getSetting("WORK_START_TIME"),
     getSetting("LATE_GRACE_MINUTES"),
+    db.attendance.findMany({ where: { workDate: { gte: today(), lt: addDays(today(), 1) } }, select: { employeeId: true } }),
   ]);
+  const doneToday = new Set(marked.map((a) => a.employeeId));
+  const nextId = (emps.find((e) => !doneToday.has(e.id)) ?? emps[0])?.id;
   const key = (e: number, d: Date) => `${e}-${toDateInput(d)}`;
   const map = new Map(rows.map((r) => [key(r.employeeId, r.workDate), r]));
   const days = Array.from({ length: nDays }, (_, i) => addDays(from, i));
@@ -79,11 +82,12 @@ export default async function AttendancePage({ searchParams }: PageProps<"/atten
           </table>
         </div>
       </Card>
-      <Card title="Chấm công ngày" className="mt-4">
-        <ActionForm action={saveAttendanceAction} submitLabel="Lưu chấm công">
-          <div className="grid gap-3 md:grid-cols-6">
-            <Field label="Nhân viên" className="md:col-span-2">
-              <select name="employeeId" className={inputCls}>{emps.map((e) => <option key={e.id} value={e.id}>{e.code} - {e.fullName}</option>)}</select>
+      <Card title={`Chấm công ngày (hôm nay đã chấm ${emps.filter((e) => doneToday.has(e.id)).length}/${emps.length})`} className="mt-4">
+        {/* Lưu xong một người thì form chọn sẵn người kế tiếp chưa chấm hôm nay */}
+        <ActionForm key={nextId} action={saveAttendanceAction} toast submitLabel="Lưu chấm công">
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-6">
+            <Field label="Nhân viên" className="lg:col-span-2">
+              <select name="employeeId" defaultValue={nextId} className={inputCls}>{emps.map((e) => <option key={e.id} value={e.id}>{e.fullName} ({e.code}){doneToday.has(e.id) ? ", đã chấm hôm nay" : ""}</option>)}</select>
             </Field>
             <Field label="Ngày"><input type="date" name="workDate" defaultValue={toDateInput(today())} className={inputCls} /></Field>
             <Field label="Tình trạng">
@@ -91,7 +95,7 @@ export default async function AttendancePage({ searchParams }: PageProps<"/atten
             </Field>
             <Field label="Giờ vào"><input type="time" name="checkIn" defaultValue="07:55" className={inputCls} /></Field>
             <Field label="Giờ ra"><input type="time" name="checkOut" defaultValue="17:00" className={inputCls} /></Field>
-            <Field label="Ghi chú" className="md:col-span-6"><input name="note" className={inputCls} /></Field>
+            <Field label="Ghi chú" className="sm:col-span-2 lg:col-span-6"><input name="note" className={inputCls} /></Field>
           </div>
           <p className="text-xs text-slate-500">Hệ thống tự xác định đúng giờ/đi muộn từ giờ vào và tham số ca làm việc.</p>
         </ActionForm>

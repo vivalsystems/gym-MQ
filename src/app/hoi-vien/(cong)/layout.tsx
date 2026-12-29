@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { AccountSync } from "@/components/account-sync";
 import { Icon } from "@/components/icons";
 import { MemberNav } from "@/components/member-nav";
+import { Toaster } from "@/components/toast";
 import { requireMemberPage } from "@/lib/member-auth";
 import { getSetting } from "@/lib/settings";
 import { memberLogoutAction } from "../actions";
@@ -31,6 +32,7 @@ export default async function MemberLayout({ children }: { children: React.React
         </div>
       </header>
       <main className="mx-auto max-w-lg space-y-4 p-4">{children}</main>
+      <Toaster className="bottom-20" />
       <MemberNav />
     </div>
   );

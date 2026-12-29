@@ -1,5 +1,5 @@
 /**
- * Kịch bản kiểm thử chức năng tự động (end-to-end) GymApp - TC01..TC39.
+ * Kịch bản kiểm thử chức năng tự động (end-to-end) GymApp - TC01..TC41.
  * Yêu cầu: app đang chạy tại BASE_URL (mặc định http://localhost:3000) với dữ liệu mẫu vừa seed,
  * máy có Google Chrome. Chạy: npm run test:e2e
  * Biến môi trường: BASE_URL, CHROME_PATH (đường dẫn chrome nếu không dùng channel "chrome").
@@ -101,12 +101,25 @@ ok("TC13 Kế toán tính bảng lương kỳ hiện tại", (await kt.content()
 // TC14 PT xác nhận buổi
 const pt = await login("pt1");
 await pt.goto(B + "/pt");
-const before = await pt.locator("button", { hasText: "Hoàn thành" }).count();
-if (before > 0) {
-  // buổi đầu tiên đang SCHEDULED
-  await pt.locator("button", { hasText: "Hoàn thành" }).first().click(); await pt.waitForTimeout(1000);
-  ok("TC14 HLV xác nhận buổi PT hoàn thành", (await pt.content()).includes("Đã cập nhật") || (await pt.locator("button", { hasText: "Hoàn thành" }).count()) < before);
-} else ok("TC14 HLV xác nhận buổi PT hoàn thành", false, "không có buổi");
+{
+  // Buổi chưa tới giờ không có nút Hoàn thành, nên lễ tân ghi thêm một buổi lúc 05:00 hôm qua (giờ Việt Nam) cho một gói của HLV này
+  const homQua = new Date(Date.now() + 7 * 3600_000 - 86400_000).toISOString().slice(0, 10);
+  const goi = await pt.locator("a[href^='/subscriptions/']").evaluateAll((els) => [...new Set(els.map((e) => e.getAttribute("href")))]);
+  for (const href of goi) {
+    await lt.goto(B + href);
+    const f = lt.locator("form:has(button:has-text('Xếp lịch PT'))");
+    if (!(await f.count())) continue;
+    await f.locator("input[name=startAt]").fill(homQua + "T05:00"); await f.locator("button").click(); await lt.waitForTimeout(900);
+    if ((await lt.content()).includes("Đã xếp lịch PT")) break;
+  }
+  await pt.reload();
+  const gio = new Date(Date.now() + 7 * 3600_000).toISOString().slice(0, 16);
+  const coNut = await pt.locator("tr:has(button:text-is('Hoàn thành'))").evaluateAll((rs) => rs.map((r) => { const [d, h] = [r.cells[0].innerText, r.cells[1].innerText]; return d.split("/").reverse().join("-") + "T" + h.slice(0, 5); }));
+  const dong = pt.locator("tr", { hasText: "05:00" }).filter({ has: pt.locator("button:text-is('Hoàn thành')") }).first();
+  await dong.locator("button:text-is('Hoàn thành')").click();
+  const bao = await pt.locator("[data-testid=thong-bao]").innerText({ timeout: 5000 }).catch(() => "");
+  ok("TC14 HLV xác nhận buổi PT hoàn thành, có báo kết quả; buổi chưa tới giờ không có nút", bao.includes("Đã ghi hoàn thành") && coNut.length > 0 && coNut.every((x) => x <= gio), coNut.join(" "));
+}
 await pt.goto(B + "/reports");
 ok("TC15 HLV không truy cập được Báo cáo", pt.url().includes("denied=1"));
 await pt.goto(B + "/commissions");
@@ -275,6 +288,7 @@ ok("TC23 Sale chỉ thấy đăng ký của mình, không vào Phiếu thu", ngu
   await hv.goto(B + "/hoi-vien");
   const coLich = /Lớp /.test(await hv.locator("main").innerText());
   await hv.goto(B + "/hoi-vien/lop-nhom");
+  hv.once("dialog", (d) => d.accept());
   await lop.locator("button:has-text('Hủy chỗ')").click();
   await lop.locator("button:has-text('Đặt chỗ')").waitFor();
   ok("TC29c Hội viên tự đặt lớp thuộc gói, thấy trong lịch sắp tới, rồi tự hủy; lớp ngoài gói không đặt được", daDat && coLich && ngoaiGoi.length > 0 && ngoaiGoi.every((x) => x.includes("chưa gồm lớp này") && !x.includes("Đặt chỗ")));
@@ -372,7 +386,7 @@ ok("TC23 Sale chỉ thấy đăng ký của mình, không vào Phiếu thu", ngu
 
   const cuoi = gio.at(-1).split("\n")[0];
   await hv.locator("[data-testid=buoi-pt] button:has-text('Báo nghỉ')").last().click();
-  await hv.getByText("buổi bù").waitFor();
+  await hv.locator("[data-testid=buoi-pt]", { hasText: "buổi bù" }).first().waitFor();
   const sau = await hv.locator("[data-testid=buoi-pt]").allInnerTexts();
   ok("TC33b Hội viên báo nghỉ trước hạn: không trừ buổi, có buổi bù", sau.length === 12 && !sau.some((x) => x.split("\n")[0] === cuoi) && (await hv.locator("main").innerText()).includes("12/12 buổi"));
   await ctx.close(); await p.context().close();
@@ -546,6 +560,53 @@ ok("TC23 Sale chỉ thấy đăng ký của mình, không vào Phiếu thu", ngu
   await kh.click("button:has-text('Gửi đăng ký')");
   ok("TC38c Số điện thoại 9 chữ số: báo rõ cần 10 chữ số", await kh.getByText("Số điện thoại gồm 10 chữ số, bắt đầu bằng 0").waitFor({ timeout: 5000 }).then(() => true, () => false));
   await ctx.close();
+}
+// TC41 Dùng thử như người mới (GYM-TK-04 mục 6.4)
+{
+  // BR-21, BR-25: đổi địa chỉ sang chi tiết kỳ lương vẫn chỉ thấy phiếu của mình
+  const kyTruoc = (() => { const [y, m] = period.split("-").map(Number); return m === 1 ? `${y - 1}-12` : `${y}-${String(m - 1).padStart(2, "0")}`; })();
+  for (const [u, ten] of [["sale1", "Bùi Thanh Tùng"], ["pt1", "Hoàng Đức Mạnh"]]) {
+    const s = await login(u);
+    await s.goto(B + "/payroll/" + kyTruoc);
+    const dong = await s.locator("tbody tr").allInnerTexts();
+    ok(`TC41 ${u} chỉ thấy phiếu lương của mình`, dong.length === 1 && dong[0].includes(ten), `${dong.length} dòng`);
+    await s.context().close();
+  }
+
+  const p = await login("letan");
+  await p.goto(B + "/checkin");
+  await p.fill("input[name=keyword]", "Nguyễn Kiểm"); await p.keyboard.press("Enter");
+  await p.locator("[data-testid=ket-qua] a").click();
+  await p.waitForURL(/\/members\?q=/);
+  ok("TC41b Check-in gõ tên: báo không tìm thấy và dẫn sang danh sách đã tìm theo tên", (await p.locator("tbody").innerText()).includes("Nguyễn Kiểm Thử"));
+
+  await p.goto(B + "/subscriptions/new");
+  await p.fill("input[type=search]", "nguyen kiem thu");
+  ok("TC41c Tìm hội viên không dấu trong ô chọn, còn một người thì chọn sẵn", (await p.inputValue("select[name=memberId]")) === memberId);
+
+  await p.goto(B + "/classes");
+  const lops = await p.locator("main a[href^='/classes/']").evaluateAll((els) => els.map((e) => e.getAttribute("href")));
+  await p.goto(B + "/classes?week=" + new Date(Date.now() + 7 * 86400_000).toISOString().slice(0, 10));
+  await p.locator("main a[href^='/classes/']").first().click();
+  await p.waitForURL(/\/classes\/\d+$/);
+  const hoi = [];
+  p.once("dialog", (d) => { hoi.push(d.message()); d.dismiss(); });
+  const ketThuc = await p.locator("button:text-is('Kết thúc lớp')").count();
+  await p.locator("button:text-is('Hủy lớp')").click(); await p.waitForTimeout(500);
+  ok("TC41d Hủy lớp phải xác nhận, bấm Không thì lớp còn nguyên; lớp chưa tới giờ không có nút Kết thúc", lops.length > 0 && hoi.length === 1 && ketThuc === 0 && (await p.locator("main").innerText()).includes("Đã lên lịch"));
+  await p.context().close();
+
+  const a = await login("admin");
+  await a.goto(B + "/settings");
+  const f = a.locator("form:has(select[name=key])");
+  await f.locator("select[name=key]").selectOption("GYM_ADDRESS"); await f.locator("input[name=value]").fill("Số 5 Phố Kiểm Thử, Hà Nội"); await f.locator("button").click();
+  await a.getByText("Đã thêm giá trị tham số").waitFor({ timeout: 5000 }).catch(() => {});
+  ok("TC41e Quản lý đổi được địa chỉ phòng gym; ô chọn tham số ghi bằng tiếng Việt", (await a.locator("tbody").innerText()).includes("Số 5 Phố Kiểm Thử") && !/[A-Z]+_[A-Z]+/.test(await f.locator("select[name=key]").innerText()));
+  await a.goto(B + "/classes/khong-co");
+  const trangSai = await a.locator("main").innerText();
+  await a.goto(B + "/hoi-vien-khong-co");
+  ok("TC41f Địa chỉ sai: báo tiếng Việt, có lối về", trangSai.includes("Không tìm thấy trang") && (await a.locator("body").innerText()).includes("Không tìm thấy trang"));
+  await a.context().close();
 }
 // TC27 BR-26: dò mật khẩu bị tạm khóa (tài khoản giả, không ảnh hưởng tài khoản demo; chạy cuối cùng)
 {

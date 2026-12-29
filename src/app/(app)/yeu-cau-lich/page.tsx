@@ -45,10 +45,10 @@ export default async function PtRequestsPage() {
               {fit && <FitNote fit={fit} />}
               {r.status === "PENDING" && (
                 <>
-                  <ActionForm action={acceptAction.bind(null, r.id, r.version)} submitLabel="Đồng ý và xếp lịch">{null}</ActionForm>
+                  <ActionForm action={acceptAction.bind(null, r.id, r.version)} submitLabel="Đồng ý và xếp lịch" toast>{null}</ActionForm>
                   <details>
                     <summary className={sum}>Đề nghị giờ khác</summary>
-                    <ActionForm key={r.version} action={counterAction.bind(null, r.id, r.version)} submitLabel="Gửi đề nghị" className="mt-3">
+                    <ActionForm key={r.version} action={counterAction.bind(null, r.id, r.version)} submitLabel="Gửi đề nghị" toast className="mt-3">
                       <PtSlotPicker trainers={trainers} search={subSlotSearch.bind(null, r.subscriptionId)} initial={requestPattern(r)} trainerId={r.trainerId} fromDate={r.fromDate >= today() ? toDateInput(r.fromDate) : tomorrow} />
                       <Field label="Ghi chú"><input name="note" maxLength={NOTE_MAX} className={inputCls} /></Field>
                     </ActionForm>
@@ -63,7 +63,7 @@ export default async function PtRequestsPage() {
               </details>
               <details>
                 <summary className="cursor-pointer text-sm font-medium text-red-600">Từ chối</summary>
-                <ActionForm action={rejectAction.bind(null, r.id)} submitLabel="Xác nhận từ chối" variant="danger" className="mt-2">
+                <ActionForm action={rejectAction.bind(null, r.id)} submitLabel="Xác nhận từ chối" toast variant="danger" className="mt-2">
                   <input name="note" aria-label="Lý do từ chối" placeholder="Lý do từ chối" maxLength={NOTE_MAX} className={inputCls} />
                 </ActionForm>
               </details>

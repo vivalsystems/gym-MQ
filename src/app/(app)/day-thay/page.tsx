@@ -64,6 +64,7 @@ export default async function DayThayPage({ searchParams }: PageProps<"/day-thay
           <Field label="Từ ngày"><input type="date" name="from" defaultValue={fromS} className={inputCls} /></Field>
           <Field label="Đến ngày"><input type="date" name="to" defaultValue={toS} className={inputCls} /></Field>
         </FilterBar>
+        {!trainerId && <p className="text-sm text-slate-500">Chọn HLV nghỉ và khoảng ngày rồi bấm Lọc để thấy các buổi cần đổi người dạy.</p>}
         {trainerId && (
           <Table head={["Ngày", "Giờ", "Buổi", "Chuyển cho"]} empty={sessions.length === 0}>
             {sessions.map((x) => (
@@ -75,11 +76,11 @@ export default async function DayThayPage({ searchParams }: PageProps<"/day-thay
                   {x.freeTrainers.length === 0 ? (
                     <span className="text-sm text-red-600">Không còn HLV rảnh khung giờ này</span>
                   ) : (
-                    <ActionForm action={substituteAction.bind(null, x.kind, x.id)} submitLabel="Đổi HLV" inline>
+                    <ActionForm action={substituteAction.bind(null, x.kind, x.id)} submitLabel="Đổi HLV" toast inline>
                       <select name="newTrainerId" className={inputCls} aria-label="HLV dạy thay">
                         {x.freeTrainers.map((t) => <option key={t.id} value={t.id}>{t.fullName}</option>)}
                       </select>
-                      <input name="reason" placeholder="Lý do" className={inputCls} aria-label="Lý do" />
+                      <input name="reason" placeholder="Lý do (bắt buộc)" className={inputCls} aria-label="Lý do" />
                     </ActionForm>
                   )}
                 </td>

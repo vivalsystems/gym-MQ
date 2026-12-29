@@ -40,9 +40,9 @@ export default async function MemberClassesPage() {
                   <div className="text-sm text-slate-500">{c.trainer.fullName} · {c.room} · {c.left > 0 ? `còn ${c.left}/${c.capacity} chỗ` : "hết chỗ"}</div>
                 </div>
                 {c.booking
-                  ? c.canCancel && <ActionForm key="huy" action={selfCancelAction.bind(null, c.booking.id)} submitLabel="Hủy chỗ" variant="secondary" inline><></></ActionForm>
+                  ? c.canCancel && <ActionForm key="huy" action={selfCancelAction.bind(null, c.booking.id)} submitLabel="Hủy chỗ" variant="secondary" confirm={`Hủy chỗ lớp ${c.classType.name} lúc ${fmtTime(c.startAt)}?`} toast inline><></></ActionForm>
                   : !c.included ? <span className="text-sm text-slate-500">Gói của anh/chị chưa gồm lớp này</span>
-                  : c.left > 0 && <ActionForm key="dat" action={selfBookAction.bind(null, c.id)} submitLabel="Đặt chỗ" inline><></></ActionForm>}
+                  : c.left > 0 && <ActionForm key="dat" action={selfBookAction.bind(null, c.id)} submitLabel="Đặt chỗ" toast inline><></></ActionForm>}
               </div>
             ))}
           </div>

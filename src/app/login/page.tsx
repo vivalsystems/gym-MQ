@@ -73,7 +73,7 @@ export default async function LoginPage() {
           </div>
           <div className="mt-4 rounded-lg border border-dashed border-slate-300 p-3 text-xs text-slate-600">
             <div className="font-medium">Tài khoản demo (mật khẩu 123456)</div>
-            <div className="mt-0.5">admin (Quản lý) · letan (Lễ tân) · ketoan (Kế toán) · pt1 (HLV)</div>
+            <div className="mt-0.5">admin (Quản lý) · letan (Lễ tân) · ketoan (Kế toán) · pt1 (HLV) · sale1 (Kinh doanh)</div>
           </div>
           <Link href="/hoi-vien/dang-nhap" className="mt-4 flex items-center gap-2 text-sm font-medium text-brand-600 hover:text-brand-700">
             <Icon name="qr-code" className="h-4 w-4" />

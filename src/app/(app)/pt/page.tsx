@@ -46,7 +46,7 @@ export default async function PtPage({ searchParams }: PageProps<"/pt">) {
   ]);
   return (
     <div>
-      <PageHeader title="Lịch PT 1-1" subtitle={`${fmtDate(from)} – ${fmtDate(addDays(from, days - 1))}. Xác nhận "Hoàn thành" sẽ trừ buổi và sinh hoa hồng PT. Vắng không báo trước ${noticeHours} giờ: ${charge ? "trừ 1 buổi" : "không trừ buổi"}.`} />
+      <PageHeader title="Lịch PT 1-1" subtitle={`${fmtDate(from)} – ${fmtDate(addDays(from, days - 1))}. Tới giờ tập thì buổi có nút "Hoàn thành": bấm để trừ buổi và tính hoa hồng PT. Vắng không báo trước ${noticeHours} giờ: ${charge ? "trừ 1 buổi" : "không trừ buổi"}.`} />
       {waiting > 0 && (
         <p className="mb-4 rounded-lg bg-amber-50 px-4 py-3 text-sm text-amber-800">Có {waiting} yêu cầu lịch tập của hội viên đang chờ trả lời. <Link href="/yeu-cau-lich" className="font-medium underline">Xem yêu cầu</Link></p>
       )}
@@ -62,28 +62,28 @@ export default async function PtPage({ searchParams }: PageProps<"/pt">) {
             </Field>
           )}
         </FilterBar>
-        <Table head={["Ngày", "Giờ", "Hội viên", "HLV", "Buổi", "Trạng thái", "Thao tác"]} empty={list.length === 0}>
+        <Table head={["Ngày", "Giờ", "Hội viên", ...(isTrainer ? [] : ["HLV"]), "Buổi", "Trạng thái", "Thao tác"]} empty={list.length === 0}>
           {list.map((p) => (
             <tr key={p.id}>
               <td className={td}>{fmtDate(p.startAt)}</td>
               <td className={td}>{fmtTime(p.startAt)} ({p.durationMin}′)</td>
-              <td className={td}><Link href={`/subscriptions/${p.subscriptionId}`} className="text-blue-700 hover:underline">{p.member.fullName}</Link></td>
-              <td className={td}>{p.trainer.fullName}{p.originalTrainer && <span className="block text-xs text-amber-700">dạy thay cho {p.originalTrainer.fullName}</span>}</td>
+              <td className={td}><Link href={`/subscriptions/${p.subscriptionId}`} className="text-blue-700 hover:underline">{p.member.fullName}</Link>{isTrainer && p.originalTrainer && <span className="block text-xs text-amber-700">dạy thay cho {p.originalTrainer.fullName}</span>}</td>
+              {!isTrainer && <td className={td}>{p.trainer.fullName}{p.originalTrainer && <span className="block text-xs text-amber-700">dạy thay cho {p.originalTrainer.fullName}</span>}</td>}
               <td className={td}>{p.subscription.sessionsUsed}/{p.subscription.sessionsTotal}</td>
               <td className={td}><Badge status={p.status}>{SESSION_STATUS_LABEL[p.status]}</Badge>{p.noShowCharged && <span className="block text-xs text-slate-500">trừ 1 buổi</span>}</td>
               <td className={td}>
                 {p.status === "SCHEDULED" && (
                   <div className="flex flex-wrap gap-1">
-                    <ActionForm action={ptStatusAction.bind(null, p.id, "DONE")} submitLabel="Hoàn thành" inline>{null}</ActionForm>
-                    {p.startAt <= now && (
-                      <ActionForm action={ptStatusAction.bind(null, p.id, "NO_SHOW")} submitLabel="Vắng" variant="secondary" confirm={charge ? "Ghi hội viên vắng không báo trước? Gói sẽ bị trừ 1 buổi." : undefined} inline>{null}</ActionForm>
-                    )}
+                    {p.startAt <= now && (<>
+                      <ActionForm action={ptStatusAction.bind(null, p.id, "DONE")} submitLabel="Hoàn thành" toast inline>{null}</ActionForm>
+                      <ActionForm action={ptStatusAction.bind(null, p.id, "NO_SHOW")} submitLabel="Vắng" variant="secondary" confirm={charge ? "Ghi hội viên vắng không báo trước? Gói sẽ bị trừ 1 buổi." : undefined} toast inline>{null}</ActionForm>
+                    </>)}
                     {p.startAt.getTime() - now.getTime() >= noticeHours * 3_600_000 && (
-                      <ActionForm action={ptStatusAction.bind(null, p.id, "NOTICE")} submitLabel="HV báo nghỉ" variant="secondary" inline>{null}</ActionForm>
+                      <ActionForm action={ptStatusAction.bind(null, p.id, "NOTICE")} submitLabel="HV báo nghỉ" variant="secondary" confirm="Ghi hội viên báo nghỉ buổi này? Hội viên không bị trừ buổi." toast inline>{null}</ActionForm>
                     )}
-                    <ActionForm action={ptStatusAction.bind(null, p.id, "CANCELLED")} submitLabel="Phòng gym hủy" variant="secondary" confirm="Phòng gym hủy buổi này? Hội viên không bị trừ buổi." inline>{null}</ActionForm>
+                    <ActionForm action={ptStatusAction.bind(null, p.id, "CANCELLED")} submitLabel="Phòng gym hủy" variant="secondary" confirm="Phòng gym hủy buổi này? Hội viên không bị trừ buổi." toast inline>{null}</ActionForm>
                     {canSubstitute && p.startAt > now && (
-                      <Link href={`/day-thay?trainer=${p.trainerId}&from=${toDateInput(p.startAt)}&to=${toDateInput(p.startAt)}`} className="self-center text-xs text-blue-700 hover:underline">Đổi HLV</Link>
+                      <Link href={`/day-thay?trainer=${p.trainerId}&from=${toDateInput(p.startAt)}&to=${toDateInput(p.startAt)}`} className="self-center px-1 py-2 text-sm text-blue-700 hover:underline">Đổi HLV</Link>
                     )}
                   </div>
                 )}
