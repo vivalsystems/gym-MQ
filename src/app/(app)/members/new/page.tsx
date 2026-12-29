@@ -11,7 +11,7 @@ export default function NewMemberPage() {
     <div className="max-w-3xl">
       <PageHeader title="Thêm hội viên" subtitle="Mã hội viên được sinh tự động" />
       <Card>
-        <ActionForm action={createMember} submitLabel="Thêm hội viên"><MemberFields /></ActionForm>
+        <ActionForm action={createMember} submitLabel="Thêm hội viên" draftKey="them-hoi-vien"><MemberFields /></ActionForm>
       </Card>
     </div>
   );

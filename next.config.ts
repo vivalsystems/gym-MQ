@@ -1,6 +1,8 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  // Mã của lần build, ghi cứng vào cả mã trình duyệt lẫn mã máy chủ. Hai bên khác nhau: trang đang mở là bản cũ (ActionForm).
+  env: { APP_BUILD: Date.now().toString(36) },
   // Ứng dụng quản trị nội bộ: mọi trang đều đọc dữ liệu động theo phiên đăng nhập,
   // nên tắt Cache Components để mô hình render đơn giản, dễ giải thích.
   turbopack: {

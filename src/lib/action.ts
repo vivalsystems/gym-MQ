@@ -1,22 +1,28 @@
 import { z } from "zod";
+import { zodMessage } from "./form-errors";
 import { BusinessError } from "./services/errors";
 
 // Kết quả trả về của mọi Server Action dùng với <ActionForm>.
 /**
+ * `stale`: trang trên trình duyệt là bản cũ, cần tải lại. `build`: bản phần mềm của máy chủ đã trả lời, <ActionForm> so với bản của trang.
  * `next`: bước tiếp theo sau khi thành công, hiện thành nút cạnh thông báo. `copy`: tin nhắn soạn sẵn để gửi khách.
  */
-export type ActionState = { error?: string | null; ok?: string | null; at?: number; next?: { label: string; href: string; newTab?: boolean }; copy?: string };
+export type ActionState = { error?: string | null; ok?: string | null; at?: number; stale?: boolean; build?: string; next?: { label: string; href: string; newTab?: boolean }; copy?: string };
 type Done = Pick<ActionState, "next" | "copy"> & { ok: string };
 export const initialState: ActionState = {};
 
 /** Chạy một thao tác, chuyển lỗi nghiệp vụ / lỗi dữ liệu thành thông báo hiển thị được. */
 export async function run(fn: () => Promise<string | Done | void>): Promise<ActionState> {
+  return { ...(await attempt(fn)), build: process.env.APP_BUILD };
+}
+
+async function attempt(fn: () => Promise<string | Done | void>): Promise<ActionState> {
   try {
     const ok = await fn();
     if (typeof ok === "object") return { ...ok, at: Date.now() };
     return { ok: ok ?? "Đã lưu", at: Date.now() };
   } catch (e) {
-    if (e instanceof z.ZodError) return { error: e.issues.map((i) => i.message).join("; "), at: Date.now() };
+    if (e instanceof z.ZodError) return { ...zodMessage(e), at: Date.now() };
     if (e instanceof BusinessError) return { error: e.message, at: Date.now() };
     if (e instanceof Error && /quyền|đăng nhập/.test(e.message)) return { error: e.message, at: Date.now() };
     // Lỗi trùng khóa duy nhất của Prisma

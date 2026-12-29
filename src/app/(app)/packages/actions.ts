@@ -14,8 +14,8 @@ import { assertBiz } from "@/lib/services/errors";
 const schema = z.object({
   name: zText("tên gói"),
   type: z.enum(["MEMBERSHIP", "PT"], { message: "Chọn loại gói" }),
-  durationDays: z.coerce.number().int().positive("Thời hạn phải lớn hơn 0"),
-  sessions: z.preprocess((v) => (v === "" ? null : Number(v)), z.number().int().positive().nullable()),
+  durationDays: z.coerce.number({ message: "Thời hạn phải là số ngày" }).int("Thời hạn phải là số nguyên").positive("Thời hạn phải lớn hơn 0"),
+  sessions: z.preprocess((v) => (v === "" ? null : Number(v)), z.number({ message: "Số buổi phải là số" }).int("Số buổi phải là số nguyên").positive("Số buổi phải lớn hơn 0").nullable()),
   price: zMoney("Giá"),
   description: zOptText,
   classMode: z.enum([ALL_CLASSES, NO_CLASS, "SOME"], { message: "Chọn lớp nhóm được học" }),

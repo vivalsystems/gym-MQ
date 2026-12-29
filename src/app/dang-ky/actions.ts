@@ -9,7 +9,13 @@ import { audit } from "@/lib/services/audit";
 import { assertBiz } from "@/lib/services/errors";
 import { submitRegistration } from "@/lib/services/registration";
 
-const schema = z.object({ fullName: z.string().max(200), phone: z.string().max(30), note: zOptText, password: z.string().max(200), confirm: z.string().max(200) });
+const schema = z.object({
+  fullName: z.string().max(200, "Họ tên quá dài"),
+  phone: z.string().max(30, "Số điện thoại gồm 10 chữ số, bắt đầu bằng 0"),
+  note: zOptText,
+  password: z.string().max(200, "Mật khẩu quá dài"),
+  confirm: z.string().max(200, "Mật khẩu nhập lại quá dài"),
+});
 
 /** BR-36: khách gửi đăng ký hội viên. Không cần đăng nhập; giới hạn 10 lần mỗi 15 phút trên một IP. */
 export async function registerAction(_: ActionState, fd: FormData): Promise<ActionState> {

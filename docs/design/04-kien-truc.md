@@ -191,6 +191,12 @@ Cổng hội viên `/hoi-vien` cũng nằm ngoài ma trận (BR-28, ADR-011): t�
 | Check-in khách còn nợ hoặc sắp hết hạn | Thu tiền, gia hạn |
 | Tính lương | Xem lại, duyệt |
 
+### 6.3. Thông báo lỗi và trang bản cũ
+
+- Mọi câu báo lỗi là tiếng Việt. Schema nào quên ghi câu báo lỗi thì dùng câu chung ở `src/lib/form-errors.ts`, không lộ câu tiếng Anh của zod.
+- Mỗi lần build có một mã (`APP_BUILD` trong `next.config.ts`), ghi vào cả trang lẫn máy chủ. Khi thao tác báo lỗi mà hai mã khác nhau, hoặc form gửi lên thiếu hẳn một ô, hoặc máy chủ không còn thao tác đó, thì trang đang mở là bản cũ: form báo rõ và có nút "Tải lại trang".
+- Form có `draftKey` (đăng ký hội viên `/dang-ky`, thêm hội viên) giữ nội dung đã điền qua lần tải lại, trong `sessionStorage` của tab đó, điền lại xong xóa ngay. Không giữ mật khẩu và ô đồng ý, vì khách phải đọc lại nội dung đồng ý của bản mới.
+
 ## 7. Chatbot tư vấn khách hàng
 
 - **Hai chế độ.** Mặc định chạy **offline**: nhận diện ý định bằng từ khóa tiếng Việt (bỏ dấu), không cần Internet, chắc chắn chạy khi bảo vệ. Khi đặt `GEMINI_API_KEY`, câu hỏi chung dùng **Google Gemini** qua REST API với cơ chế gọi hàm (function calling); lỗi mạng hoặc hết hạn mức thì tự quay về offline. `ASSISTANT_MODE=offline` ép chạy offline.

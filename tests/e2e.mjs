@@ -1,5 +1,5 @@
 /**
- * Kịch bản kiểm thử chức năng tự động (end-to-end) GymApp - TC01..TC37.
+ * Kịch bản kiểm thử chức năng tự động (end-to-end) GymApp - TC01..TC38.
  * Yêu cầu: app đang chạy tại BASE_URL (mặc định http://localhost:3000) với dữ liệu mẫu vừa seed,
  * máy có Google Chrome. Chạy: npm run test:e2e
  * Biến môi trường: BASE_URL, CHROME_PATH (đường dẫn chrome nếu không dùng channel "chrome").
@@ -489,6 +489,37 @@ ok("TC23 Sale chỉ thấy đăng ký của mình, không vào Phiếu thu", ngu
   const b3 = (await tin.innerText()).includes(B + "/hoi-vien/kich-hoat");
   ok("TC37b Chỉ bước tiếp theo: thêm hội viên, đăng ký gói, thu nốt tiền, cấp mã kèm tin nhắn gửi khách", b1 && b2 && b3, `${b1} ${b2} ${b3}`);
   await p.context().close();
+}
+// TC38 Trang mở từ trước lần nâng cấp: báo tiếng Việt, tải lại vẫn giữ nội dung đã điền; số điện thoại thiếu chữ số
+{
+  const ctx = await b.newContext({ viewport: { width: 1280, height: 900 } });
+  const kh = await ctx.newPage();
+  kh.on("pageerror", (e) => results.push("PAGEERROR " + e.message));
+  await kh.goto(B + "/dang-ky");
+  const goi = (ten) => kh.locator("label", { hasText: ten }).locator("input");
+  await kh.fill("input[name=fullName]", "Hồ Trang Cũ"); await kh.fill("input[name=phone]", "012345678");
+  await goi("PT 24 buổi").check(); await goi("Yoga 1 tháng").check();
+  for (const t of ["T3", "T5", "CN"]) await kh.locator("label:has(input[name=weekdays])", { hasText: t }).click();
+  await kh.selectOption("select[name=startTime]", "19:00"); await kh.fill("textarea[name=note]", "PT nữ nhé");
+  await kh.check("input[name=consent]");
+  // Trang của bản trước chưa có hai ô mật khẩu
+  await kh.evaluate(() => document.querySelectorAll("input[type=password]").forEach((el) => el.remove()));
+  await kh.click("button:has-text('Gửi đăng ký')");
+  const bao = kh.locator("form [role=alert]");
+  await bao.waitFor({ timeout: 5000 });
+  const chu = await kh.locator("form").innerText();
+  ok("TC38 Form của trang bản cũ thiếu ô: báo tiếng Việt cần tải lại, không lộ lỗi của thư viện", chu.includes("trang đang mở là bản cũ") && !/invalid|expected/i.test(chu));
+
+  await bao.locator("button").click();
+  await kh.getByText("giữ lại nội dung vừa điền").waitFor({ timeout: 5000 });
+  const giu = await kh.evaluate(() => { const fd = new FormData(document.querySelector("form")); return [fd.get("fullName"), fd.get("phone"), fd.getAll("packageIds").length, fd.getAll("weekdays").join(), fd.get("startTime"), fd.get("note"), fd.get("password"), fd.get("consent")].join("|"); });
+  ok("TC38b Tải lại: giữ họ tên, số điện thoại, gói, giờ tập, ghi chú; không giữ mật khẩu và ô đồng ý",
+    giu === "Hồ Trang Cũ|012345678|2|2,4,0|19:00|PT nữ nhé||" && await goi("PT 24 buổi").isChecked() && await goi("Yoga 1 tháng").isChecked(), giu);
+
+  await kh.fill("input[name=password]", "matkhau-e2e"); await kh.fill("input[name=confirm]", "matkhau-e2e"); await kh.check("input[name=consent]");
+  await kh.click("button:has-text('Gửi đăng ký')");
+  ok("TC38c Số điện thoại 9 chữ số: báo rõ cần 10 chữ số", await kh.getByText("Số điện thoại gồm 10 chữ số, bắt đầu bằng 0").waitFor({ timeout: 5000 }).then(() => true, () => false));
+  await ctx.close();
 }
 // TC27 BR-26: dò mật khẩu bị tạm khóa (tài khoản giả, không ảnh hưởng tài khoản demo; chạy cuối cùng)
 {
