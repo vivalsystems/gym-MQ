@@ -79,7 +79,7 @@ npm run build && npm start          # cửa sổ 1
 npm run db:seed && npm run test:e2e # cửa sổ 2, cần Google Chrome
 ```
 
-41 kịch bản TC01–TC42 (không có TC40) trong `tests/e2e.mjs`: đăng nhập, trùng dữ liệu, giảm giá vượt mức, thu vượt công nợ, check-in (không có gói, cảnh báo nợ, check-in lặp), hủy phiếu thu có lưu vết, phân quyền theo vai trò, xác nhận buổi PT, tính và duyệt lương, khóa bảng lương đã duyệt, bảo lưu gói, in phiếu thu, nhật ký thao tác, phạm vi dữ liệu của Sale và HLV (đổi id trên URL bị chặn), ma trận quyền đầy đủ mọi trang × mọi vai trò (tự sinh từ `permissions.ts`), tạm khóa khi dò mật khẩu, chatbot tư vấn khách hàng công khai, đổi HLV dạy thay, cổng hội viên và check-in QR, báo cáo giữ chân hội viên, báo cáo doanh thu chưa thực hiện, lịch PT cố định và yêu cầu lịch tập, đăng ký hội viên trực tuyến và phiếu thu giả định, định hướng trên màn hình hẹp, việc hôm nay theo vai và chỉ bước tiếp theo, trang mở từ trước lần nâng cấp, các chỗ người mới dễ vấp.
+42 kịch bản TC01–TC43 (không có TC40) trong `tests/e2e.mjs`: đăng nhập, trùng dữ liệu, giảm giá vượt mức, thu vượt công nợ, check-in (không có gói, cảnh báo nợ, check-in lặp), hủy phiếu thu có lưu vết, phân quyền theo vai trò, xác nhận buổi PT, tính và duyệt lương, khóa bảng lương đã duyệt, bảo lưu gói, in phiếu thu, nhật ký thao tác, phạm vi dữ liệu của Sale và HLV (đổi id trên URL bị chặn), ma trận quyền đầy đủ mọi trang × mọi vai trò (tự sinh từ `permissions.ts`), tạm khóa khi dò mật khẩu, chatbot tư vấn khách hàng công khai, đổi HLV dạy thay, cổng hội viên và check-in QR, báo cáo giữ chân hội viên, báo cáo doanh thu chưa thực hiện, lịch PT cố định và yêu cầu lịch tập, đăng ký hội viên trực tuyến và phiếu thu giả định, định hướng trên màn hình hẹp, việc hôm nay theo vai và chỉ bước tiếp theo, trang mở từ trước lần nâng cấp, các chỗ người mới dễ vấp, lập phiếu thu từ trang Phiếu thu.
 
 Kiểm thử tranh chấp đồng thời trên PostgreSQL (BR-23, BR-24; xem [ADR-005](docs/adr/ADR-005-kiem-thu-tranh-chap-postgresql.md)): mỗi kịch bản bắn 8 yêu cầu cùng lúc (8 lễ tân check-in một hội viên, 8 lần thu cho cùng công nợ, 8 hội viên tranh 3 chỗ lớp...) và kiểm tra kết quả cuối vẫn đúng quy tắc.
 
@@ -93,7 +93,7 @@ Ma trận truy vết quy tắc nghiệp vụ (BR-xx trong GYM-TK-05/ADR → mã 
 
 `npm run test:unit` chỉ kiểm thử tiện ích máy chủ (đọc IP qua reverse proxy tin cậy); kiểm thử quy tắc nghiệp vụ là `npm run test:logic`.
 
-Chụp lại ảnh màn hình SC01–SC32 cho quyển đồ án (app đang chạy, dữ liệu vừa seed): `npm run screenshots`, ảnh ghi vào `screenshots-output/`.
+Chụp lại ảnh màn hình SC01–SC33 cho quyển đồ án (app đang chạy, dữ liệu vừa seed): `npm run screenshots`, ảnh ghi vào `screenshots-output/`.
 
 Trên Linux không có Chrome cài theo kênh chuẩn: `CHROME_PATH=/duong/dan/chrome npm run test:e2e`.
 
