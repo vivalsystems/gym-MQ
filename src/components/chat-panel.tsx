@@ -6,7 +6,7 @@ import { askConsultant } from "@/app/tu-van/actions";
 type Msg = { role: "user" | "assistant"; text: string; mode?: "ai" | "offline" | "local"; note?: string };
 
 const SUGGESTIONS = ["Bảng giá gói tập", "Lịch lớp ngày mai", "Giờ mở cửa", "Đăng ký thế nào?", "Tra cứu gói của tôi"];
-const MODE_LABEL = { ai: "AI (Gemini)", offline: "Offline", local: "Tra cứu nội bộ, không gửi AI" } as const;
+const MODE_LABEL = { ai: "AI (Gemini)", offline: "Trả lời tự động", local: "Tra cứu nội bộ, không gửi AI" } as const;
 
 /** Khung chat tư vấn khách hàng (trang công khai /tu-van). */
 export function ChatPanel({ greeting }: { greeting: string }) {

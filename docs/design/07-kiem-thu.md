@@ -86,7 +86,7 @@ Môi trường lần chạy: Node.js 22, Next.js 16.5.3, SQLite, Chrome; ngày 2
 | TC11 | Lễ tân truy cập /payroll | Ma trận quyền GYM-TK-04 | Bị chuyển về dashboard kèm thông báo không có quyền | Đạt |
 | TC12 | Kế toán hủy phiếu thu, nhập lý do | BR-04a | Phiếu chuyển "Đã hủy", hiển thị lý do, công nợ tăng lại 300.000 đ, hoa hồng sale bị gỡ | Đạt |
 | TC13 | Kế toán tính bảng lương kỳ hiện tại | UC14, BR-15 | Tạo bảng lương DRAFT | Đạt |
-| TC14 | HLV xác nhận buổi PT hoàn thành | UC10, BR-11 | Buổi chuyển DONE, tăng số buổi đã dùng, sinh hoa hồng PT | Đạt |
+| TC14 | HLV xác nhận buổi PT hoàn thành | UC10, BR-11 | Buổi chuyển DONE, tăng số buổi đã dùng, sinh hoa hồng PT; có báo kết quả; buổi chưa tới giờ không có nút Hoàn thành | Đạt |
 | TC15 | HLV truy cập /reports | Ma trận quyền | Bị chặn | Đạt |
 | TC16 | HLV xem hoa hồng | FR-08.3 | Chỉ thấy hoa hồng của chính mình | Đạt |
 | TC17 | Quản lý duyệt bảng lương | UC14, BR-16 | Trạng thái "Đã duyệt" | Đạt |
@@ -119,6 +119,12 @@ Môi trường lần chạy: Node.js 22, Next.js 16.5.3, SQLite, Chrome; ngày 2
 | TC39 | Khách ở TC35 gửi thêm Gói 6 tháng + Kickboxing với tên gõ khác; lễ tân bấm duyệt | UC29, BR-36 | Báo hai tên khác nhau; thêm hai gói vào hồ sơ cũ, Gói 6 tháng nối tiếp; vẫn một hồ sơ; mật khẩu giữ nguyên | Đạt |
 | TC39b | Gửi `/dang-ky` khi nhập sai và để trống sáu chỗ | UC28, BR-36 | Báo đủ sáu lỗi trong một lần bấm | Đạt |
 | TC39c | Hội viên có gói cũ học được mọi lớp gửi thêm Gói 6 tháng + Kickboxing; lễ tân mở trang duyệt | UC29, BR-36, BR-38 | Kickboxing tự bỏ tích kèm lý do, Gói 6 tháng vẫn tích; bỏ hết gói thì hiện việc cần làm; tích lại Kickboxing thì ghi ngày nối tiếp | Đạt |
+| TC41 | Nhân viên kinh doanh, HLV mở thẳng địa chỉ chi tiết kỳ lương | BR-21, BR-25 | Chỉ thấy một dòng lương của mình, không có dòng tổng | Đạt |
+| TC41b | Lễ tân gõ tên vào ô check-in | GYM-TK-04 mục 6.4 | Báo không tìm thấy, có nút dẫn sang danh sách hội viên đã tìm theo tên | Đạt |
+| TC41c | Gõ tên không dấu khi chọn hội viên | GYM-TK-04 mục 6.4 | Còn một người khớp thì chọn sẵn | Đạt |
+| TC41d | Bấm Hủy lớp rồi chọn Không | GYM-TK-04 mục 6.4 | Lớp còn nguyên; lớp chưa tới giờ không có nút Kết thúc lớp | Đạt |
+| TC41e | Quản lý đổi địa chỉ phòng gym ở Tham số | GYM-TK-06 | Lưu được giá trị dạng chữ; ô chọn tham số ghi tiếng Việt | Đạt |
+| TC41f | Mở địa chỉ không tồn tại | GYM-TK-04 mục 6.4 | Báo tiếng Việt, có lối về | Đạt |
 
 Kiểm tra bổ sung: `npm run build` không lỗi kiểu (TypeScript strict), `eslint` không cảnh báo; 17 trang chính tải mã 200, không lỗi JavaScript phía trình duyệt; cài mới từ repo (`git clone` → `npm install` → `npm run setup` → `npm run build`) thành công.
 

@@ -51,10 +51,10 @@ export default async function MemberPtPage() {
               {fit && <FitNote fit={fit} />}
               {r.status === "OFFERED" && (
                 <>
-                  <ActionForm action={memberAcceptAction.bind(null, r.id, r.version)} submitLabel="Đồng ý giờ này" block><></></ActionForm>
+                  <ActionForm action={memberAcceptAction.bind(null, r.id, r.version)} submitLabel="Đồng ý giờ này" toast block><></></ActionForm>
                   <details>
                     <summary className={sum}>Gửi lại giờ khác</summary>
-                    <ActionForm key={r.version} action={memberCounterAction.bind(null, r.id, r.version)} submitLabel="Gửi giờ khác" className="mt-3">
+                    <ActionForm key={r.version} action={memberCounterAction.bind(null, r.id, r.version)} submitLabel="Gửi giờ khác" toast className="mt-3">
                       <PtSlotPicker trainers={trainers} search={memberSlotSearch.bind(null, r.subscriptionId)} initial={requestPattern(r)} trainerId={r.trainerId} fromDate={r.fromDate >= today() ? toDateInput(r.fromDate) : tomorrow} />
                       <Field label="Ghi chú"><input name="note" maxLength={NOTE_MAX} className={inputCls} /></Field>
                     </ActionForm>
@@ -67,7 +67,7 @@ export default async function MemberPtPage() {
                   <input name="note" aria-label="Nội dung ghi chú" maxLength={NOTE_MAX} className={inputCls} />
                 </ActionForm>
               </details>
-              <ActionForm action={withdrawAction.bind(null, r.id)} submitLabel="Rút yêu cầu" variant="secondary" inline><></></ActionForm>
+              <ActionForm action={withdrawAction.bind(null, r.id)} submitLabel="Rút yêu cầu" confirm="Rút yêu cầu này? Muốn xin lịch lại thì gửi yêu cầu mới." toast variant="secondary" inline><></></ActionForm>
             </div>
           </Card>
         );
@@ -87,7 +87,7 @@ export default async function MemberPtPage() {
             {!waiting && (
               <details className="mt-3 border-t border-slate-100 pt-3" open={!pattern}>
                 <summary className={sum}>{pattern ? "Xin đổi khung giờ" : "Xin lịch tập cố định"}</summary>
-                <ActionForm action={submitAction.bind(null, s.id)} submitLabel="Gửi yêu cầu" className="mt-3">
+                <ActionForm action={submitAction.bind(null, s.id)} submitLabel="Gửi yêu cầu" toast className="mt-3">
                   <PtSlotPicker trainers={trainers} search={memberSlotSearch.bind(null, s.id)} initial={pattern} trainerId={s.trainerId} fromDate={s.startDate > today() ? toDateInput(s.startDate) : tomorrow} />
                   <Field label="Ghi chú"><input name="note" maxLength={NOTE_MAX} placeholder="Ví dụ: thứ 6 có thể trễ 15 phút" className={inputCls} /></Field>
                 </ActionForm>
@@ -107,7 +107,7 @@ export default async function MemberPtPage() {
                 <div className="text-sm text-slate-500">{p.trainer.fullName} · {p.durationMin} phút{p.note === "Buổi bù" ? " · buổi bù" : ""}</div>
               </div>
               {p.startAt.getTime() - now.getTime() >= hours * 3_600_000 && (
-                <ActionForm action={absenceAction.bind(null, p.id)} submitLabel="Báo nghỉ" variant="secondary" confirm={`Báo nghỉ buổi ${fmtDateTime(p.startAt)}?`} inline><></></ActionForm>
+                <ActionForm action={absenceAction.bind(null, p.id)} submitLabel="Báo nghỉ" toast variant="secondary" confirm={`Báo nghỉ buổi ${fmtDateTime(p.startAt)}?`} inline><></></ActionForm>
               )}
             </li>
           ))}

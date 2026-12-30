@@ -32,7 +32,7 @@ export function CheckInBox() {
           startTransition(() => action(fd));
         }}
       />
-      {state.error && <div data-testid="ket-qua" className="mt-4 rounded-lg border border-red-200 bg-red-50 p-4 text-red-700">⛔ {state.error}</div>}
+      {state.error && <div data-testid="ket-qua" className="mt-4 rounded-lg border border-red-200 bg-red-50 p-4 text-red-700">⛔ {state.error}{state.next && <div className="mt-3"><Link href={state.next.href} className={`inline-block ${step}`}>{state.next.label}</Link></div>}</div>}
       {state.result && (
         <div data-testid="ket-qua" className="mt-4 rounded-lg border border-green-200 bg-green-50 p-4">
           <div className="text-lg font-semibold text-green-800">✅ Mời vào: {state.result.memberName} ({state.result.memberCode})</div>

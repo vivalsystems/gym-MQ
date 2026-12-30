@@ -51,25 +51,37 @@ export async function bookClassAction(sessionId: number, _: ActionState, fd: For
   return res;
 }
 
-export async function bookingStatusAction(bookingId: number, sessionId: number, status: "ATTENDED" | "NO_SHOW" | "CANCELLED") {
-  const s = await requireRole(ACTION_ROLES.classAttendance);
-  status = oneOf(status, ["ATTENDED", "NO_SHOW", "CANCELLED"] as const);
-  if (s.role === "TRAINER") {
-    const cls = await db.classSession.findUnique({ where: { id: sessionId } });
-    if (cls?.trainerId !== s.employeeId) throw new Error("Bạn chỉ điểm danh lớp của mình");
-  }
-  // Kiểm tra lượt đặt chỗ thuộc đúng buổi lớp đã kiểm quyền (chặn ghép bookingId của lớp khác)
-  await setBookingStatus(bookingId, status, sessionId);
+const BOOKING_DONE = { ATTENDED: "Đã ghi có mặt", NO_SHOW: "Đã ghi vắng", CANCELLED: "Đã hủy chỗ" } as const;
+
+export async function bookingStatusAction(bookingId: number, sessionId: number, status: keyof typeof BOOKING_DONE, _: ActionState): Promise<ActionState> {
+  const res = await run(async () => {
+    const s = await requireRole(ACTION_ROLES.classAttendance);
+    status = oneOf(status, ["ATTENDED", "NO_SHOW", "CANCELLED"] as const);
+    if (s.role === "TRAINER") {
+      const cls = await db.classSession.findUnique({ where: { id: sessionId } });
+      assertBiz(cls?.trainerId === s.employeeId, "Bạn chỉ điểm danh lớp của mình");
+    }
+    // Kiểm tra lượt đặt chỗ thuộc đúng buổi lớp đã kiểm quyền (chặn ghép bookingId của lớp khác)
+    await setBookingStatus(bookingId, status, sessionId);
+    return BOOKING_DONE[status];
+  });
   revalidatePath(`/classes/${sessionId}`);
+  return res;
 }
 
-export async function finishClassAction(sessionId: number, status: "DONE" | "CANCELLED") {
-  const s = await requireRole(ACTION_ROLES.classAttendance);
-  status = oneOf(status, ["DONE", "CANCELLED"] as const);
-  if (s.role === "TRAINER") {
-    const cls = await db.classSession.findUnique({ where: { id: sessionId } });
-    if (cls?.trainerId !== s.employeeId) throw new Error("Bạn chỉ kết thúc hoặc hủy lớp của mình");
-  }
-  await db.classSession.update({ where: { id: sessionId }, data: { status } });
+export async function finishClassAction(sessionId: number, status: "DONE" | "CANCELLED", _: ActionState): Promise<ActionState> {
+  const res = await run(async () => {
+    const s = await requireRole(ACTION_ROLES.classAttendance);
+    status = oneOf(status, ["DONE", "CANCELLED"] as const);
+    const cls = await db.classSession.findUnique({ where: { id: Number(sessionId) || -1 } });
+    assertBiz(cls, "Không tìm thấy buổi lớp");
+    if (s.role === "TRAINER") assertBiz(cls.trainerId === s.employeeId, "Bạn chỉ kết thúc hoặc hủy lớp của mình");
+    if (status === "DONE") assertBiz(cls.startAt <= new Date(), "Chưa đến giờ lớp, chưa thể kết thúc");
+    // Chỉ đổi buổi còn mở: trang cũ ở máy khác không lật lại buổi đã kết thúc hoặc đã hủy
+    const r = await db.classSession.updateMany({ where: { id: cls.id, status: "SCHEDULED" }, data: { status } });
+    assertBiz(r.count === 1, "Buổi lớp đã được kết thúc hoặc hủy trước đó");
+    return status === "DONE" ? "Đã kết thúc lớp" : "Đã hủy buổi lớp. Nhớ gọi báo cho người đã đặt chỗ";
+  });
   revalidatePath(`/classes/${sessionId}`);
+  return res;
 }

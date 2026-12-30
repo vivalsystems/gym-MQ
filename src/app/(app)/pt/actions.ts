@@ -14,11 +14,12 @@ export async function ptStatusAction(id: number, status: "DONE" | "CANCELLED" | 
   const res = await run(async () => {
     const s = await requireRole(ACTION_ROLES.ptConfirm);
     status = oneOf(status, ["DONE", "CANCELLED", "NO_SHOW", "NOTICE"] as const);
-    if (s.role === "TRAINER") {
-      const pt = await db.ptSession.findUnique({ where: { id } });
-      assertBiz(pt?.trainerId === s.employeeId, "Bạn chỉ xác nhận buổi PT của mình");
-    }
-    let msg = "Đã cập nhật";
+    const pt = await db.ptSession.findUnique({ where: { id: Number(id) || -1 } });
+    assertBiz(pt, "Không tìm thấy buổi PT");
+    if (s.role === "TRAINER") assertBiz(pt.trainerId === s.employeeId, "Bạn chỉ xác nhận buổi PT của mình");
+    // BR-11: xác nhận trước giờ tập là trừ buổi và trả hoa hồng cho buổi chưa diễn ra
+    if (status === "DONE") assertBiz(pt.startAt <= new Date(), "Chưa đến giờ tập, chưa thể ghi hoàn thành");
+    let msg = "Đã ghi hoàn thành, trừ 1 buổi của gói";
     if (status === "DONE") await completePtSession(id);
     else {
       // NOTICE: hội viên báo nghỉ trước hạn; CANCELLED: phòng gym hủy; NO_SHOW: vắng không báo (BR-35)

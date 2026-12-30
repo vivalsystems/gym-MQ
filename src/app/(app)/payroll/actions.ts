@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { requireRole } from "@/lib/auth";
 import { logAction } from "@/lib/audit-log";
+import { fmtPeriod } from "@/lib/format";
 import { ACTION_ROLES } from "@/lib/permissions";
 import { run, type ActionState } from "@/lib/action";
 import { approvePayroll, computePayroll } from "@/lib/services/payroll";
@@ -13,7 +14,7 @@ export async function computePayrollAction(fixedPeriod: string | null, _: Action
     const s = await requireRole(ACTION_ROLES.payrollCompute);
     await computePayroll(period);
     await logAction(s, "COMPUTE", "Payroll", period, `Tính bảng lương kỳ ${period}`);
-    const ok = `Đã tính bảng lương kỳ ${period}`;
+    const ok = `Đã tính bảng lương kỳ ${fmtPeriod(period)}`;
     return fixedPeriod ? ok : { ok, next: { label: s.role === "ADMIN" ? "Xem lại và duyệt" : "Xem lại trước khi quản lý duyệt", href: `/payroll/${period}` } };
   });
   revalidatePath("/payroll");

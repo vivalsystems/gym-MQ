@@ -32,6 +32,9 @@ export function canAccess(role: Role, pathname: string) {
   return rule ? rule.roles.includes(role) : true;
 }
 
+/** BR-21, BR-25: vai trò chỉ được xem phiếu lương của chính mình. Vai mới mở /payroll mà quên khai ở đây thì chỉ thấy lương của mình. */
+export const isOwnPayrollOnly = (role: Role) => role !== "ADMIN" && role !== "ACCOUNTANT";
+
 // Quyền thao tác (ghi) trong Server Action, chặt hơn quyền xem.
 export const ACTION_ROLES = {
   memberWrite: ["ADMIN", "RECEPTIONIST"],

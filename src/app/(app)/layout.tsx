@@ -6,6 +6,7 @@ import { pendingRegistrationCount } from "@/lib/services/registration";
 import { getSetting } from "@/lib/settings";
 import { menuOf } from "@/lib/menu";
 import { AccountSync } from "@/components/account-sync";
+import { Toaster } from "@/components/toast";
 import { Shell } from "@/components/nav";
 import { Icon } from "@/components/icons";
 import { logoutAction } from "../login/actions";
@@ -49,6 +50,7 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
     <Shell groups={groups} brand={brand} footer={footer} account={{ name: session.fullName, role: ROLE_LABEL[session.role], initials: initials(session.fullName) }}>
       <AccountSync storageKey="gymapp-nhan-vien" account={`${session.userId}:${session.role}`} />
       {children}
+      <Toaster />
     </Shell>
   );
 }

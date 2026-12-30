@@ -3,6 +3,7 @@ import { startOfDay, today } from "../dates";
 import { ASSUMED_METHOD } from "../constants";
 import { comboError, startAfterHeld, type HeldSub } from "../package-access";
 import { encodeWeekdays, patternError, type PtPattern } from "../pt-pattern";
+import { normalizePhone } from "../phone";
 import { nextCode } from "./codes";
 import { isUniqueViolation, lockRow, runTx } from "./concurrency";
 import { assertBiz } from "./errors";
@@ -25,7 +26,7 @@ const NAME_MAX = 100;
 const ASSUMED_NOTE = "Giả định đã thu đủ khi duyệt đăng ký trực tuyến";
 
 /** "+84 912.345.678" -> "0912345678" */
-export const normalizePhone = (raw: string) => raw.replace(/[\s.\-()]/g, "").replace(/^\+?84(?=\d{9}$)/, "0");
+export { normalizePhone };
 
 export type RegistrationInput = {
   fullName: string; phone: string; packageIds: number[]; weekdays: number[]; startTime: string; note: string | null; consent: boolean;

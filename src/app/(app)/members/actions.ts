@@ -10,6 +10,7 @@ import { ACTION_ROLES } from "@/lib/permissions";
 import { formObject, run, zOptText, zText, zId, type ActionState } from "@/lib/action";
 import { parseDateInput } from "@/lib/dates";
 import { fmtDateTime } from "@/lib/format";
+import { normalizePhone } from "@/lib/phone";
 import { siteOrigin } from "@/lib/origin";
 import { getSetting } from "@/lib/settings";
 import { nextCode } from "@/lib/services/codes";
@@ -17,7 +18,7 @@ import { issueActivationCode, setPortalActive } from "@/lib/services/portal-acco
 
 const schema = z.object({
   fullName: zText("họ tên", 2),
-  phone: z.string().trim().regex(/^0\d{9}$/, "Số điện thoại gồm 10 chữ số, bắt đầu bằng 0"),
+  phone: z.string().transform(normalizePhone).pipe(z.string().regex(/^0\d{9}$/, "Số điện thoại gồm 10 chữ số, bắt đầu bằng 0")),
   gender: zOptText,
   birthDate: zOptText,
   email: z.preprocess((v) => (v === "" ? null : v), z.email("Email không hợp lệ").nullable()),

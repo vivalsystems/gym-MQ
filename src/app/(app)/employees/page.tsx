@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Fragment } from "react";
 import { db } from "@/lib/db";
 import { requireSession } from "@/lib/auth";
 import { ACTION_ROLES } from "@/lib/permissions";
@@ -61,18 +62,21 @@ export default async function EmployeesPage() {
     <div>
       <PageHeader title="Nhân viên" subtitle={`${list.filter((e) => e.status === "ACTIVE").length} nhân viên đang làm việc`} />
       <Card>
-        <Table head={["Mã", "Họ tên", "Chức vụ", "Ngày vào làm", "Lương cơ bản", "Phụ cấp", "Tài khoản", "Trạng thái", ""]}>
+        <Table head={["Mã", "Họ tên", "Chức vụ", "Ngày vào làm", "Lương cơ bản", "Phụ cấp", "Tài khoản", "Trạng thái"]}>
           {list.map((e) => (
-            <tr key={e.id}>
+            <Fragment key={e.id}>
+            <tr>
               <td className={td}>{e.code}</td><td className={td}>{e.fullName}</td><td className={td}>{POSITION_LABEL[e.position]}</td>
               <td className={td}>{fmtDate(e.startDate)}</td><td className={tdNum}>{money(e.baseSalary)}</td><td className={tdNum}>{money(e.allowance)}</td>
               <td className={td}>{e.user ? <>{e.user.username} <span className="text-xs text-slate-500">({ROLE_LABEL[e.user.role as Role]}{e.user.isActive ? "" : ", khóa"})</span></> : <span className="text-slate-400">Chưa có</span>}</td>
               <td className={td}><Badge status={e.status}>{e.status === "ACTIVE" ? "Đang làm" : "Đã nghỉ"}</Badge></td>
-              <td className={td}>
-                {canWrite && (
+            </tr>
+            {canWrite && (
+              <tr>
+                <td className={td} colSpan={8}>
                   <details>
-                    <summary className="cursor-pointer text-blue-700">Sửa</summary>
-                    <div className="mt-2 w-[720px] space-y-4 rounded border bg-slate-50 p-3">
+                    <summary className="cursor-pointer py-1 text-blue-700">Sửa {e.fullName}{e.user ? "" : ", tạo tài khoản đăng nhập"}</summary>
+                    <div className="mt-2 max-w-3xl space-y-4 rounded border bg-slate-50 p-3">
                       <ActionForm action={saveEmployee.bind(null, e.id)}><EmployeeFields e={e} /></ActionForm>
                       <div className="border-t pt-3">
                         <div className="mb-2 text-sm font-semibold">Tài khoản đăng nhập</div>
@@ -80,9 +84,10 @@ export default async function EmployeesPage() {
                       </div>
                     </div>
                   </details>
-                )}
-              </td>
-            </tr>
+                </td>
+              </tr>
+            )}
+            </Fragment>
           ))}
         </Table>
       </Card>

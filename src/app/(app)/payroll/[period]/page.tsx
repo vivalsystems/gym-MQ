@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
 import { requireSession } from "@/lib/auth";
-import { ACTION_ROLES } from "@/lib/permissions";
+import { ACTION_ROLES, isOwnPayrollOnly } from "@/lib/permissions";
 import { periodRange } from "@/lib/dates";
 import { getNumber } from "@/lib/settings";
 import { fmtPeriod, money, num } from "@/lib/format";
@@ -19,11 +19,13 @@ export async function generateMetadata({ params }: PageProps<"/payroll/[period]"
 export default async function PayrollDetailPage({ params }: PageProps<"/payroll/[period]">) {
   const session = await requireSession();
   const { period } = await params;
+  // BR-21, BR-25: HLV và nhân viên kinh doanh chỉ thấy dòng lương của mình
+  const mineOnly = isOwnPayrollOnly(session.role);
   const p = await db.payroll.findUnique({
     where: { period },
     include: {
       items: {
-        where: session.role === "TRAINER" ? { employeeId: session.employeeId ?? -1 } : undefined,
+        where: mineOnly ? { employeeId: session.employeeId ?? -1 } : undefined,
         include: { employee: true },
         orderBy: { employee: { code: "asc" } },
       },
@@ -37,7 +39,7 @@ export default async function PayrollDetailPage({ params }: PageProps<"/payroll/
   return (
     <div>
       <PageHeader
-        title={`Bảng lương tháng ${fmtPeriod(period)}`}
+        title={`${mineOnly ? "Phiếu lương" : "Bảng lương"} tháng ${fmtPeriod(period)}`}
         subtitle={`Ngày công chuẩn ${p.standardDays}. Thưởng chuyên cần tối đa ${money(bonus)}, giảm ${money(deduct)} mỗi lần đi muộn, bằng 0 nếu có ngày vắng.`}
         actions={<div className="flex items-center gap-2">
           <Badge status={p.status}>{p.status === "APPROVED" ? "Đã duyệt" : "Bản nháp"}</Badge>
@@ -56,12 +58,12 @@ export default async function PayrollDetailPage({ params }: PageProps<"/payroll/
               <td className={`${tdNum} font-semibold`}>{num(i.netPay)}</td>
             </tr>
           ))}
-          <tr className="font-semibold">
+          {!mineOnly && <tr className="font-semibold">
             <td className={td} colSpan={5}>Tổng cộng (đồng)</td>
             <td className={tdNum}>{num(sum("salaryByDays"))}</td><td className={tdNum}>{num(sum("allowance"))}</td>
             <td className={tdNum}>{num(sum("saleCommission"))}</td><td className={tdNum}>{num(sum("ptCommission"))}</td><td />
             <td className={tdNum}>{num(sum("attendanceBonus"))}</td><td className={tdNum}>{num(sum("netPay"))}</td>
-          </tr>
+          </tr>}
         </Table>
         <p className="mt-3 text-xs text-slate-500">
           Thực lĩnh = Lương cơ bản × min(Ngày công, Ngày công chuẩn) ÷ Ngày công chuẩn + Phụ cấp + Hoa hồng bán gói + Hoa hồng PT + Thưởng chuyên cần.

@@ -21,6 +21,11 @@
   --color-ink: #0f172a;
 }
 
+/* Viền không ghi màu thì dùng xám nhạt; mặc định của Tailwind 4 là màu chữ nên thành vạch đen. */
+@layer base {
+  *, ::before, ::after { border-color: var(--color-slate-200); }
+}
+
 /* Nhảy tới một dòng trên trang (#...) thì chừa chỗ cho thanh trên cùng dính đầu màn hình. */
 html {
   scroll-padding-top: 8rem;

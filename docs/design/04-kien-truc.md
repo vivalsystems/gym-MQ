@@ -197,6 +197,18 @@ Cổng hội viên `/hoi-vien` cũng nằm ngoài ma trận (BR-28, ADR-011): t�
 - Mỗi lần build có một mã (`APP_BUILD` trong `next.config.ts`), ghi vào cả trang lẫn máy chủ. Khi thao tác báo lỗi mà hai mã khác nhau, hoặc form gửi lên thiếu hẳn một ô, hoặc máy chủ không còn thao tác đó, thì trang đang mở là bản cũ: form báo rõ và có nút "Tải lại trang".
 - Form có `draftKey` (đăng ký hội viên `/dang-ky`, thêm hội viên) giữ nội dung đã điền qua lần tải lại, trong `sessionStorage` của tab đó, điền lại xong xóa ngay. Không giữ mật khẩu và ô đồng ý, vì khách phải đọc lại nội dung đồng ý của bản mới.
 
+### 6.4. Sửa sau lần dùng thử như người mới
+
+| Chỗ người mới vấp | Cách xử lý |
+|---|---|
+| Bấm xong dòng biến mất, không biết đã làm được chưa | Báo kết quả ở cuối màn hình trong 10 giây (`toast` của `ActionForm`, `src/components/toast.tsx`) |
+| Check-in bị từ chối, không biết làm gì tiếp | Có nút mở hồ sơ hội viên; gõ tên thay vì mã thì có nút tìm theo tên |
+| Danh sách chọn hội viên dài, không gõ tìm được trên máy tính bảng | Ô tìm theo tên không dấu, số điện thoại, mã (`src/components/member-select.tsx`) |
+| Nút "Hoàn thành", "Kết thúc lớp" hiện cả khi chưa tới giờ | Chỉ hiện từ giờ bắt đầu; máy chủ cũng từ chối |
+| "Hủy lớp", "Hủy chỗ", "HV báo nghỉ" chạy ngay khi chạm nhầm | Hỏi lại trước khi làm |
+| Chấm công xong phải tự tìm người kế tiếp | Chọn sẵn người chưa chấm hôm nay |
+| Số điện thoại gõ có dấu cách bị từ chối | Tự bỏ dấu cách, dấu chấm, đổi +84 thành 0 (`src/lib/phone.ts`) |
+
 ## 7. Chatbot tư vấn khách hàng
 
 - **Hai chế độ.** Mặc định chạy **offline**: nhận diện ý định bằng từ khóa tiếng Việt (bỏ dấu), không cần Internet, chắc chắn chạy khi bảo vệ. Khi đặt `GEMINI_API_KEY`, câu hỏi chung dùng **Google Gemini** qua REST API với cơ chế gọi hàm (function calling); lỗi mạng hoặc hết hạn mức thì tự quay về offline. `ASSISTANT_MODE=offline` ép chạy offline.

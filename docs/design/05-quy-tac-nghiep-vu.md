@@ -32,7 +32,7 @@ Ký hiệu `[THAM_SO]` là tham số đọc từ bảng `Setting` theo ngày hi�
 
 - **BR-09** Một HLV không được có hai buổi (lớp hoặc PT) chồng thời gian.
 - **BR-10** Đặt chỗ lớp: số đặt chỗ BOOKED + ATTENDED < `capacity`; hội viên phải thỏa BR-07 tại ngày của buổi lớp bằng một gói có quyền học loại lớp đó (BR-38); không đặt trùng.
-- **BR-11** Xác nhận buổi PT DONE: đăng ký ACTIVE và `sessionsUsed < sessionsTotal`; tăng `sessionsUsed` thêm 1; sinh hoa hồng PT:
+- **BR-11** Xác nhận buổi PT DONE (từ giờ bắt đầu buổi trở đi): đăng ký ACTIVE và `sessionsUsed < sessionsTotal`; tăng `sessionsUsed` thêm 1; sinh hoa hồng PT:
 
   `Đơn giá buổi = finalAmount ÷ sessionsTotal`
   `Hoa hồng PT = Đơn giá buổi × [PT_COMMISSION_RATE]` (tỷ lệ hiệu lực tại ngày buổi tập), kỳ = tháng của buổi tập.
