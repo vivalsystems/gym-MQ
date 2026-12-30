@@ -76,6 +76,7 @@ const SUB_PAGES: Record<string, string> = {
   "/members/*/edit": "Sửa hồ sơ",
   "/subscriptions/new": "Đăng ký gói mới",
   "/subscriptions/*": "Chi tiết đăng ký",
+  "/payments/new": "Lập phiếu thu",
   "/classes/*": "Chi tiết buổi lớp",
   "/payroll/*": "Chi tiết kỳ lương",
   "/reports/giu-chan": "Giữ chân hội viên",

@@ -1,5 +1,5 @@
 /**
- * Chụp ảnh màn hình SC01–SC32 (GYM-TK-04 mục 5) cho quyển đồ án và slide.
+ * Chụp ảnh màn hình SC01–SC35 (GYM-TK-04 mục 5) cho quyển đồ án và slide.
  * Yêu cầu: app đang chạy tại BASE_URL với dữ liệu mẫu vừa nạp (npm run db:seed), máy có Chrome/Chromium.
  * Chạy:    npm run screenshots        (ảnh ghi vào thư mục SHOT_OUT, mặc định screenshots-output)
  * Biến môi trường: BASE_URL, CHROME_PATH, SHOT_OUT, SHOT_SCALE (mặc định 2 = ảnh nét để in).
@@ -61,6 +61,7 @@ if (ptSub) await shot(admin, "SC08-chi-tiet-dang-ky-pt", { url: ptSub, full: tru
 const frozen = await firstHref(admin, "/subscriptions?status=FROZEN", "tbody a[href^='/subscriptions/']");
 if (frozen) await shot(admin, "SC08b-bao-luu-goi", { url: frozen, full: true });
 await shot(admin, "SC09-phieu-thu", { url: "/payments" });
+await shot(admin, "SC33-lap-phieu-thu", { url: "/payments/new" });
 await shot(admin, "SC10-cong-no", { url: "/debts" });
 await shot(admin, "SC11-check-in", { url: "/checkin" });
 await shot(admin, "SC12-lich-lop-tuan", { url: "/classes" });

@@ -112,8 +112,10 @@ Quan hệ include: UC04 «include» UC05 (thu tiền ngay khi đăng ký, tùy c
 
 ### UC05. Lập phiếu thu
 - **Tiền điều kiện:** đăng ký không ở trạng thái CANCELLED, còn nợ > 0.
+- **Mở từ:** nút "Lập phiếu thu" ở trang Phiếu thu (tìm khách, chọn gói còn nợ), hoặc trang chi tiết đăng ký.
 - **Luồng chính:** chọn đăng ký → nhập số tiền, phương thức, ghi chú → hệ thống kiểm tra số tiền ≤ còn nợ → tạo phiếu thu `PT…` và bản ghi hoa hồng sale (nếu đăng ký có nhân viên sale) trong một transaction.
-- **Hậu điều kiện:** công nợ giảm tương ứng; doanh thu thực thu tăng trong kỳ của ngày thu.
+- **Hậu điều kiện:** công nợ giảm tương ứng; doanh thu thực thu tăng trong kỳ của ngày thu. Lập từ trang Phiếu thu thì app mở ngay phiếu để in (UC18).
+- **Luồng thay thế:** khách không còn nợ → chỉ sang Đăng ký gói (UC04); khách có phiếu giả định → nhắc hủy phiếu giả định trước (BR-37).
 
 ### UC07. Check-in hội viên
 - **Luồng chính:**
