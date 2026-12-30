@@ -1,5 +1,5 @@
 /**
- * Kịch bản kiểm thử chức năng tự động (end-to-end) GymApp - TC01..TC42.
+ * Kịch bản kiểm thử chức năng tự động (end-to-end) GymApp - TC01..TC43.
  * Yêu cầu: app đang chạy tại BASE_URL (mặc định http://localhost:3000) với dữ liệu mẫu vừa seed,
  * máy có Google Chrome. Chạy: npm run test:e2e
  * Biến môi trường: BASE_URL, CHROME_PATH (đường dẫn chrome nếu không dùng channel "chrome").
@@ -633,7 +633,7 @@ ok("TC23 Sale chỉ thấy đăng ký của mình, không vào Phiếu thu", ngu
   ok("TC41f Địa chỉ sai: báo tiếng Việt, có lối về", trangSai.includes("Không tìm thấy trang") && (await a.locator("body").innerText()).includes("Không tìm thấy trang"));
   await a.context().close();
 }
-// TC42 Lập phiếu thu từ trang Phiếu thu (UC05)
+// TC43 Lập phiếu thu từ trang Phiếu thu (UC05)
 {
   const p = await login("letan");
   await p.goto(B + "/subscriptions/new?memberId=" + memberId);
@@ -658,7 +658,7 @@ ok("TC23 Sale chỉ thấy đăng ký của mình, không vào Phiếu thu", ngu
   await p.fill("input[type=search]", phone); await goi.filter({ hasText: ma }).click();
   const conNo = await p.inputValue("input[name=amount]");
   await thu("200000"); await phieuIn();
-  ok("TC42 Lập phiếu thu từ trang Phiếu thu: chặn thu vượt, thu xong mở phiếu in, thu tiếp ra phiếu mới",
+  ok("TC43 Lập phiếu thu từ trang Phiếu thu: chặn thu vượt, thu xong mở phiếu in, thu tiếp ra phiếu mới",
     haiGoi === 2 && chuaChon === 0 && chan && phieu.includes("200.000 đ") && phieu.includes("Nguyễn Kiểm Thử") && phieu.includes(ma) && conNo === "400000" && p.url() !== phieu1, `${haiGoi} gói nợ, còn nợ ${conNo}`);
   // Thu hết phần còn lại; còn một gói thì app chọn sẵn
   await p.goto(B + "/payments/new"); await p.fill("input[type=search]", phone); await goi.filter({ hasText: ma }).click(); await thu("200000"); await phieuIn();
@@ -670,7 +670,7 @@ ok("TC23 Sale chỉ thấy đăng ký của mình, không vào Phiếu thu", ngu
   await p.goto(B + "/payments?method=ASSUMED");
   const khachGd = await p.locator("tbody tr td:nth-child(3)").first().innerText();
   await p.goto(B + "/payments/new"); await p.fill("input[type=search]", khachGd);
-  ok("TC42b Khách không còn nợ: chỉ sang Đăng ký gói; khách có phiếu giả định: nhắc hủy phiếu đó trước", lead && (await hetNo.innerText()).includes("phiếu giả định"), khachGd);
+  ok("TC43b Khách không còn nợ: chỉ sang Đăng ký gói; khách có phiếu giả định: nhắc hủy phiếu đó trước", lead && (await hetNo.innerText()).includes("phiếu giả định"), khachGd);
   await p.context().close();
 }
 // TC27 BR-26: dò mật khẩu bị tạm khóa (tài khoản giả, không ảnh hưởng tài khoản demo; chạy cuối cùng)
