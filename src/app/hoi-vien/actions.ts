@@ -85,7 +85,7 @@ export async function selfBookAction(sessionId: number, _: ActionState): Promise
     const id = zId("buổi lớp").parse(sessionId);
     await selfBookClass(id, m.id);
     await audit(actor(m.code), "BOOK", "ClassBooking", id, `${m.code} tự đặt chỗ buổi lớp #${id}`, undefined, await clientIp());
-    return "Đã đặt chỗ. Xem lại ở mục Thẻ QR, phần Lịch sắp tới";
+    return "Đã đặt chỗ. Xem lại ở Trang chính, phần Lịch sắp tới";
   });
   revalidatePath("/hoi-vien", "layout");
   return res;

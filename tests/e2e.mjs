@@ -444,6 +444,15 @@ ok("TC23 Sale chỉ thấy đăng ký của mình, không vào Phiếu thu", ngu
   await kh.click("button[type=submit]"); await kh.waitForURL(/\/hoi-vien$/);
   ok("TC35b Khách đăng nhập cổng ngay sau khi duyệt bằng mật khẩu đặt lúc đăng ký; lễ tân có sẵn tin nhắn gửi khách", tin.includes("/hoi-vien/dang-nhap") && tin.includes(sdt) && !tin.includes("matkhau-e2e") && await (async () => { await kh.goto(B + "/hoi-vien/goi-tap"); const x = await kh.locator("main").innerText(); return ["Gói 1 tháng", "Yoga 1 tháng", "PT 12 buổi"].every((g) => x.includes(g)); })());
 
+  // TC35c: trang chính nói rõ khách đã là hội viên, đủ gói; ba nút lớn nằm trên mã QR
+  await kh.goto(B + "/hoi-vien");
+  const chinh = await kh.locator("main").innerText();
+  const viTri = async (sel) => (await kh.locator(sel).first().boundingBox()).y;
+  ok("TC35c Trang chính của hội viên: lời chào, đủ gói và ngày hết hạn, nút chức năng ở trên thẻ vào phòng tập",
+    /Chào \S+, anh\/chị đã là hội viên/.test(chinh) && ["Gói 1 tháng", "Yoga 1 tháng", "PT 12 buổi", "Chỉ dùng khi đến quầy lễ tân"].every((g) => chinh.includes(g)) && (chinh.match(/Hết hạn \d{2}\/\d{2}\/\d{4}/g) ?? []).length === 3 &&
+    (await viTri("main nav a")) < (await viTri("h2:text-is('Thẻ vào phòng tập')")));
+  await kh.locator("main nav a", { hasText: "Đặt lớp" }).click(); await kh.waitForURL(/\/hoi-vien\/lop-nhom$/);
+
   // TC39: khách cũ (số vừa duyệt ở TC35) gửi thêm gói; duyệt một lần là gói vào hồ sơ đang có
   await gui("Đỗ Đăng Ký Mơi", sdt, ["Gói 6 tháng", "Kickboxing 1 tháng"]);
   await p.goto(B + "/duyet-dang-ky");

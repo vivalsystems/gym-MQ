@@ -1,4 +1,7 @@
 import type { Metadata } from "next";
+import Link from "next/link";
+import { Icon } from "@/components/icons";
+import { MEMBER_LINKS } from "@/lib/member-links";
 import { MemberQr } from "@/components/member-qr";
 import { Card } from "@/components/ui";
 import { diffDays, today } from "@/lib/dates";
@@ -8,38 +11,60 @@ import { memberCard } from "@/lib/services/portal";
 import { getNumber, getSetting } from "@/lib/settings";
 
 // Trang cùng cấp với layout nên không nhận khuôn tên của layout, phải ghi đủ
-export const metadata: Metadata = { title: { absolute: "Thẻ QR · Cổng hội viên" } };
+export const metadata: Metadata = { title: { absolute: "Trang chính · Cổng hội viên" } };
 
-/** SC26: thẻ hội viên với mã QR check-in (BR-31) và lịch sắp tới. */
+/** SC26: lời chào kèm các gói đang dùng, nút chức năng, thẻ vào phòng tập (mã QR, BR-31) và lịch sắp tới. */
 export default async function MemberHomePage() {
   const m = await requireMemberPage();
-  const [{ access, openSince, upcoming }, warnDays, phone] = await Promise.all([memberCard(m.id), getNumber("EXPIRY_WARNING_DAYS"), getSetting("GYM_PHONE").catch(() => "")]);
+  const [{ packages, openSince, upcoming }, warnDays, phone] = await Promise.all([memberCard(m.id), getNumber("EXPIRY_WARNING_DAYS"), getSetting("GYM_PHONE").catch(() => "")]);
   const ask = phone ? <>Gọi lễ tân <a href={`tel:${phone.replace(/\s/g, "")}`} className="font-medium whitespace-nowrap underline">{phone}</a></> : "Liên hệ lễ tân";
+  const access = packages[0]; // gói tính khi check-in (BR-07)
   const left = access ? diffDays(today(), access.endDate) : 0;
+  const hello = `Chào ${m.fullName.trim().split(/\s+/).at(-1)}`;
   return (
     <>
       <Card>
         {access ? (
           <>
-            <p className="mb-2 text-center text-sm text-slate-600">Đưa mã này cho lễ tân quét khi vào tập</p>
-            <MemberQr />
-            <div className="mt-4 border-t border-slate-100 pt-3 text-center">
-              <div className="font-semibold">{access.packageName}</div>
-              <div className="text-sm text-slate-500">
-                Hết hạn {fmtDate(access.endDate)}
-                {access.sessionsTotal ? ` · còn ${access.sessionsTotal - access.sessionsUsed} buổi PT` : ""}
-              </div>
-              {left <= warnDays && <p className="mt-2 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-800">Gói còn {left} ngày là hết hạn. {ask} để gia hạn.</p>}
-              {openSince && <p className="mt-2 rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-700">Đã check-in lúc {fmtTime(openSince)}</p>}
-            </div>
+            <h1 className="text-lg font-semibold">{hello}, anh/chị đã là hội viên</h1>
+            <ul className="mt-2 space-y-2" data-testid="goi-dang-dung">
+              {packages.map((s) => (
+                <li key={s.id} className="flex items-baseline justify-between gap-3 text-sm">
+                  <span className="font-medium">{s.packageName}</span>
+                  <span className="text-right text-slate-500">
+                    {s.sessionsTotal ? <span className="whitespace-nowrap">Còn {s.sessionsTotal - s.sessionsUsed} buổi · </span> : ""}
+                    <span className="whitespace-nowrap">Hết hạn {fmtDate(s.endDate)}</span>
+                  </span>
+                </li>
+              ))}
+            </ul>
+            {left <= warnDays && <p className="mt-3 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-800">{access.packageName} còn {left} ngày là hết hạn. {ask} để gia hạn.</p>}
           </>
         ) : (
-          <div className="py-8 text-center">
-            <p className="font-semibold">Hôm nay chưa có gói dùng được</p>
+          <>
+            <h1 className="text-lg font-semibold">{hello}, hôm nay anh/chị chưa có gói dùng được</h1>
             <p className="mt-1 text-sm text-slate-500">Gói đã hết hạn, đang bảo lưu hoặc chưa đến ngày bắt đầu. {ask} để được hỗ trợ.</p>
-          </div>
+          </>
         )}
       </Card>
+      <nav aria-label="Chức năng" className="grid grid-cols-3 gap-3">
+        {MEMBER_LINKS.map((l) => (
+          <Link key={l.href} href={l.href} className="flex flex-col items-center gap-2 rounded-xl border border-slate-200/80 bg-surface px-2 py-4 text-sm font-medium shadow-sm hover:border-brand-600">
+            <Icon name={l.icon} className="h-6 w-6 text-brand-600" />
+            {l.label}
+          </Link>
+        ))}
+      </nav>
+      {access && (
+        <Card>
+          <div className="mb-2 text-center">
+            <h2 className="font-semibold">Thẻ vào phòng tập</h2>
+            <p className="text-sm text-slate-500">Chỉ dùng khi đến quầy lễ tân</p>
+          </div>
+          <MemberQr />
+          {openSince && <p className="mt-3 rounded-lg bg-emerald-50 px-3 py-2 text-center text-sm text-emerald-700">Đã check-in lúc {fmtTime(openSince)}</p>}
+        </Card>
+      )}
       <Card title="Lịch sắp tới">
         {upcoming.length === 0 ? (
           <p className="text-sm text-slate-500">Chưa có lịch. Anh/chị có thể đặt lớp ở mục Đặt lớp.</p>

@@ -2,14 +2,10 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { MEMBER_LINKS } from "@/lib/member-links";
 import { Icon } from "./icons";
 
-const TABS = [
-  { href: "/hoi-vien", label: "Thẻ QR", icon: "qr-code" },
-  { href: "/hoi-vien/lop-nhom", label: "Đặt lớp", icon: "calendar-days" },
-  { href: "/hoi-vien/lich-pt", label: "Lịch PT", icon: "dumbbell" },
-  { href: "/hoi-vien/goi-tap", label: "Gói của tôi", icon: "ticket" },
-];
+const TABS = [{ href: "/hoi-vien", label: "Trang chính", icon: "layout-dashboard" }, ...MEMBER_LINKS];
 
 /** Thanh điều hướng dưới màn hình của cổng hội viên (thiết kế cho điện thoại trước). */
 export function MemberNav() {

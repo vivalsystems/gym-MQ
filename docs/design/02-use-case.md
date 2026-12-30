@@ -153,7 +153,7 @@ Quan hệ include: UC04 «include» UC05 (thu tiền ngay khi đăng ký, tùy c
 
 ### UC23. Check-in bằng mã QR
 - **Tiền điều kiện:** hội viên đã đăng nhập cổng, có gói dùng được trong ngày.
-- **Luồng chính:** hội viên mở Thẻ QR → lễ tân quét bằng máy quét USB hoặc camera → hệ thống kiểm chữ ký, thời hạn, tài khoản cổng → tiếp tục như UC07 từ bước 2.
+- **Luồng chính:** hội viên mở Trang chính của cổng, phần "Thẻ vào phòng tập" → lễ tân quét bằng máy quét USB hoặc camera → hệ thống kiểm chữ ký, thời hạn, tài khoản cổng → tiếp tục như UC07 từ bước 2.
 - **Luồng thay thế:** mã hết hạn (ảnh chụp cũ) → từ chối, đề nghị mở lại thẻ; mã bị sửa → "Mã QR không hợp lệ"; không quét được → lễ tân nhập mã hội viên như UC07.
 
 ### UC24. Tự đặt và hủy chỗ lớp

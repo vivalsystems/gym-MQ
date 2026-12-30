@@ -2,17 +2,17 @@ import { db } from "../db";
 import { addDays, today } from "../dates";
 import { coversClass } from "../package-access";
 import { getNumber } from "../settings";
-import { findAccessSubscription } from "./checkin";
+import { usableSubscriptions } from "./checkin";
 import { paidMap, syncSubscriptionStatuses } from "./subscription";
 
 // Dữ liệu cổng hội viên (BR-28). Mọi hàm nhận memberId của phiên đăng nhập và lọc theo đó ngay trong truy vấn.
 // Chỉ chọn cột hội viên được xem: không trả ghi chú nội bộ, hoa hồng, nhân viên bán, tên hội viên khác.
 
-/** Thẻ hội viên: quyền vào tập hôm nay, lượt đang mở, lịch sắp tới. */
+/** Trang chính của hội viên: các gói dùng được hôm nay (gói đầu là gói tính khi check-in), lượt đang mở, lịch sắp tới. */
 export async function memberCard(memberId: number, now: Date = new Date()) {
   await syncSubscriptionStatuses();
-  const [access, open, classes, pts] = await Promise.all([
-    findAccessSubscription(memberId, now),
+  const [packages, open, classes, pts] = await Promise.all([
+    usableSubscriptions(memberId, now),
     db.checkIn.findFirst({ where: { memberId, checkOutAt: null, checkInAt: { gte: today() } }, select: { checkInAt: true } }),
     db.classBooking.findMany({
       where: { memberId, status: "BOOKED", session: { status: "SCHEDULED", endAt: { gt: now } } },
@@ -31,7 +31,7 @@ export async function memberCard(memberId: number, now: Date = new Date()) {
     ...classes.map((b) => ({ key: `L${b.id}`, startAt: b.session.startAt, title: `Lớp ${b.session.classType.name}`, sub: `${b.session.trainer.fullName} · ${b.session.room}` })),
     ...pts.map((p) => ({ key: `P${p.id}`, startAt: p.startAt, title: "Buổi PT", sub: p.trainer.fullName })),
   ].sort((a, b) => a.startAt.getTime() - b.startAt.getTime());
-  return { access, openSince: open?.checkInAt ?? null, upcoming };
+  return { packages, openSince: open?.checkInAt ?? null, upcoming };
 }
 
 /** Gói của tôi: đăng ký kèm số còn nợ, phiếu thu, lượt vào gần đây. */
