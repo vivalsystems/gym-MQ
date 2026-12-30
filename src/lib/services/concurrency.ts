@@ -20,6 +20,7 @@ const LOCKABLE = {
   payment: "Payment",
   registration: "OnlineRegistration",
   contactThread: "ContactThread",
+  prospect: "Prospect",
 } as const;
 
 export type LockTarget = keyof typeof LOCKABLE;

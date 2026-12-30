@@ -5,6 +5,7 @@ import { fmtDate, fmtPeriod, fmtTime, money } from "../format";
 import { renewalKind } from "../package-access";
 import { getNumber } from "../settings";
 import { waitedText, waitingContactCount, waitingContacts } from "./contact";
+import { agreedProspects, dueProspects } from "./prospect";
 import { pendingRequestCount } from "./pt-request";
 import { pendingRegistrationCount } from "./registration";
 import { debtList } from "./report";
@@ -47,6 +48,29 @@ async function contacts(now: Date): Promise<TodayTask> {
     key: "tin-hoi-vien", title: "Tin hội viên chưa trả lời", count,
     hint: "Tin chờ lâu nhất xếp trước.", action: { label: "Trả lời", href: "/tin-hoi-vien" },
     items: rows.map((r) => ({ key: String(r.id), label: r.member.fullName, sub: `${CONTACT_KIND_LABEL[r.kind]} · chờ ${waitedText(r.waitingSince!, now)}`, href: `/tin-hoi-vien#tin-${r.id}` })),
+  };
+}
+
+/** BR-41: khách mình phụ trách đã tới ngày hẹn gọi, trễ hẹn lâu nhất trước. */
+async function prospectCalls(now: Date, ownerId: number): Promise<TodayTask> {
+  const t = startOfDay(now);
+  const rows = await dueProspects(ownerId, now);
+  return {
+    key: "goi-khach", title: "Khách tiềm năng cần gọi hôm nay", count: rows.length,
+    hint: "Gọi xong ghi kết quả ngay để không quên.", action: { label: "Mở danh sách", href: "/khach-tiem-nang" },
+    items: rows.slice(0, MAX_ITEMS).map((p) => {
+      const late = diffDays(p.nextCallAt!, t);
+      return { key: String(p.id), label: p.fullName ?? "", sub: `${p.phone} · ${p.package?.name ?? "chưa rõ gói"} · ${late > 0 ? `trễ hẹn ${late} ngày` : "hẹn hôm nay"}`, href: `/khach-tiem-nang/${p.id}` };
+    }),
+  };
+}
+
+/** BR-41: khách đã đồng ý với nhân viên tư vấn, lễ tân lập gói và thu tiền. */
+async function prospectsToSell(): Promise<TodayTask> {
+  const rows = await agreedProspects();
+  return {
+    key: "lap-goi", title: "Khách đồng ý mua, chờ lập gói", count: rows.length, hint: "Bấm tên để lập gói, thông tin khách đã điền sẵn.",
+    items: rows.slice(0, MAX_ITEMS).map((p) => ({ key: String(p.id), label: p.fullName ?? "", sub: `${p.phone} · ${p.package?.name ?? "chưa rõ gói"} · tư vấn: ${p.owner.fullName}`, href: `/subscriptions/new?prospectId=${p.id}` })),
   };
 }
 
@@ -164,15 +188,15 @@ export async function todayTasks(v: Viewer, now = new Date()): Promise<TodayTask
   const me = v.employeeId ?? -1;
   switch (v.role) {
     case "RECEPTIONIST":
-      return Promise.all([registrations(), ptRequests(), contacts(now), renewals(now), unconfirmedPt(now), debts(now)]);
+      return Promise.all([registrations(), ptRequests(), contacts(now), prospectsToSell(), prospectCalls(now, me), renewals(now), unconfirmedPt(now), debts(now)]);
     case "TRAINER":
       return Promise.all([unconfirmedPt(now, me), unfinishedClasses(now, me)]);
     case "SALES":
-      return Promise.all([renewals(now, me), debts(now, me)]);
+      return Promise.all([prospectCalls(now, me), renewals(now, me), debts(now, me)]);
     case "ACCOUNTANT":
       return Promise.all([attendance(now), payrollToMake(now), debts(now)]);
     case "ADMIN":
-      return Promise.all([payrollToApprove(now), registrations(), ptRequests(), contacts(now), unconfirmedPt(now), unfinishedClasses(now), renewals(now), debts(now)]);
+      return Promise.all([payrollToApprove(now), registrations(), ptRequests(), contacts(now), prospectsToSell(), prospectCalls(now, me), unconfirmedPt(now), unfinishedClasses(now), renewals(now), debts(now)]);
   }
 }
 

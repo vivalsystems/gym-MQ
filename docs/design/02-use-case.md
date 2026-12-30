@@ -40,6 +40,8 @@ ngay: 20/12/2026
 | UC28 | Đăng ký hội viên trực tuyến | Khách hàng, không cần đăng nhập | M12 |
 | UC29 | Duyệt đăng ký trực tuyến | Lễ tân, Quản lý | M01, M03, M04 |
 | UC30 | Liên hệ phòng gym | Hội viên, Lễ tân, Quản lý | M12 |
+| UC32 | Chăm khách tiềm năng | Nhân viên kinh doanh, Lễ tân, Quản lý | M03 |
+| UC33 | Lập gói từ khách tiềm năng | Lễ tân, Quản lý | M03 |
 
 ## 2. Sơ đồ use case tổng quát
 
@@ -192,3 +194,11 @@ Quan hệ include: UC04 «include» UC05 (thu tiền ngay khi đăng ký, tùy c
 ### UC31. Đánh giá buổi tập và người dạy
 - **Luồng chính:** hội viên mở "Đánh giá buổi tập" trên trang chính của cổng → chấm sao cho buổi tập và cho người dạy, viết nhận xét nếu muốn → "Gửi đánh giá" → quản lý mở Đánh giá, xem điểm theo người dạy, theo lớp và từng phiếu (BR-40).
 - **Luồng thay thế:** quên chấm sao → báo mục còn thiếu; muốn sửa → sửa được trong hạn; quá hạn hoặc chưa được điểm danh → buổi không hiện; HLV mở Đánh giá → chỉ thấy điểm trung bình và nhận xét không ghi tên, khi đủ số hội viên tối thiểu.
+
+### UC32. Chăm khách tiềm năng
+- **Luồng chính:** nhân viên bấm "Thêm khách tiềm năng", nhập họ tên, số điện thoại, gói quan tâm, nhu cầu, ngày hẹn gọi, tích ô khách đồng ý → tới ngày hẹn, khách hiện ở Việc hôm nay của người phụ trách → gọi khách, ghi kết quả và ngày hẹn tiếp (BR-41).
+- **Luồng thay thế:** số đang có người chăm → báo tên người phụ trách; khách không mua → ghi lý do, thông tin cá nhân bị xóa; nhân viên nghỉ việc → Quản lý chuyển khách cho người khác.
+
+### UC33. Lập gói từ khách tiềm năng
+- **Luồng chính:** khách đồng ý mua → hiện ở Việc hôm nay của Lễ tân → bấm tên khách, form đăng ký gói đã điền sẵn khách, gói, nhân viên tư vấn → nhập tiền thu, lưu → hệ thống tạo hồ sơ hội viên, đăng ký gói, phiếu thu, hoa hồng cho người phụ trách (BR-41, BR-12).
+- **Luồng thay thế:** số đã có hồ sơ → gói vào hồ sơ đó, không tạo hồ sơ thứ hai; khách mua ngay tại quầy khi chưa ghi Đồng ý mua → Lễ tân mở khách, bấm "Khách mua ngay: lập gói"; khách vừa được đóng ở máy khác → báo, không tạo gì.

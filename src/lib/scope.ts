@@ -28,6 +28,11 @@ export function subscriptionScope(s: SessionPayload): Prisma.SubscriptionWhereIn
   return undefined;
 }
 
+/** BR-41: Sale chỉ thấy khách tiềm năng mình phụ trách. */
+export function prospectScope(s: Pick<SessionPayload, "role" | "employeeId">): Prisma.ProspectWhereInput | undefined {
+  return s.role === "SALES" ? { ownerId: s.employeeId ?? -1 } : undefined;
+}
+
 /** Ghép điều kiện phạm vi với điều kiện của trang. */
 export function within<T extends object>(scope: T | undefined, where: T | undefined): T | undefined {
   if (!scope) return where;

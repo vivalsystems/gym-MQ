@@ -2,6 +2,7 @@ import { requireSession } from "@/lib/auth";
 import { canAccess } from "@/lib/permissions";
 import { ROLE_LABEL } from "@/lib/constants";
 import { waitingContactCount } from "@/lib/services/contact";
+import { waitingProspectCount } from "@/lib/services/prospect";
 import { pendingRequestCount } from "@/lib/services/pt-request";
 import { pendingRegistrationCount } from "@/lib/services/registration";
 import { getSetting } from "@/lib/settings";
@@ -15,12 +16,13 @@ import { logoutAction } from "../login/actions";
 export default async function AppLayout({ children }: LayoutProps<"/">) {
   const session = await requireSession();
   const gymName = await getSetting("GYM_NAME").catch(() => "GymApp");
-  const [requests, registrations, contacts] = await Promise.all([
+  const [requests, registrations, contacts, prospects] = await Promise.all([
     canAccess(session.role, "/yeu-cau-lich") ? pendingRequestCount() : 0,
     canAccess(session.role, "/duyet-dang-ky") ? pendingRegistrationCount() : 0,
     canAccess(session.role, "/tin-hoi-vien") ? waitingContactCount() : 0,
+    canAccess(session.role, "/khach-tiem-nang") ? waitingProspectCount(session) : 0,
   ]);
-  const groups = menuOf(session.role, { "/yeu-cau-lich": requests, "/duyet-dang-ky": registrations, "/tin-hoi-vien": contacts });
+  const groups = menuOf(session.role, { "/yeu-cau-lich": requests, "/duyet-dang-ky": registrations, "/tin-hoi-vien": contacts, "/khach-tiem-nang": prospects });
   const brand = (
     <div className="flex items-center gap-2.5">
       <div className="hidden h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-brand-600 text-white sm:flex">

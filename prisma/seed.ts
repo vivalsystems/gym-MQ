@@ -20,6 +20,8 @@ import { ALL_CLASSES } from "../src/lib/package-access";
 import { createSubscriptionTx, syncSubscriptionStatuses } from "../src/lib/services/subscription";
 import { createPayment } from "../src/lib/services/payment";
 import { cancelPtSession, completePtSession, createPtSession, markPtNoShow } from "../src/lib/services/schedule";
+import { createProspect, recordCall } from "../src/lib/services/prospect";
+import type { CallResult } from "../src/lib/constants";
 import { submitRegistration } from "../src/lib/services/registration";
 import { createContact, staffReply } from "../src/lib/services/contact";
 import { submitRequest } from "../src/lib/services/pt-request";
@@ -60,6 +62,8 @@ async function clear() {
   await db.checkIn.deleteMany();
   await db.payment.deleteMany();
   await db.subscriptionFreeze.deleteMany();
+  await db.prospectCall.deleteMany();
+  await db.prospect.deleteMany();
   await db.subscription.deleteMany();
   await db.onlineRegistration.deleteMany();
   await db.auditLog.deleteMany();
@@ -222,6 +226,28 @@ async function seedFeedback(memberCode?: string) {
     const say = Math.floor(i / FEEDBACK_SAMPLES.length) % 3 === 0 && !("ptSessionId" in s && comment?.startsWith("Lớp")) ? comment : null;
     await db.feedback.create({ data: { ...s, sessionRating, trainerRating, comment: say, createdAt: notFuture(new Date(s.sessionAt.getTime() + 3 * 3600_000)) } });
   }
+}
+
+/** Khách tiềm năng mẫu (BR-41): trễ hẹn, hẹn hôm nay, hẹn sau, đã đồng ý, không mua. */
+async function seedProspects() {
+  const T = today();
+  const owner = async (username: string) => (await db.user.findUniqueOrThrow({ where: { username }, include: { employee: true } })).employee!;
+  const [s1, s2] = [await owner("sale1"), await owner("sale2")];
+  const pkg = async (name: string) => (await db.package.findFirst({ where: { name } }))?.id ?? null;
+  const add = async (o: typeof s1, fullName: string, phone: string, packageName: string, note: string | null, addedAgo: number, next: number) =>
+    createProspect({ fullName, phone, packageId: await pkg(packageName), note, ownerId: o.id, nextCallAt: addDays(T, next - addedAgo), consent: true }, addDays(T, -addedAgo));
+  const call = (p: { id: number }, o: typeof s1, ago: number, result: CallResult, next: number | null, note: string | null) =>
+    recordCall({ id: p.id, result, nextCallAt: next === null ? null : addDays(T, next), note, actorName: o.fullName }, undefined, new Date(addDays(T, -ago).getTime() + 10 * 3_600_000));
+  const a = await add(s1, "Phan Quốc Bảo", "0868000201", "Gói 6 tháng", "Muốn giảm cân, tập buổi tối", 6, 2);
+  await call(a, s1, 4, "NO_ANSWER", -1, null);
+  const b = await add(s1, "Đinh Thảo Vy", "0868000202", "Yoga 1 tháng", "Hỏi lịch lớp sáng", 3, 1);
+  await call(b, s1, 2, "CALL_BACK", 0, "Đang so giá với phòng khác, hẹn gọi lại hôm nay");
+  await add(s1, "Tạ Minh Khôi", "0868000203", "Gói 1 tháng", null, 1, 4);
+  const d = await add(s1, "Châu Ngọc Diệp", "0868000204", "Gói 3 tháng", "Đi cùng bạn", 5, 2);
+  await call(d, s1, 1, "AGREED", null, "Chiều nay ghé quầy đóng tiền");
+  const e = await add(s2, "Mạc Đức Huy", "0868000205", "Gói 1 tháng", null, 8, 3);
+  await call(e, s2, 5, "LOST", null, "Nhà xa phòng tập");
+  await add(s2, "La Hồng Nhung", "0868000206", "PT 12 buổi", "Muốn HLV nữ", 2, 2);
 }
 
 /** Hai đăng ký trực tuyến đang chờ duyệt (BR-36): một người chọn gói tập tự do kèm Yoga, một người chọn gói PT. Không gọi rand(), không phát sinh tiền. */
@@ -514,6 +540,7 @@ async function main() {
   await seedRegistrations();
   await seedContacts(portal);
   await seedFeedback(portal[0]);
+  await seedProspects();
 
   const counts = {
     members: await db.member.count(),

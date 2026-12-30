@@ -10,7 +10,7 @@ const ENTITY_LABEL: Record<string, string> = {
   ContactThread: "Tin hội viên",
   User: "Tài khoản", Member: "Hội viên", Subscription: "Đăng ký gói", Payment: "Phiếu thu", CheckIn: "Check-in",
   PtSession: "Buổi PT", Payroll: "Bảng lương", Setting: "Tham số", Package: "Gói tập", Employee: "Nhân viên",
-  MemberAccount: "Cổng hội viên", ClassBooking: "Đặt chỗ lớp", Feedback: "Đánh giá",
+  MemberAccount: "Cổng hội viên", ClassBooking: "Đặt chỗ lớp", Prospect: "Khách tiềm năng", Feedback: "Đánh giá",
 };
 const TONE: Record<string, "green" | "red" | "amber" | "blue" | "slate"> = {
   LOGIN: "slate", LOGIN_FAIL: "red", LOGIN_BLOCKED: "red", CREATE: "green", UPDATE: "blue", CANCEL: "red", VOID: "red",
