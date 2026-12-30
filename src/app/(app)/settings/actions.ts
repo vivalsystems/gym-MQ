@@ -9,6 +9,8 @@ import { ACTION_ROLES } from "@/lib/permissions";
 import { SETTING_KEYS } from "@/lib/settings";
 import { formObject, run, zDate, zText, type ActionState } from "@/lib/action";
 import { parseDateInput } from "@/lib/dates";
+import { fmtDate } from "@/lib/format";
+import { parseSetting, settingLabel, showSetting } from "@/lib/setting-form";
 import { assertBiz } from "@/lib/services/errors";
 
 const schema = z.object({ key: z.enum(SETTING_KEYS), value: zText("giá trị"), effectiveFrom: zDate("ngày hiệu lực") });
@@ -18,17 +20,16 @@ export async function addSettingAction(_: ActionState, fd: FormData): Promise<Ac
   const res = await run(async () => {
     const s = await requireRole(ACTION_ROLES.settingWrite);
     const d = schema.parse(formObject(fd));
-    if (d.key === "WORK_START_TIME") assertBiz(/^\d{2}:\d{2}$/.test(d.value), "Giờ có dạng HH:MM");
-    else if (!d.key.startsWith("GYM_")) assertBiz(!Number.isNaN(Number(d.value)), "Giá trị phải là số (tỷ lệ dùng dấu chấm, ví dụ 0.05)");
-    if (d.key === "PT_NO_SHOW_CHARGE") assertBiz(["0", "1"].includes(d.value), "Chỉ nhận 1 (có trừ buổi) hoặc 0 (không trừ)");
-    if (d.key === "PT_NO_SHOW_COMMISSION_SHARE") assertBiz(Number(d.value) >= 0 && Number(d.value) <= 1, "Nhập từ 0 đến 1, ví dụ 0.5 là một nửa hoa hồng");
-    if (d.key === "PT_ABSENCE_NOTICE_HOURS") assertBiz(Number(d.value) >= 0, "Số giờ không được âm");
+    const value = parseSetting(d.key, d.value);
+    const from = parseDateInput(d.effectiveFrom);
     const prev = await db.setting.findFirst({ where: { key: d.key }, orderBy: { effectiveFrom: "desc" } });
+    const clash = await db.setting.findUnique({ where: { key_effectiveFrom: { key: d.key, effectiveFrom: from } } });
+    assertBiz(!clash, `Tham số này đã có giá trị bắt đầu từ ${fmtDate(from)}. Giá trị đã lưu không sửa được, hãy chọn ngày khác`);
     await db.setting.create({
-      data: { key: d.key, value: d.value, unit: prev?.unit, description: prev?.description ?? d.key, effectiveFrom: parseDateInput(d.effectiveFrom) },
+      data: { key: d.key, value, unit: prev?.unit, description: prev?.description ?? d.key, effectiveFrom: from },
     });
-    await logAction(s, "UPDATE", "Setting", d.key, `Tham số ${d.key} = ${d.value} từ ${d.effectiveFrom}`, { previous: prev?.value ?? null });
-    return "Đã thêm giá trị tham số";
+    await logAction(s, "UPDATE", "Setting", d.key, `Tham số ${d.key} = ${value} từ ${d.effectiveFrom}`, { previous: prev?.value ?? null });
+    return `Đã lưu ${settingLabel(prev?.description ?? d.key)}: ${showSetting(d.key, value, prev?.unit)}, áp dụng từ ${fmtDate(from)}`;
   });
   revalidatePath("/settings");
   return res;
