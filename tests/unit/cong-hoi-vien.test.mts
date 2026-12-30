@@ -124,6 +124,22 @@ describe("BR-28: tài khoản cổng hội viên", () => {
     assert.equal(row.booking, null);
     assert.ok(!JSON.stringify(view).includes(b.fullName));
   });
+
+  test("Trang chính: liệt kê mọi gói dùng được hôm nay, gói tính khi check-in đứng đầu; bỏ gói hết buổi, chưa tới ngày, hết hạn", async () => {
+    const m = await memberWithSub();
+    const goc = await db.subscription.findFirstOrThrow({ where: { memberId: m.id } });
+    const them = (code: string, packageName: string, khac: object) => {
+      return db.subscription.create({ data: { ...goc, id: undefined, code, packageName, ...khac } });
+    };
+    await them("TC1", "Yoga", { gymAccess: false, endDate: addDays(goc.endDate, 60) });
+    await them("TC2", "PT còn buổi", { packageType: "PT", sessionsTotal: 12, sessionsUsed: 3, gymAccess: false });
+    await them("TC3", "PT hết buổi", { packageType: "PT", sessionsTotal: 12, sessionsUsed: 12, gymAccess: false });
+    await them("TC4", "Chưa tới ngày", { startDate: addDays(T, 5) });
+    await them("TC5", "Hết hạn", { startDate: addDays(T, -40), endDate: addDays(T, -10) });
+    const { packages } = await memberCard(m.id);
+    assert.deepEqual(packages.map((s) => s.packageName), [goc.packageName, "Yoga", "PT còn buổi"]);
+    assert.equal(packages[0].id, (await checkIn(m.code)).subscriptionId);
+  });
 });
 
 describe("BR-31: mã QR check-in", () => {

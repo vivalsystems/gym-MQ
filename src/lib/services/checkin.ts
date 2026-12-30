@@ -8,11 +8,8 @@ import { paidAmount, syncSubscriptionStatuses } from "./subscription";
 import { QR_PATTERN, verifyQr } from "./qr-token";
 import { isUniqueViolation, lockRow, runTx } from "./concurrency";
 
-/**
- * BR-07: đăng ký cho phép vào phòng tập tại ngày `at`: ưu tiên gói có tập tự do, rồi hạn xa nhất.
- * Có `classTypeId` thì chỉ xét gói cho học loại lớp đó (BR-10, BR-38).
- */
-export async function findAccessSubscription(memberId: number, at: Date, client: Tx | typeof db = db, classTypeId?: number) {
+/** BR-07: mọi đăng ký dùng được tại ngày `at` (còn hạn, không bảo lưu, gói PT còn buổi), gói có tập tự do trước, rồi hạn xa nhất. */
+export async function usableSubscriptions(memberId: number, at: Date, client: Tx | typeof db = db) {
   const day = startOfDay(at);
   const found = await client.subscription.findMany({
     where: {
@@ -26,10 +23,17 @@ export async function findAccessSubscription(memberId: number, at: Date, client:
     include: { package: true },
     orderBy: { endDate: "desc" },
   });
-  const subs = found.filter(
-    (s) => (s.packageType === "MEMBERSHIP" || (s.sessionsTotal ?? 0) > s.sessionsUsed) && (classTypeId === undefined || coversClass(s, classTypeId)),
-  );
-  return subs.find((s) => s.gymAccess) ?? subs[0] ?? null;
+  const subs = found.filter((s) => s.packageType === "MEMBERSHIP" || (s.sessionsTotal ?? 0) > s.sessionsUsed);
+  return [...subs.filter((s) => s.gymAccess), ...subs.filter((s) => !s.gymAccess)];
+}
+
+/**
+ * BR-07: đăng ký cho phép vào phòng tập tại ngày `at`: ưu tiên gói có tập tự do, rồi hạn xa nhất.
+ * Có `classTypeId` thì chỉ xét gói cho học loại lớp đó (BR-10, BR-38).
+ */
+export async function findAccessSubscription(memberId: number, at: Date, client: Tx | typeof db = db, classTypeId?: number) {
+  const subs = await usableSubscriptions(memberId, at, client);
+  return subs.find((s) => classTypeId === undefined || coversClass(s, classTypeId)) ?? null;
 }
 
 export async function findMemberByKeyword(keyword: string) {

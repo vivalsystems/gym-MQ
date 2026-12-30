@@ -141,7 +141,7 @@ Cổng hội viên `/hoi-vien` cũng nằm ngoài ma trận (BR-28, ADR-011): t�
 | SC22 | Chatbot tư vấn khách hàng | `/tu-van` (công khai) | hỏi đáp gói tập, giá, lịch lớp, giờ mở cửa, cách đăng ký; hội viên tra cứu gói bằng mã + SĐT; nhãn chế độ AI / Offline / Tra cứu nội bộ |
 | SC24 | Cổng hội viên: đăng nhập | `/hoi-vien/dang-nhap` | mã hội viên hoặc SĐT, mật khẩu |
 | SC25 | Cổng hội viên: kích hoạt | `/hoi-vien/kich-hoat` | mã kích hoạt lễ tân cấp, đặt mật khẩu |
-| SC26 | Cổng hội viên: thẻ QR | `/hoi-vien` | mã QR tự đổi, gói đang dùng, lịch sắp tới |
+| SC26 | Cổng hội viên: trang chính | `/hoi-vien` | lời chào, các gói đang dùng và ngày hết hạn; nút Đặt lớp, Lịch PT, Gói của tôi; "Thẻ vào phòng tập" (mã QR tự đổi, chỉ dùng tại quầy); lịch sắp tới |
 | SC27 | Cổng hội viên: đặt lớp | `/hoi-vien/lop-nhom` | lớp theo ngày, số chỗ còn, đặt và hủy chỗ |
 | SC28 | Cổng hội viên: gói của tôi | `/hoi-vien/goi-tap` | gói, công nợ, phiếu thu, lượt vào |
 | SC29 | Yêu cầu lịch tập | `/yeu-cau-lich` | phương án đang chờ, HLV rảnh hay vướng, đồng ý / đề nghị giờ khác / ghi chú / từ chối (BR-34) |
