@@ -2,52 +2,59 @@ import type { Metadata } from "next";
 import { db } from "@/lib/db";
 import { requireSession } from "@/lib/auth";
 import { ACTION_ROLES } from "@/lib/permissions";
-import { SETTING_KEYS } from "@/lib/settings";
+import { SETTING_KEYS, type SettingKey } from "@/lib/settings";
+import { groupSettings, settingInput, settingKind, settingLabel, showSetting } from "@/lib/setting-form";
 import { toDateInput, today } from "@/lib/dates";
-import { fmtDate, num } from "@/lib/format";
-import { ActionForm } from "@/components/action-form";
-import { Badge, Card, Field, PageHeader, Table, inputCls, td } from "@/components/ui";
-import { addSettingAction } from "./actions";
+import { fmtDate } from "@/lib/format";
+import { Card, PageHeader, Table } from "@/components/ui";
+import { SettingRow, type SettingRowData } from "./setting-row";
 
 export const metadata: Metadata = { title: "Tham số" };
 
 export default async function SettingsPage() {
   const session = await requireSession();
-  const rows = await db.setting.findMany({ orderBy: [{ key: "asc" }, { effectiveFrom: "desc" }] });
+  const canWrite = (ACTION_ROLES.settingWrite as readonly string[]).includes(session.role);
+  const all = await db.setting.findMany({ orderBy: { effectiveFrom: "desc" } });
   const now = new Date();
-  // Giá trị đang áp dụng = bản ghi mới nhất có effectiveFrom <= hôm nay
-  const current = new Set<number>();
-  for (const k of SETTING_KEYS) {
-    const r = rows.find((x) => x.key === k && x.effectiveFrom <= now);
-    if (r) current.add(r.id);
-  }
-  const options = SETTING_KEYS.map((key) => {
-    const r = rows.find((x) => x.key === key);
-    return { key, label: r ? `${r.description}${r.unit ? ` (${r.unit})` : ""}` : key };
-  }).sort((a, b) => a.label.localeCompare(b.label, "vi"));
+  const rowOf = (key: SettingKey): SettingRowData => {
+    const rows = all.filter((r) => r.key === key);
+    const item = (r: (typeof rows)[number]) => ({ id: r.id, text: showSetting(key, r.value, r.unit), from: fmtDate(r.effectiveFrom) });
+    // Đang áp dụng = bản ghi mới nhất có effectiveFrom <= hôm nay, giống getSetting
+    const [current, ...past] = rows.filter((r) => r.effectiveFrom <= now);
+    const latest = current ?? rows[0];
+    return {
+      key,
+      label: latest ? settingLabel(latest.description) : key,
+      kind: settingKind(key),
+      unit: latest?.unit ?? null,
+      input: latest ? settingInput(key, latest.value) : "",
+      current: current ? item(current) : null,
+      upcoming: rows.filter((r) => r.effectiveFrom > now).reverse().map(item),
+      past: past.map(item),
+    };
+  };
+  const groups = groupSettings(SETTING_KEYS);
+  const head = ["Tham số", "Đang áp dụng", "Từ ngày", ...(canWrite ? [""] : [])];
   return (
     <div>
-      <PageHeader title="Bảng tham số nghiệp vụ" subtitle="Thay đổi tham số bằng cách thêm giá trị mới có ngày hiệu lực; số liệu quá khứ giữ nguyên theo giá trị cũ" />
-      <Card>
-        <Table head={["Tham số", "Giá trị", "Đơn vị", "Hiệu lực từ", ""]}>
-          {rows.map((r) => (
-            <tr key={r.id} className={current.has(r.id) ? "" : "text-slate-400"}>
-              <td className={td}>{r.description}<span className="block font-mono text-xs text-slate-400">{r.key}</span></td>
-              <td className={`${td} font-medium`}>{r.unit?.startsWith("đồng") ? num(Number(r.value)) : r.value}</td><td className={td}>{r.unit}</td><td className={td}>{fmtDate(r.effectiveFrom)}</td>
-              <td className={td}>{current.has(r.id) ? <Badge tone="green">Đang áp dụng</Badge> : r.effectiveFrom > now ? <Badge tone="blue">Sắp áp dụng</Badge> : <Badge>Hết hiệu lực</Badge>}</td>
-            </tr>
-          ))}
-        </Table>
-      </Card>
-      {(ACTION_ROLES.settingWrite as readonly string[]).includes(session.role) && (
-        <Card title="Thêm giá trị mới" className="mt-4">
-          <ActionForm action={addSettingAction} submitLabel="Thêm" className="max-w-xl">
-            <Field label="Tham số"><select name="key" className={inputCls}>{options.map((o) => <option key={o.key} value={o.key}>{o.label}</option>)}</select></Field>
-            <Field label="Giá trị"><input name="value" className={inputCls} /></Field>
-            <Field label="Hiệu lực từ"><input type="date" name="effectiveFrom" defaultValue={toDateInput(today())} className={inputCls} /></Field>
-          </ActionForm>
-        </Card>
-      )}
+      <PageHeader
+        title="Bảng tham số nghiệp vụ"
+        subtitle={canWrite ? "Bấm \"Đổi\" ở dòng cần sửa, nhập giá trị mới và ngày bắt đầu áp dụng. Số liệu trước ngày đó giữ nguyên." : "Giá trị đang áp dụng, sắp áp dụng và giá trị cũ. Chỉ Quản lý được đổi."}
+      />
+      <nav aria-label="Nhóm tham số" className="mb-4 flex flex-wrap gap-2">
+        {groups.map((g) => <a key={g.id} href={`#${g.id}`} className="rounded-full border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-700 hover:bg-slate-50">{g.title}</a>)}
+      </nav>
+      <div className="space-y-4">
+        {groups.map((g) => (
+          <div key={g.id} id={g.id} className="scroll-mt-20">
+            <Card title={g.title} className="[&_th:nth-child(2)]:w-[34%] [&_th:nth-child(3)]:w-32 [&_th:nth-child(4)]:w-24" actions={g.note && <span className="text-sm text-slate-500">{g.note}</span>}>
+              <Table head={head}>
+                {g.keys.map((k) => <SettingRow key={k} row={rowOf(k)} canWrite={canWrite} today={toDateInput(today())} />)}
+              </Table>
+            </Card>
+          </div>
+        ))}
+      </div>
     </div>
   );
 }
