@@ -302,12 +302,21 @@ describe("BR-36: số điện thoại đã có hồ sơ, duyệt thì thêm gói
   });
 
   test("Ngày nối tiếp: gói cũ gồm mọi lớp thì gói lớp cũng nối tiếp; gói mới thêm quyền, gói PT thì bắt đầu ngay", async () => {
-    const { startAfterHeld } = await import("../../src/lib/package-access");
+    const { ownedBy, startAfterHeld } = await import("../../src/lib/package-access");
     const held = [{ code: "DK1", packageName: "Cũ", packageType: "MEMBERSHIP", gymAccess: true, classAccess: "ALL", startDate: T, endDate: addDays(T, 9), sessionsLeft: null }];
     const start = (type: string, gymAccess: boolean, classAccess: string, h = held, from = T) => startAfterHeld({ type, gymAccess, classAccess }, from, h).startDate;
     assert.deepEqual(start("MEMBERSHIP", false, "6"), addDays(T, 10));
     assert.deepEqual(start("PT", true, "NONE"), T);
     assert.deepEqual(start("MEMBERSHIP", true, "ALL", [{ ...held[0], classAccess: "NONE" }]), T);
     assert.deepEqual(start("MEMBERSHIP", true, "NONE", held, addDays(T, 20)), addDays(T, 20), "ngày chọn sau khi gói cũ hết hạn thì giữ");
+
+    // Tự bỏ tích: chỉ gói khác loại mà khách đang có sẵn quyền
+    const owned = (type: string, gymAccess: boolean, classAccess: string, h = held, from = T) => ownedBy({ type, gymAccess, classAccess }, from, h)?.code ?? null;
+    assert.equal(owned("MEMBERSHIP", false, "6"), "DK1", "gói cũ học mọi lớp, chọn thêm Kickboxing");
+    assert.equal(owned("MEMBERSHIP", true, "NONE"), null, "gia hạn gói tập tự do");
+    assert.equal(owned("MEMBERSHIP", false, "6", [...held, { ...held[0], code: "DK2", gymAccess: false, classAccess: "6" }]), null, "gia hạn gói Kickboxing đang có");
+    assert.equal(owned("MEMBERSHIP", false, "6", [{ ...held[0], classAccess: "NONE" }]), null, "gói cũ không gồm lớp");
+    assert.equal(owned("MEMBERSHIP", false, "6", held, addDays(T, 20)), null, "gói cũ đã hết hạn vào ngày bắt đầu");
+    assert.equal(owned("PT", true, "NONE"), null);
   });
 });

@@ -118,6 +118,7 @@ Môi trường lần chạy: Node.js 22, Next.js 16.5.3, SQLite, Chrome; ngày 2
 | TC38c | Gửi với số điện thoại 9 chữ số | BR-36 | Báo "Số điện thoại gồm 10 chữ số, bắt đầu bằng 0" | Đạt |
 | TC39 | Khách ở TC35 gửi thêm Gói 6 tháng + Kickboxing với tên gõ khác; lễ tân bấm duyệt | UC29, BR-36 | Báo hai tên khác nhau; thêm hai gói vào hồ sơ cũ, Gói 6 tháng nối tiếp; vẫn một hồ sơ; mật khẩu giữ nguyên | Đạt |
 | TC39b | Gửi `/dang-ky` khi nhập sai và để trống sáu chỗ | UC28, BR-36 | Báo đủ sáu lỗi trong một lần bấm | Đạt |
+| TC39c | Hội viên có gói cũ học được mọi lớp gửi thêm Gói 6 tháng + Kickboxing; lễ tân mở trang duyệt | UC29, BR-36, BR-38 | Kickboxing tự bỏ tích kèm lý do, Gói 6 tháng vẫn tích; bỏ hết gói thì hiện việc cần làm; tích lại Kickboxing thì ghi ngày nối tiếp | Đạt |
 | TC41 | Nhân viên kinh doanh, HLV mở thẳng địa chỉ chi tiết kỳ lương | BR-21, BR-25 | Chỉ thấy một dòng lương của mình, không có dòng tổng | Đạt |
 | TC41b | Lễ tân gõ tên vào ô check-in | GYM-TK-04 mục 6.4 | Báo không tìm thấy, có nút dẫn sang danh sách hội viên đã tìm theo tên | Đạt |
 | TC41c | Gõ tên không dấu khi chọn hội viên | GYM-TK-04 mục 6.4 | Còn một người khớp thì chọn sẵn | Đạt |

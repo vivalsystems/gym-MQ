@@ -458,6 +458,22 @@ ok("TC23 Sale chỉ thấy đăng ký của mình, không vào Phiếu thu", ngu
   const soHoSo = await p.locator("main").innerText();
   ok("TC39 Khách cũ đăng ký thêm gói: báo tên khác nhau, duyệt một lần thêm hai gói vào hồ sơ cũ, gói cùng loại nối tiếp, không có hồ sơ thứ hai",
     truoc.includes("Đỗ Đăng Ký Mới (" + ma) && truoc.includes("Hai tên khác nhau") && truoc.includes("gói mới nối tiếp") && sau.includes("giữ nguyên như cũ") && !sau.includes("Lý do") && /(^|\s)1 hội viên/.test(soHoSo), ma);
+
+  // TC39c: hội viên mẫu có gói tập tự do bán trước BR-38 (học được mọi lớp) chọn Gói 6 tháng + Kickboxing
+  await p.goto(B + "/members?f=active");
+  const sdtCu = (await p.locator("tbody tr", { hasText: /Gói (6|12) tháng/ }).first().innerText()).match(/0\d{9}/)[0];
+  await gui("Khách Có Sẵn Quyền", sdtCu, ["Gói 6 tháng", "Kickboxing 1 tháng"]);
+  await p.goto(B + "/duyet-dang-ky");
+  const san = the("Khách Có Sẵn Quyền");
+  const tich = (g) => san.locator("label", { hasText: g }).locator("input");
+  const chon = [await tich("Gói 6 tháng").isChecked(), await tich("Kickboxing 1 tháng").isChecked()].join();
+  const lyDo = await san.locator("[data-testid=da-co-quyen]").innerText();
+  await tich("Gói 6 tháng").uncheck();
+  const trong = (await san.innerText()).includes("Chưa có gói nào để duyệt");
+  await tich("Kickboxing 1 tháng").check();
+  const laiTich = await san.locator("[data-testid=ngay-goi]").innerText();
+  ok("TC39c Gói khách đang có sẵn quyền tự bỏ tích kèm lý do, gia hạn vẫn tích; tích lại được; không còn gói nào thì chỉ việc cần làm",
+    chon === "true,false" && lyDo.includes("Kickboxing 1 tháng: không tích vì khách đang có sẵn quyền") && trong && laiTich.includes("gói mới nối tiếp") && !laiTich.includes("không tích vì"), chon);
   await ctx.close(); await p.context().close();
 }
 // TC36 Định hướng trên máy tính bảng dọc: tài khoản, vai trò, mục đang mở, nút quay lại, tên tab; hai tab đổi tài khoản
