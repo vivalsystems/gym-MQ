@@ -126,6 +126,9 @@ Môi trường lần chạy: Node.js 22, Next.js 16.5.3, SQLite, Chrome; ngày 2
 | TC41d | Bấm Hủy lớp rồi chọn Không | GYM-TK-04 mục 6.4 | Lớp còn nguyên; lớp chưa tới giờ không có nút Kết thúc lớp | Đạt |
 | TC41e | Quản lý đổi địa chỉ phòng gym ở Tham số | GYM-TK-06 | Lưu được giá trị dạng chữ; ô chọn tham số ghi tiếng Việt | Đạt |
 | TC41f | Mở địa chỉ không tồn tại | GYM-TK-04 mục 6.4 | Báo tiếng Việt, có lối về | Đạt |
+| TC44 | Hội viên gửi góp ý trên cổng; Quản lý mở Việc hôm nay; Lễ tân trả lời | UC30, BR-39 | Quản lý thấy tin chưa trả lời; trả lời xong tin rời danh sách chờ | Đạt |
+| TC44b | Hội viên mở trang chính, bấm xem trả lời | UC30, BR-39 | Trang chính báo có trả lời, đọc xong thì hết báo; không lộ tên nhân viên | Đạt |
+| TC44c | Hội viên nhắn thêm "Cảm ơn ạ", lễ tân bấm "Không cần trả lời thêm" | UC30, BR-39 | Tin quay lại danh sách chờ rồi rời đi, không cần trả lời | Đạt |
 
 Kiểm tra bổ sung: `npm run build` không lỗi kiểu (TypeScript strict), `eslint` không cảnh báo; 17 trang chính tải mã 200, không lỗi JavaScript phía trình duyệt; cài mới từ repo (`git clone` → `npm install` → `npm run setup` → `npm run build`) thành công.
 

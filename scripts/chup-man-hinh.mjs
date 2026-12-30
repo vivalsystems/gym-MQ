@@ -107,6 +107,7 @@ await shot(admin, "SC21-nhat-ky-thao-tac", { url: "/audit" });
   await shot(hv, "SC26-the-qr", { url: "/hoi-vien", before: (p) => p.locator("[data-testid=member-qr][data-token]").waitFor() });
   await shot(hv, "SC27-tu-dat-lop", { url: "/hoi-vien/lop-nhom" });
   await shot(hv, "SC28-goi-cua-toi", { url: "/hoi-vien/goi-tap" });
+  await shot(hv, "SC34-lien-he-phong-gym", { url: "/hoi-vien/lien-he", full: true });
 }
 // SC29–SC30: yêu cầu lịch tập; hội viên có gói PT lấy từ chính yêu cầu mẫu
 {
@@ -130,6 +131,8 @@ await shot(admin, "SC21-nhat-ky-thao-tac", { url: "/audit" });
   await shot(kh, "SC31-dang-ky-truc-tuyen", { url: "/dang-ky", full: true });
   await shot(await open("letan"), "SC32-duyet-dang-ky", { url: "/duyet-dang-ky", full: true });
 }
+
+await shot(await open("letan"), "SC35-tin-hoi-vien", { url: "/tin-hoi-vien", full: true });
 
 // Tổng quan theo vai trò
 await shot(await open("letan"), "SC02b-dashboard-le-tan", { url: "/dashboard" });
