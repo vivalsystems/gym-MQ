@@ -13,7 +13,7 @@ export const SETTING_GROUPS: SettingGroup[] = [
   { id: "cham-cong", title: "Chấm công, thưởng", keys: ["STANDARD_WORK_DAYS", "WORK_START_TIME", "LATE_GRACE_MINUTES", "ATTENDANCE_BONUS", "ATTENDANCE_BONUS_DEDUCT_PER_LATE"] },
   { id: "bao-luu", title: "Bảo lưu gói", keys: ["FREEZE_MIN_DAYS", "FREEZE_MAX_DAYS", "FREEZE_MAX_TIMES"] },
   { id: "lich-pt", title: "Buổi PT vắng, báo nghỉ", keys: ["PT_ABSENCE_NOTICE_HOURS", "PT_NO_SHOW_CHARGE", "PT_NO_SHOW_COMMISSION_SHARE"] },
-  { id: "cong-hoi-vien", title: "Cổng hội viên", keys: ["SELF_BOOKING_DAYS_AHEAD", "SELF_CANCEL_HOURS", "PORTAL_ACTIVATION_HOURS", "QR_TTL_SECONDS"] },
+  { id: "cong-hoi-vien", title: "Cổng hội viên", keys: ["SELF_BOOKING_DAYS_AHEAD", "SELF_CANCEL_HOURS", "PORTAL_ACTIVATION_HOURS", "QR_TTL_SECONDS", "FEEDBACK_WINDOW_DAYS", "FEEDBACK_MIN_MEMBERS"] },
   {
     id: "giu-chan",
     title: "Nhắc hết hạn, giữ chân hội viên",

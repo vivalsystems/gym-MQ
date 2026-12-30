@@ -1,5 +1,5 @@
 /**
- * Kịch bản kiểm thử chức năng tự động (end-to-end) GymApp - TC01..TC44.
+ * Kịch bản kiểm thử chức năng tự động (end-to-end) GymApp - TC01..TC45.
  * Yêu cầu: app đang chạy tại BASE_URL (mặc định http://localhost:3000) với dữ liệu mẫu vừa seed,
  * máy có Google Chrome. Chạy: npm run test:e2e
  * Biến môi trường: BASE_URL, CHROME_PATH (đường dẫn chrome nếu không dùng channel "chrome").
@@ -732,6 +732,47 @@ ok("TC23 Sale chỉ thấy đăng ký của mình, không vào Phiếu thu", ngu
   await tin.locator("button:has-text('Không cần trả lời thêm')").click(); await tin.waitFor({ state: "detached" });
   ok("TC44c Hội viên nhắn thêm lời cảm ơn, lễ tân bỏ khỏi danh sách chờ không cần trả lời", true);
   await ctx.close(); await p.context().close();
+}
+// TC45 (a–c) BR-40: hội viên đánh giá buổi vừa tập, quản lý xem có tên, HLV xem không tên. HV0001 có sẵn buổi chờ đánh giá (seed)
+{
+  const loi = "Phòng tập sạch (kiểm thử TC45 " + Date.now() + ")";
+  const ctx = await b.newContext({ viewport: { width: 390, height: 844 } });
+  const hv = await ctx.newPage();
+  hv.on("pageerror", (e) => results.push("PAGEERROR " + e.message));
+  await hv.goto(B + "/hoi-vien/dang-nhap");
+  await hv.fill("input[name=keyword]", "HV0001"); await hv.fill("input[name=password]", "123456");
+  await hv.click("button[type=submit]"); await hv.waitForURL(/\/hoi-vien$/);
+  await hv.click("[data-testid=moi-danh-gia]"); await hv.waitForURL(/danh-gia$/);
+  const cho = hv.locator("[data-testid=cho-danh-gia]");
+  const truoc = await cho.count();
+  const phieu = cho.first();
+  const hlv = (await phieu.locator("legend").nth(1).innerText()).replace("Người dạy: ", "");
+  await phieu.locator("button[type=submit]").click();
+  await phieu.getByText("Chọn số sao cho buổi tập").waitFor();
+  await phieu.locator("label:has(input[name=sessionRating][value='4'])").click();
+  await phieu.locator("label:has(input[name=trainerRating][value='2'])").click();
+  await phieu.locator("textarea").fill(loi);
+  await phieu.locator("button[type=submit]").click();
+  const xong = hv.locator("[data-testid=da-danh-gia]", { hasText: loi });
+  await xong.waitFor();
+  ok("TC45 Hội viên chấm sao buổi vừa tập; quên chấm thì được nhắc", (await cho.count()) === truoc - 1 && (await xong.locator("[role=img]").first().getAttribute("aria-label")) === "4 trên 5 sao");
+  await ctx.close();
+
+  const a = await login("admin");
+  await a.goto(B + "/danh-gia?low=1");
+  let dong = a.locator("[data-testid=phieu]", { hasText: loi });
+  if (!(await dong.count())) { await a.click("a:has-text('Tháng trước')"); await a.waitForURL(/period=/); await a.click("a:has-text('Chỉ xem điểm thấp')"); await a.waitForURL(/low=1/); } // buổi tập cuối tháng trước
+  const chu = await dong.innerText();
+  ok("TC45b Quản lý thấy phiếu điểm thấp kèm tên hội viên và người dạy", chu.includes("HV0001") && chu.includes(hlv), hlv);
+  await a.context().close();
+
+  const t = await login("pt1");
+  await t.goto(B + "/danh-gia");
+  const cuaToi = await t.locator("main").innerText();
+  const l = await login("letan");
+  await l.goto(B + "/danh-gia");
+  ok("TC45c HLV chỉ thấy điểm chung, không có mã hội viên; lễ tân không vào được", cuaToi.includes("Hội viên đánh giá về tôi") && cuaToi.includes("/5") && !/HV\d{4}/.test(cuaToi) && !(await l.locator("body").innerText()).includes("Đánh giá tháng"));
+  await t.context().close(); await l.context().close();
 }
 // TC27 BR-26: dò mật khẩu bị tạm khóa (tài khoản giả, không ảnh hưởng tài khoản demo; chạy cuối cùng)
 {
