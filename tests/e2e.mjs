@@ -623,10 +623,27 @@ ok("TC23 Sale chỉ thấy đăng ký của mình, không vào Phiếu thu", ngu
 
   const a = await login("admin");
   await a.goto(B + "/settings");
-  const f = a.locator("form:has(select[name=key])");
-  await f.locator("select[name=key]").selectOption("GYM_ADDRESS"); await f.locator("input[name=value]").fill("Số 5 Phố Kiểm Thử, Hà Nội"); await f.locator("button").click();
-  await a.getByText("Đã thêm giá trị tham số").waitFor({ timeout: 5000 }).catch(() => {});
-  ok("TC41e Quản lý đổi được địa chỉ phòng gym; ô chọn tham số ghi bằng tiếng Việt", (await a.locator("tbody").innerText()).includes("Số 5 Phố Kiểm Thử") && !/[A-Z]+_[A-Z]+/.test(await f.locator("select[name=key]").innerText()));
+  const doi = async (key, value, ngay) => {
+    await a.locator(`tr[data-key=${key}] button`).click();
+    const f = a.locator(`form:has(input[name=key][value=${key}])`);
+    await f.locator("input[name=value]").fill(value);
+    if (ngay) await f.locator("input[name=effectiveFrom]").fill(ngay);
+    await f.locator("button[type=submit]").click();
+    return f;
+  };
+  const dong = (key) => a.locator(`tr[data-key=${key}]`);
+  await doi("GYM_ADDRESS", "Số 5 Phố Kiểm Thử, Hà Nội");
+  await dong("GYM_ADDRESS").getByText("Số 5 Phố Kiểm Thử").waitFor({ timeout: 5000 }).catch(() => {});
+  ok("TC41e Quản lý đổi địa chỉ phòng gym ngay tại dòng; trang ghi tiếng Việt, giá trị cũ còn xem được",
+    (await dong("GYM_ADDRESS").innerText()).includes("Giá trị cũ (1)") && !/[A-Z]+_[A-Z]+/.test(await a.locator("main").innerText()));
+  const nam = new Date().getFullYear() + 1;
+  await doi("ATTENDANCE_BONUS", "500.000", `${nam}-01-01`);
+  await dong("ATTENDANCE_BONUS").getByText("Sắp áp dụng").waitFor({ timeout: 5000 }).catch(() => {});
+  const thuong = await dong("ATTENDANCE_BONUS").innerText();
+  const f = await doi("MAX_DISCOUNT_RATE", "0.05");
+  await f.getByText("Nhập theo phần trăm").waitFor({ timeout: 5000 }).catch(() => {});
+  ok("TC42 Đổi tham số từ ngày sau: 500.000 hiểu đúng, giá trị hiện tại giữ nguyên; tỷ lệ nhập 0.05 bị nhắc nhập phần trăm",
+    thuong.includes("300.000 đồng/tháng") && thuong.includes(`500.000 đồng/tháng từ 01/01/${nam}`) && (await f.innerText()).includes("Nhập theo phần trăm") && (await dong("MAX_DISCOUNT_RATE").innerText()).includes("20%"));
   await a.goto(B + "/classes/khong-co");
   const trangSai = await a.locator("main").innerText();
   await a.goto(B + "/hoi-vien-khong-co");
@@ -676,6 +693,7 @@ ok("TC23 Sale chỉ thấy đăng ký của mình, không vào Phiếu thu", ngu
 
   await s.goto(B + "/khach-tiem-nang");
   await s.locator("tbody a", { hasText: "Tạ Minh Khôi" }).click();
+  await s.waitForURL(/\/khach-tiem-nang\/\d+$/); // ô lọc ở trang danh sách cũng có chữ "Không mua"
   await s.locator("label", { hasText: "Không mua" }).click();
   await s.fill("input[name=note] >> nth=0", "Giá cao"); await s.click("button:has-text('Lưu kết quả')");
   await s.getByText("Đã xóa họ tên, số điện thoại").waitFor({ timeout: 5000 });
