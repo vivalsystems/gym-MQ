@@ -123,7 +123,7 @@ Cổng hội viên `/hoi-vien` cũng nằm ngoài ma trận (BR-28, ADR-011): t�
 | SC06 | Gói tập | `/packages` | bảng + form thêm/sửa |
 | SC07 | Đăng ký gói mới | `/subscriptions/new` | form chọn hội viên, gói, giảm giá, sale, PT, thu ngay |
 | SC08 | Chi tiết đăng ký | `/subscriptions/[id]` | thông tin, phiếu thu, form thu thêm, buổi PT |
-| SC09 | Phiếu thu | `/payments` | lọc theo ngày/phương thức, tổng tiền |
+| SC09 | Phiếu thu | `/payments` | lọc theo ngày/phương thức, tổng tiền, nút Lập phiếu thu |
 | SC10 | Công nợ | `/debts` | danh sách còn nợ, nút thu tiền |
 | SC11 | Check-in | `/checkin` | ô nhập mã/SĐT/quét QR, camera quét QR, thẻ kết quả, danh sách đang có mặt |
 | SC12 | Lịch lớp tuần | `/classes` | lưới tuần, tạo buổi, đặt chỗ, điểm danh |
@@ -148,6 +148,7 @@ Cổng hội viên `/hoi-vien` cũng nằm ngoài ma trận (BR-28, ADR-011): t�
 | SC30 | Cổng hội viên: lịch PT | `/hoi-vien/lich-pt` | buổi sắp tới, báo nghỉ, gửi và trả lời yêu cầu lịch tập (BR-34, BR-35) |
 | SC31 | Đăng ký hội viên trực tuyến | `/dang-ky` (công khai) | họ tên, số điện thoại, mật khẩu, một hoặc nhiều gói, giờ muốn tập, ô đồng ý xử lý dữ liệu cá nhân (BR-36) |
 | SC32 | Duyệt đăng ký trực tuyến | `/duyet-dang-ky` | đăng ký chờ, hồ sơ trùng số và ngày nối tiếp từng gói, chọn gói, HLV, khung giờ, duyệt / từ chối; khách chưa có mật khẩu thì mã kích hoạt hiện một lần (BR-36, BR-37) |
+| SC33 | Lập phiếu thu | `/payments/new` | tìm khách, chọn gói còn nợ, số tiền, phương thức; lưu xong mở phiếu in |
 
 ## 6. Định hướng trên giao diện
 
