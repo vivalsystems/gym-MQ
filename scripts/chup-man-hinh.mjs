@@ -1,5 +1,5 @@
 /**
- * Chụp ảnh màn hình SC01–SC32 (GYM-TK-04 mục 5) cho quyển đồ án và slide.
+ * Chụp ảnh màn hình SC01–SC35 (GYM-TK-04 mục 5) cho quyển đồ án và slide.
  * Yêu cầu: app đang chạy tại BASE_URL với dữ liệu mẫu vừa nạp (npm run db:seed), máy có Chrome/Chromium.
  * Chạy:    npm run screenshots        (ảnh ghi vào thư mục SHOT_OUT, mặc định screenshots-output)
  * Biến môi trường: BASE_URL, CHROME_PATH, SHOT_OUT, SHOT_SCALE (mặc định 2 = ảnh nét để in).
@@ -61,6 +61,7 @@ if (ptSub) await shot(admin, "SC08-chi-tiet-dang-ky-pt", { url: ptSub, full: tru
 const frozen = await firstHref(admin, "/subscriptions?status=FROZEN", "tbody a[href^='/subscriptions/']");
 if (frozen) await shot(admin, "SC08b-bao-luu-goi", { url: frozen, full: true });
 await shot(admin, "SC09-phieu-thu", { url: "/payments" });
+await shot(admin, "SC33-lap-phieu-thu", { url: "/payments/new" });
 await shot(admin, "SC10-cong-no", { url: "/debts" });
 await shot(admin, "SC11-check-in", { url: "/checkin" });
 await shot(admin, "SC12-lich-lop-tuan", { url: "/classes" });
@@ -107,6 +108,7 @@ await shot(admin, "SC21-nhat-ky-thao-tac", { url: "/audit" });
   await shot(hv, "SC26-the-qr", { url: "/hoi-vien", before: (p) => p.locator("[data-testid=member-qr][data-token]").waitFor() });
   await shot(hv, "SC27-tu-dat-lop", { url: "/hoi-vien/lop-nhom" });
   await shot(hv, "SC28-goi-cua-toi", { url: "/hoi-vien/goi-tap" });
+  await shot(hv, "SC34-lien-he-phong-gym", { url: "/hoi-vien/lien-he", full: true });
   await shot(hv, "SC36-danh-gia-buoi-tap", { url: "/hoi-vien/danh-gia", full: true });
 }
 // SC29–SC30: yêu cầu lịch tập; hội viên có gói PT lấy từ chính yêu cầu mẫu
@@ -135,6 +137,8 @@ await shot(await open("pt1"), "SC37b-danh-gia-hlv", { url: "/danh-gia" });
   await shot(kh, "SC31-dang-ky-truc-tuyen", { url: "/dang-ky", full: true });
   await shot(await open("letan"), "SC32-duyet-dang-ky", { url: "/duyet-dang-ky", full: true });
 }
+
+await shot(await open("letan"), "SC35-tin-hoi-vien", { url: "/tin-hoi-vien", full: true });
 
 // Tổng quan theo vai trò
 await shot(await open("letan"), "SC02b-dashboard-le-tan", { url: "/dashboard" });

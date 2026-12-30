@@ -39,6 +39,7 @@ ngay: 20/12/2026
 | UC27 | Báo nghỉ buổi PT | Hội viên, Lễ tân, HLV | M06, M12 |
 | UC28 | Đăng ký hội viên trực tuyến | Khách hàng, không cần đăng nhập | M12 |
 | UC29 | Duyệt đăng ký trực tuyến | Lễ tân, Quản lý | M01, M03, M04 |
+| UC30 | Liên hệ phòng gym | Hội viên, Lễ tân, Quản lý | M12 |
 
 ## 2. Sơ đồ use case tổng quát
 
@@ -81,15 +82,16 @@ flowchart LR
     UC27((UC27 Báo nghỉ buổi PT))
     UC28((UC28 Đăng ký trực tuyến))
     UC29((UC29 Duyệt đăng ký))
+    UC30((UC30 Liên hệ phòng gym))
   end
 
-  LT --- UC01 & UC02 & UC04 & UC05 & UC07 & UC09 & UC10 & UC17 & UC18 & UC22 & UC23 & UC25 & UC26 & UC27 & UC29
+  LT --- UC01 & UC02 & UC04 & UC05 & UC07 & UC09 & UC10 & UC17 & UC18 & UC22 & UC23 & UC25 & UC26 & UC27 & UC29 & UC30
   HLV --- UC01 & UC09 & UC10 & UC13 & UC27
   KT --- UC01 & UC05 & UC06 & UC12 & UC13 & UC14 & UC15 & UC18
   SL --- UC01 & UC13
-  QL --- UC01 & UC02 & UC03 & UC04 & UC06 & UC08 & UC11 & UC12 & UC14 & UC15 & UC16 & UC17 & UC18 & UC19 & UC25 & UC29
+  QL --- UC01 & UC02 & UC03 & UC04 & UC06 & UC08 & UC11 & UC12 & UC14 & UC15 & UC16 & UC17 & UC18 & UC19 & UC25 & UC29 & UC30
   KH --- UC20 & UC28
-  HV --- UC22 & UC23 & UC24 & UC26 & UC27
+  HV --- UC22 & UC23 & UC24 & UC26 & UC27 & UC30
   classDef actor fill:#fff,stroke:#333
 ```
 
@@ -110,8 +112,10 @@ Quan hệ include: UC04 «include» UC05 (thu tiền ngay khi đăng ký, tùy c
 
 ### UC05. Lập phiếu thu
 - **Tiền điều kiện:** đăng ký không ở trạng thái CANCELLED, còn nợ > 0.
+- **Mở từ:** nút "Lập phiếu thu" ở trang Phiếu thu (tìm khách, chọn gói còn nợ), hoặc trang chi tiết đăng ký.
 - **Luồng chính:** chọn đăng ký → nhập số tiền, phương thức, ghi chú → hệ thống kiểm tra số tiền ≤ còn nợ → tạo phiếu thu `PT…` và bản ghi hoa hồng sale (nếu đăng ký có nhân viên sale) trong một transaction.
-- **Hậu điều kiện:** công nợ giảm tương ứng; doanh thu thực thu tăng trong kỳ của ngày thu.
+- **Hậu điều kiện:** công nợ giảm tương ứng; doanh thu thực thu tăng trong kỳ của ngày thu. Lập từ trang Phiếu thu thì app mở ngay phiếu để in (UC18).
+- **Luồng thay thế:** khách không còn nợ → chỉ sang Đăng ký gói (UC04); khách có phiếu giả định → nhắc hủy phiếu giả định trước (BR-37).
 
 ### UC07. Check-in hội viên
 - **Luồng chính:**
@@ -180,6 +184,10 @@ Quan hệ include: UC04 «include» UC05 (thu tiền ngay khi đăng ký, tùy c
 ### UC29. Duyệt đăng ký trực tuyến
 - **Luồng chính:** lễ tân thấy số đăng ký chờ trên menu và Tổng quan → mở Đăng ký trực tuyến, gọi khách xác nhận → sửa danh sách gói, ngày bắt đầu, khung giờ, chọn HLV nếu là gói PT → "Duyệt, giả định đã thu đủ tiền" → hệ thống tạo hồ sơ, đăng ký gói, phiếu thu giả định, tài khoản cổng (BR-36, BR-37) → khách đăng nhập bằng số điện thoại và mật khẩu đã đặt.
 - **Luồng thay thế:** đăng ký không có mật khẩu (gửi trước khi có ô này, hoặc cùng số gửi hai mật khẩu khác nhau) → hệ thống cấp mã kích hoạt, lễ tân đọc cho khách (UC22); số đã có hồ sơ → hệ thống hiện tên trong hồ sơ cạnh tên vừa gửi và ngày bắt đầu từng gói, lễ tân gọi xác nhận rồi bấm "Duyệt, thêm gói vào hồ sơ", mật khẩu cổng giữ nguyên; khách đổi ý → từ chối kèm lý do, thông tin cá nhân bị xóa; người khác vừa xử lý → báo đã được xử lý.
+
+### UC30. Liên hệ phòng gym
+- **Luồng chính:** hội viên mở "Liên hệ phòng gym" trên cổng, chọn loại việc, viết nội dung → "Gửi phòng gym" → tin hiện ở Việc hôm nay của Lễ tân và Quản lý kèm thời gian đã chờ → lễ tân mở Tin hội viên, xem gói khách đang dùng, trả lời → trang chính của hội viên báo có trả lời, hội viên mở xem (BR-39).
+- **Luồng thay thế:** hội viên nhắn thêm vào tin cũ → tin quay lại danh sách chờ; tin nhắn thêm không cần đáp ("cảm ơn") → lễ tân bấm "Không cần trả lời thêm"; đồng nghiệp vừa trả lời hoặc hội viên vừa nhắn thêm → báo xem lại, nội dung đang soạn được giữ; đã có 5 tin chờ → mời nhắn thêm vào tin đã gửi.
 
 ### UC31. Đánh giá buổi tập và người dạy
 - **Luồng chính:** hội viên mở "Đánh giá buổi tập" trên trang chính của cổng → chấm sao cho buổi tập và cho người dạy, viết nhận xét nếu muốn → "Gửi đánh giá" → quản lý mở Đánh giá, xem điểm theo người dạy, theo lớp và từng phiếu (BR-40).

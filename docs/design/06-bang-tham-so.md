@@ -9,6 +9,8 @@ ngay: 20/12/2026
 
 Tham số lưu trong bảng `Setting(key, value, unit, description, effectiveFrom)`. Hàm `getSetting(key, date)` trả về bản ghi có `effectiveFrom ≤ date` gần nhất. Thay đổi tham số = **thêm bản ghi mới** với ngày hiệu lực mới, không sửa bản ghi cũ, nên số liệu quá khứ không đổi.
 
+Trang Tham số chia theo nhóm (`src/lib/setting-form.ts`); nút "Đổi" ở từng dòng thêm bản ghi mới, không sửa bản ghi cũ. Tỷ lệ hiển thị và nhập theo phần trăm (5 là 5%), CSDL vẫn lưu dạng 0.05 như bảng dưới.
+
 Các giá trị dưới đây là **chính sách nội bộ giả định của phòng gym mẫu**, không phải tham số pháp lý.
 
 | Key | Giá trị mẫu | Đơn vị | Ý nghĩa | Hiệu lực từ |

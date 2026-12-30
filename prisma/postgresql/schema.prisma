@@ -115,6 +115,7 @@ model Member {
   ptRequests    PtScheduleRequest[]
   portalAccount MemberAccount?
   registrations OnlineRegistration[]
+  contacts      ContactThread[]
   feedbacks     Feedback[]
 }
 
@@ -454,6 +455,39 @@ model PtScheduleTurn {
   note      String?
 
   @@index([requestId])
+}
+
+/// Tin hội viên gửi phòng gym (BR-39, ADR-018). Trao đổi không đồng bộ, không phải chat trực tuyến.
+/// kind: PACKAGE | FREEZE | FEEDBACK | OTHER
+model ContactThread {
+  id           Int       @id @default(autoincrement())
+  memberId     Int
+  member       Member    @relation(fields: [memberId], references: [id])
+  kind         String
+  /// Lúc hội viên gửi tin đầu tiên chưa được trả lời; NULL = không còn tin nào chờ phòng gym
+  waitingSince DateTime?
+  /// Phòng gym đã trả lời mà hội viên chưa mở xem
+  memberUnread Boolean   @default(false)
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  messages ContactMessage[]
+
+  @@index([memberId])
+  @@index([waitingSince])
+}
+
+/// Một tin trong cuộc trao đổi (chỉ thêm). side: MEMBER | STAFF
+model ContactMessage {
+  id        Int           @id @default(autoincrement())
+  threadId  Int
+  thread    ContactThread @relation(fields: [threadId], references: [id])
+  at        DateTime      @default(now())
+  side      String
+  actorName String
+  body      String
+
+  @@index([threadId])
 }
 
 // ---------- Hoa hồng & lương ----------

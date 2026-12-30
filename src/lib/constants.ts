@@ -115,6 +115,7 @@ export const AUDIT_ACTION_LABEL: Record<string, string> = {
   SCHEDULE: "Xếp lịch PT",
   NEGOTIATE: "Trao đổi lịch tập",
   REJECT: "Từ chối",
+  REPLY: "Trả lời hội viên",
   FEEDBACK: "Đánh giá",
 };
 
@@ -125,4 +126,13 @@ export const PT_REQUEST_STATUS_LABEL: Record<string, string> = {
   REJECTED: "Phòng gym từ chối",
   WITHDRAWN: "Hội viên đã rút",
   CLOSED: "Đã đóng",
+};
+
+/** BR-39: loại việc hội viên chọn khi nhắn phòng gym. */
+export const CONTACT_KINDS = ["PACKAGE", "FREEZE", "FEEDBACK", "OTHER"] as const;
+export const CONTACT_KIND_LABEL: Record<string, string> = {
+  PACKAGE: "Hỏi về gói tập",
+  FREEZE: "Xin bảo lưu gói",
+  FEEDBACK: "Góp ý phòng tập",
+  OTHER: "Việc khác",
 };

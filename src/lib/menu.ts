@@ -15,6 +15,7 @@ export const MENU: NavItem[] = [
   { href: "/classes", label: "Lịch lớp", icon: "calendar-days" },
   { href: "/pt", label: "Lịch PT", icon: "dumbbell" },
   { href: "/yeu-cau-lich", label: "Yêu cầu lịch tập", icon: "message-circle" },
+  { href: "/tin-hoi-vien", label: "Tin hội viên", icon: "mail" },
   { href: "/day-thay", label: "Dạy thay", icon: "repeat" },
   { href: "/payments", label: "Phiếu thu", icon: "banknote" },
   { href: "/debts", label: "Công nợ", icon: "wallet" },
@@ -35,14 +36,14 @@ export const MENU: NavItem[] = [
 const ROLE_MENU: Record<Role, [title: string, hrefs: string[]][]> = {
   ADMIN: [
     ["Việc chính", ["/dashboard", "/reports", "/members", "/subscriptions", "/checkin"]],
-    ["Chờ trả lời", ["/duyet-dang-ky", "/yeu-cau-lich"]],
+    ["Chờ trả lời", ["/duyet-dang-ky", "/yeu-cau-lich", "/tin-hoi-vien"]],
     ["Lịch tập", ["/classes", "/pt", "/day-thay", "/danh-gia"]],
     ["Tiền và lương", ["/payments", "/debts", "/attendance", "/commissions", "/payroll"]],
     ["Thiết lập", ["/packages", "/employees", "/settings", "/audit"]],
   ],
   RECEPTIONIST: [
     ["Việc chính", ["/dashboard", "/checkin", "/members", "/subscriptions", "/payments"]],
-    ["Chờ trả lời", ["/duyet-dang-ky", "/yeu-cau-lich"]],
+    ["Chờ trả lời", ["/duyet-dang-ky", "/yeu-cau-lich", "/tin-hoi-vien"]],
     ["Lịch tập", ["/classes", "/pt", "/day-thay"]],
     ["Tra cứu", ["/debts", "/packages"]],
   ],
@@ -76,6 +77,7 @@ const SUB_PAGES: Record<string, string> = {
   "/members/*/edit": "Sửa hồ sơ",
   "/subscriptions/new": "Đăng ký gói mới",
   "/subscriptions/*": "Chi tiết đăng ký",
+  "/payments/new": "Lập phiếu thu",
   "/classes/*": "Chi tiết buổi lớp",
   "/payroll/*": "Chi tiết kỳ lương",
   "/reports/giu-chan": "Giữ chân hội viên",

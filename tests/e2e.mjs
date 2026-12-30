@@ -623,15 +623,115 @@ ok("TC23 Sale chỉ thấy đăng ký của mình, không vào Phiếu thu", ngu
 
   const a = await login("admin");
   await a.goto(B + "/settings");
-  const f = a.locator("form:has(select[name=key])");
-  await f.locator("select[name=key]").selectOption("GYM_ADDRESS"); await f.locator("input[name=value]").fill("Số 5 Phố Kiểm Thử, Hà Nội"); await f.locator("button").click();
-  await a.getByText("Đã thêm giá trị tham số").waitFor({ timeout: 5000 }).catch(() => {});
-  ok("TC41e Quản lý đổi được địa chỉ phòng gym; ô chọn tham số ghi bằng tiếng Việt", (await a.locator("tbody").innerText()).includes("Số 5 Phố Kiểm Thử") && !/[A-Z]+_[A-Z]+/.test(await f.locator("select[name=key]").innerText()));
+  const doi = async (key, value, ngay) => {
+    await a.locator(`tr[data-key=${key}] button`).click();
+    const f = a.locator(`form:has(input[name=key][value=${key}])`);
+    await f.locator("input[name=value]").fill(value);
+    if (ngay) await f.locator("input[name=effectiveFrom]").fill(ngay);
+    await f.locator("button[type=submit]").click();
+    return f;
+  };
+  const dong = (key) => a.locator(`tr[data-key=${key}]`);
+  await doi("GYM_ADDRESS", "Số 5 Phố Kiểm Thử, Hà Nội");
+  await dong("GYM_ADDRESS").getByText("Số 5 Phố Kiểm Thử").waitFor({ timeout: 5000 }).catch(() => {});
+  ok("TC41e Quản lý đổi địa chỉ phòng gym ngay tại dòng; trang ghi tiếng Việt, giá trị cũ còn xem được",
+    (await dong("GYM_ADDRESS").innerText()).includes("Giá trị cũ (1)") && !/[A-Z]+_[A-Z]+/.test(await a.locator("main").innerText()));
+  const nam = new Date().getFullYear() + 1;
+  await doi("ATTENDANCE_BONUS", "500.000", `${nam}-01-01`);
+  await dong("ATTENDANCE_BONUS").getByText("Sắp áp dụng").waitFor({ timeout: 5000 }).catch(() => {});
+  const thuong = await dong("ATTENDANCE_BONUS").innerText();
+  const f = await doi("MAX_DISCOUNT_RATE", "0.05");
+  await f.getByText("Nhập theo phần trăm").waitFor({ timeout: 5000 }).catch(() => {});
+  ok("TC42 Đổi tham số từ ngày sau: 500.000 hiểu đúng, giá trị hiện tại giữ nguyên; tỷ lệ nhập 0.05 bị nhắc nhập phần trăm",
+    thuong.includes("300.000 đồng/tháng") && thuong.includes(`500.000 đồng/tháng từ 01/01/${nam}`) && (await f.innerText()).includes("Nhập theo phần trăm") && (await dong("MAX_DISCOUNT_RATE").innerText()).includes("20%"));
   await a.goto(B + "/classes/khong-co");
   const trangSai = await a.locator("main").innerText();
   await a.goto(B + "/hoi-vien-khong-co");
   ok("TC41f Địa chỉ sai: báo tiếng Việt, có lối về", trangSai.includes("Không tìm thấy trang") && (await a.locator("body").innerText()).includes("Không tìm thấy trang"));
   await a.context().close();
+}
+// TC43 Lập phiếu thu từ trang Phiếu thu (UC05)
+{
+  const p = await login("letan");
+  await p.goto(B + "/subscriptions/new?memberId=" + memberId);
+  await p.selectOption("select[name=packageId]", { label: "Gói 1 tháng - 600.000 đ" });
+  await p.click("button[type=submit]");
+  await p.waitForURL(/\/subscriptions\/\d+$/);
+  const ma = (await p.locator("h1").innerText()).match(/DK\d+/)[0];
+  const thu = async (so) => { await p.fill("input[name=amount]", so); await p.click("button:has-text('Thu tiền')"); };
+  const phieuIn = () => p.waitForURL(/\/payments\/\d+\/print$/);
+  await p.goto(B + "/payments"); await p.click("text=Lập phiếu thu"); await p.waitForURL("**/payments/new");
+  // Khách còn nợ hai gói (gói ở TC06 đã bị hủy phiếu ở TC12): phải chọn gói, app không tự đoán
+  await p.fill("input[type=search]", "nguyen kiem thu");
+  const goi = p.locator("fieldset label");
+  const haiGoi = await goi.count(), chuaChon = await p.locator("input[name=amount]").count();
+  await goi.filter({ hasText: ma }).click();
+  await thu("700000");
+  const chan = await p.getByText("vượt công nợ").waitFor({ timeout: 5000 }).then(() => true, () => false);
+  await thu("200000"); await phieuIn();
+  const phieu = await p.locator("article").innerText(), phieu1 = p.url();
+  // Quay lại rồi thu tiếp cùng số tiền: phải là phiếu mới, không bị coi là gửi lặp (BR-24)
+  await p.goBack(); await p.waitForURL("**/payments/new");
+  await p.fill("input[type=search]", phone); await goi.filter({ hasText: ma }).click();
+  const conNo = await p.inputValue("input[name=amount]");
+  await thu("200000"); await phieuIn();
+  ok("TC43 Lập phiếu thu từ trang Phiếu thu: chặn thu vượt, thu xong mở phiếu in, thu tiếp ra phiếu mới",
+    haiGoi === 2 && chuaChon === 0 && chan && phieu.includes("200.000 đ") && phieu.includes("Nguyễn Kiểm Thử") && phieu.includes(ma) && conNo === "400000" && p.url() !== phieu1, `${haiGoi} gói nợ, còn nợ ${conNo}`);
+  // Thu hết phần còn lại; còn một gói thì app chọn sẵn
+  await p.goto(B + "/payments/new"); await p.fill("input[type=search]", phone); await goi.filter({ hasText: ma }).click(); await thu("200000"); await phieuIn();
+  await p.goto(B + "/payments/new"); await p.fill("input[type=search]", phone); await p.click("button:has-text('Thu tiền')"); await phieuIn();
+  await p.goto(B + "/payments/new"); await p.fill("input[type=search]", phone);
+  const hetNo = p.locator("[data-testid=het-no]");
+  const lead = (await hetNo.innerText()).includes("Không còn nợ") && (await hetNo.locator("a").getAttribute("href")) === "/subscriptions/new?memberId=" + memberId && await p.locator("input[name=amount]").count() === 0;
+  // BR-37: khách có phiếu giả định (duyệt đăng ký trực tuyến ở các ca trên)
+  await p.goto(B + "/payments?method=ASSUMED");
+  const khachGd = await p.locator("tbody tr td:nth-child(3)").first().innerText();
+  await p.goto(B + "/payments/new"); await p.fill("input[type=search]", khachGd);
+  ok("TC43b Khách không còn nợ: chỉ sang Đăng ký gói; khách có phiếu giả định: nhắc hủy phiếu đó trước", lead && (await hetNo.innerText()).includes("phiếu giả định"), khachGd);
+  await p.context().close();
+}
+// TC44 (BR-39): hội viên nhắn phòng gym, lễ tân trả lời, hội viên đọc trả lời
+{
+  const ctx = await b.newContext({ viewport: { width: 390, height: 844 } });
+  const hv = await ctx.newPage();
+  hv.on("pageerror", (e) => results.push("PAGEERROR " + e.message));
+  await hv.goto(B + "/hoi-vien/dang-nhap");
+  await hv.fill("input[name=keyword]", "HV0001"); await hv.fill("input[name=password]", "123456");
+  await hv.click("button[type=submit]"); await hv.waitForURL(/\/hoi-vien$/);
+  await hv.locator("main nav a", { hasText: "Liên hệ phòng gym" }).click(); await hv.waitForURL(/\/lien-he$/);
+  await hv.selectOption("select[name=kind]", "FEEDBACK");
+  await hv.fill("textarea[name=body]", "Tủ đồ số 12 bị kẹt khóa");
+  await hv.click("button:has-text('Gửi phòng gym')");
+  const cua = hv.locator("section", { hasText: "Tủ đồ số 12 bị kẹt khóa" });
+  await cua.getByText("Chờ phòng gym trả lời").waitFor();
+  const xoaO = (await hv.locator("textarea[name=body]").first().inputValue()) === "";
+
+  const a = await login("admin");
+  const quanLy = await a.locator("[data-testid=viec-tin-hoi-vien]").innerText();
+  await a.context().close();
+  const p = await login("letan");
+  await p.locator("[data-testid=viec-tin-hoi-vien] a", { hasText: "Trả lời" }).click(); await p.waitForURL(/\/tin-hoi-vien$/);
+  const tin = p.locator("[data-testid=tin-cho]", { hasText: "Tủ đồ số 12" });
+  await tin.locator("textarea").fill("Kỹ thuật đã sửa xong khóa tủ 12");
+  await tin.locator("button:has-text('Gửi trả lời')").click();
+  await tin.waitFor({ state: "detached" });
+  ok("TC44 Hội viên nhắn phòng gym; Quản lý thấy tin chưa trả lời; Lễ tân trả lời xong thì tin rời danh sách chờ", xoaO && quanLy.includes("Góp ý phòng tập"));
+
+  await hv.goto(B + "/hoi-vien");
+  await hv.getByText("Phòng gym đã trả lời tin").click(); await hv.waitForURL(/\/lien-he$/);
+  await cua.getByText("Kỹ thuật đã sửa xong khóa tủ 12").waitFor();
+  const kin = !(await cua.innerText()).includes("Trần Thị Lan");
+  await hv.waitForLoadState("networkidle");
+  await hv.goto(B + "/hoi-vien");
+  ok("TC44b Trang chính báo có trả lời, đọc xong thì hết báo; hội viên không thấy tên nhân viên", kin && (await hv.getByText("Phòng gym đã trả lời tin").count()) === 0);
+
+  await hv.goto(B + "/hoi-vien/lien-he");
+  await cua.locator("summary").click(); await cua.locator("textarea").fill("Cảm ơn ạ"); await cua.locator("button").click();
+  await cua.getByText("Chờ phòng gym trả lời").waitFor();
+  await p.goto(B + "/tin-hoi-vien");
+  await tin.locator("button:has-text('Không cần trả lời thêm')").click(); await tin.waitFor({ state: "detached" });
+  ok("TC44c Hội viên nhắn thêm lời cảm ơn, lễ tân bỏ khỏi danh sách chờ không cần trả lời", true);
+  await ctx.close(); await p.context().close();
 }
 // TC45 (a–c) BR-40: hội viên đánh giá buổi vừa tập, quản lý xem có tên, HLV xem không tên. HV0001 có sẵn buổi chờ đánh giá (seed)
 {

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { noAccent } from "@/lib/no-accent";
+import { searchMembers } from "@/lib/member-search";
 import { inputCls } from "./ui";
 
 export type MemberOption = { id: number; code: string; fullName: string; phone: string };
@@ -11,11 +11,7 @@ export type MemberOption = { id: number; code: string; fullName: string; phone: 
 export function MemberSelect({ members, initial = "" }: { members: MemberOption[]; initial?: string }) {
   const [q, setQ] = useState("");
   const [value, setValue] = useState(() => (members.some((m) => String(m.id) === initial) ? initial : ""));
-  const match = (text: string) => {
-    const words = noAccent(text).split(/\s+/).filter(Boolean);
-    const digits = text.replace(/\D/g, "");
-    return members.filter((m) => words.every((w) => noAccent(`${m.fullName} ${m.phone} ${m.code}`).includes(w)) || (/^[\d\s.]+$/.test(text) && digits !== "" && m.phone.includes(digits)));
-  };
+  const match = (text: string) => searchMembers(members, text);
   const found = match(q);
   // Người đang chọn luôn còn trong danh sách, không bị bỏ chọn ngầm khi gõ tìm người khác
   const shown = members.filter((m) => String(m.id) === value || found.includes(m));

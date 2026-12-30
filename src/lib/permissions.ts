@@ -16,6 +16,8 @@ export const ROUTE_ROLES: { prefix: string; roles: Role[] }[] = [
   { prefix: "/day-thay", roles: ["ADMIN", "RECEPTIONIST"] },
   // BR-34: thương lượng khung giờ PT với hội viên trên cổng
   { prefix: "/yeu-cau-lich", roles: ["ADMIN", "RECEPTIONIST"] },
+  // BR-39: trả lời tin hội viên gửi trên cổng
+  { prefix: "/tin-hoi-vien", roles: ["ADMIN", "RECEPTIONIST"] },
   // BR-36: duyệt đăng ký hội viên trực tuyến
   { prefix: "/duyet-dang-ky", roles: ["ADMIN", "RECEPTIONIST"] },
   // BR-40: HLV chỉ thấy điểm trung bình và nhận xét ẩn tên của mình; trang tự lọc theo vai
@@ -41,6 +43,7 @@ export const isOwnPayrollOnly = (role: Role) => role !== "ADMIN" && role !== "AC
 export const ACTION_ROLES = {
   memberWrite: ["ADMIN", "RECEPTIONIST"],
   portalAccountWrite: ["ADMIN", "RECEPTIONIST"],
+  contactReply: ["ADMIN", "RECEPTIONIST"],
   registrationHandle: ["ADMIN", "RECEPTIONIST"],
   packageWrite: ["ADMIN"],
   subscriptionWrite: ["ADMIN", "RECEPTIONIST"],

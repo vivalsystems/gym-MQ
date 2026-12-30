@@ -112,6 +112,7 @@ Ngoài phạm vi (nêu trong phần hướng phát triển): ứng dụng di đ�
 - FR-12.6 Hội viên xem lịch PT và báo nghỉ trước hạn (BR-35).
 - FR-12.7 Khách chưa có tài khoản đăng ký hội viên tại `/dang-ky`: họ tên, số điện thoại, tự đặt mật khẩu, một hoặc nhiều gói, giờ muốn tập, đồng ý xử lý dữ liệu cá nhân (BR-36).
 - FR-12.8 Lễ tân nhận báo có đăng ký mới, gọi xác nhận, duyệt hoặc từ chối; duyệt thì hệ thống giả định đã thu đủ tiền, kích hoạt gói và khách đăng nhập được cổng (BR-36, BR-37).
+- FR-12.9 Hội viên nhắn phòng gym theo loại việc (hỏi về gói tập, xin bảo lưu, góp ý, việc khác), xem trả lời trên cổng; lễ tân trả lời, quản lý thấy tin chưa ai trả lời (BR-39).
 - FR-12.10 Hội viên chấm 1 đến 5 sao cho buổi tập và người dạy, kèm nhận xét, sau lớp nhóm hoặc buổi PT đã tập (BR-40).
 
 ## 4. Yêu cầu phi chức năng

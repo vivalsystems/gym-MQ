@@ -21,6 +21,7 @@ import { createSubscriptionTx, syncSubscriptionStatuses } from "../src/lib/servi
 import { createPayment } from "../src/lib/services/payment";
 import { cancelPtSession, completePtSession, createPtSession, markPtNoShow } from "../src/lib/services/schedule";
 import { submitRegistration } from "../src/lib/services/registration";
+import { createContact, staffReply } from "../src/lib/services/contact";
 import { submitRequest } from "../src/lib/services/pt-request";
 import { saveAttendance } from "../src/lib/services/attendance";
 import { approvePayroll, computePayroll } from "../src/lib/services/payroll";
@@ -63,6 +64,8 @@ async function clear() {
   await db.onlineRegistration.deleteMany();
   await db.auditLog.deleteMany();
   await db.package.deleteMany();
+  await db.contactMessage.deleteMany();
+  await db.contactThread.deleteMany();
   await db.memberAccount.deleteMany();
   await db.member.deleteMany();
   await db.attendance.deleteMany();
@@ -173,6 +176,16 @@ async function seedPtRequest() {
     pattern: { weekdays: [1, 3, 5], startTime: "18:00", durationMin: 60 }, note: "Thứ 6 em có thể trễ 15 phút",
   });
   return sub.member.code;
+}
+
+/** Tin hội viên mẫu (BR-39): một tin đang chờ, một tin đã trả lời. Không gọi rand(). */
+async function seedContacts(codes: string[]) {
+  const members = await db.member.findMany({ where: { code: { in: codes } }, orderBy: { id: "asc" } });
+  const [a, b] = members;
+  if (!a || !b) return;
+  await createContact({ memberId: a.id, actorName: a.fullName, kind: "FREEZE", body: "Tuần sau em đi công tác 10 ngày, em muốn bảo lưu gói thì làm thế nào ạ?" });
+  const t = await createContact({ memberId: b.id, actorName: b.fullName, kind: "FEEDBACK", body: "Máy chạy bộ số 3 kêu to, nhờ phòng gym kiểm tra giúp." });
+  await staffReply(t.id, "Trần Thị Lan", "Cảm ơn anh/chị đã báo. Kỹ thuật sẽ kiểm tra máy trong hôm nay.", t.messages[0].id);
 }
 
 /**
@@ -499,6 +512,7 @@ async function main() {
   const portal = await seedPortalAccounts();
   const ptDemo = await seedPtRequest();
   await seedRegistrations();
+  await seedContacts(portal);
   await seedFeedback(portal[0]);
 
   const counts = {

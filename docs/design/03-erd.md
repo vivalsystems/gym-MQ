@@ -75,6 +75,8 @@ erDiagram
 | Feedback | Đánh giá buổi tập (BR-40) | memberId, bookingId, ptSessionId, trainerId, sessionAt, sessionRating, trainerRating, comment | bookingId, ptSessionId duy nhất, đúng một cột có giá trị; điểm từ 1 đến 5 |
 | PtScheduleRequest | Yêu cầu lịch tập (BR-34) | subscriptionId, memberId, status, weekdays, startTime, durationMin, trainerId, fromDate, version, openSubscriptionId | openSubscriptionId duy nhất: mỗi gói một yêu cầu đang mở |
 | PtScheduleTurn | Lượt trao đổi của yêu cầu | requestId, at, side, actorName, action, proposal, note | chỉ thêm |
+| ContactThread | Tin hội viên gửi phòng gym (BR-39) | memberId, kind, waitingSince, memberUnread | waitingSince NULL = không còn tin chờ trả lời |
+| ContactMessage | Từng tin trong cuộc trao đổi | threadId, at, side, actorName, body | chỉ thêm |
 | OnlineRegistration | Đăng ký hội viên trực tuyến (BR-36) | status, fullName, phone, weekdays, startTime, note, consentAt, consentVersion, passwordHash, openPhone, handledAt, handledBy, rejectReason, memberId | openPhone duy nhất: mỗi số một đăng ký chờ; từ chối thì xóa họ tên, số điện thoại, ghi chú, mật khẩu; duyệt khách mới thì chuyển passwordHash sang MemberAccount, khách cũ thì xóa; một hội viên có nhiều đăng ký |
 | OnlineRegistrationPackage | Gói khách chọn trong đăng ký trực tuyến (BR-36) | registrationId, packageId | khóa chính (registrationId, packageId) |
 | Commission | Hoa hồng | employeeId, type, period, baseAmount, rate, amount, paymentId, ptSessionId | ptSessionId duy nhất (1 buổi 1 hoa hồng) |
@@ -92,7 +94,7 @@ erDiagram
 | Package.type | MEMBERSHIP, PT |
 | Subscription.status | ACTIVE, FROZEN, EXPIRED, CANCELLED |
 | SubscriptionFreeze.status | ACTIVE, ENDED_EARLY, CANCELLED |
-| AuditLog.action | LOGIN, LOGIN_FAIL, CREATE, UPDATE, CANCEL, VOID, FREEZE, UNFREEZE, APPROVE, COMPUTE, CHECKIN, CHECKOUT, STATUS, PRINT, ISSUE_CODE, ACTIVATE, LOCK, UNLOCK, BOOK, SCHEDULE, NEGOTIATE, FEEDBACK |
+| AuditLog.action | LOGIN, LOGIN_FAIL, CREATE, UPDATE, CANCEL, VOID, FREEZE, UNFREEZE, APPROVE, COMPUTE, CHECKIN, CHECKOUT, STATUS, PRINT, ISSUE_CODE, ACTIVATE, LOCK, UNLOCK, BOOK, SCHEDULE, NEGOTIATE, REPLY, FEEDBACK |
 | Payment.method | CASH, TRANSFER, CARD |
 | Payment.status | VALID, VOID |
 | ClassSession.status | SCHEDULED, DONE, CANCELLED |
@@ -100,6 +102,7 @@ erDiagram
 | PtSession.status | SCHEDULED, DONE, CANCELLED, NO_SHOW |
 | PtScheduleRequest.status | PENDING, OFFERED, ACCEPTED, REJECTED, WITHDRAWN, CLOSED |
 | PtScheduleTurn.action | PROPOSE, NOTE, ACCEPT, REJECT, WITHDRAW, CLOSE |
+| ContactThread.kind | PACKAGE, FREEZE, FEEDBACK, OTHER |
 | Attendance.status | PRESENT, LATE, ABSENT, LEAVE |
 | Commission.type | SALE, PT |
 | Payroll.status | DRAFT, APPROVED |
