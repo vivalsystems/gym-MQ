@@ -124,8 +124,9 @@ Môi trường lần chạy: Node.js 22, Next.js 16.5.3, SQLite, Chrome; ngày 2
 | TC41b | Lễ tân gõ tên vào ô check-in | GYM-TK-04 mục 6.4 | Báo không tìm thấy, có nút dẫn sang danh sách hội viên đã tìm theo tên | Đạt |
 | TC41c | Gõ tên không dấu khi chọn hội viên | GYM-TK-04 mục 6.4 | Còn một người khớp thì chọn sẵn | Đạt |
 | TC41d | Bấm Hủy lớp rồi chọn Không | GYM-TK-04 mục 6.4 | Lớp còn nguyên; lớp chưa tới giờ không có nút Kết thúc lớp | Đạt |
-| TC41e | Quản lý đổi địa chỉ phòng gym ở Tham số | GYM-TK-06 | Lưu được giá trị dạng chữ; ô chọn tham số ghi tiếng Việt | Đạt |
+| TC41e | Quản lý đổi địa chỉ phòng gym ở Tham số | GYM-TK-06 | Đổi ngay tại dòng; giá trị cũ còn xem được; trang ghi tiếng Việt | Đạt |
 | TC41f | Mở địa chỉ không tồn tại | GYM-TK-04 mục 6.4 | Báo tiếng Việt, có lối về | Đạt |
+| TC42 | Quản lý đổi thưởng chuyên cần từ 01/01 năm sau; nhập tỷ lệ 0.05 | GYM-TK-06 | 500.000 hiểu là năm trăm nghìn, hiện \"Sắp áp dụng\", giá trị hiện tại giữ nguyên; 0.05 bị nhắc nhập theo phần trăm | Đạt |
 
 Kiểm tra bổ sung: `npm run build` không lỗi kiểu (TypeScript strict), `eslint` không cảnh báo; 17 trang chính tải mã 200, không lỗi JavaScript phía trình duyệt; cài mới từ repo (`git clone` → `npm install` → `npm run setup` → `npm run build`) thành công.
 
