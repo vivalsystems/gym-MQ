@@ -95,6 +95,7 @@ Ký hiệu: **F** toàn quyền, **C** tạo + xem, **R** chỉ xem, **O** chỉ
 | Buổi PT `/pt` | F | C | O (xác nhận) | – | – |
 | Yêu cầu lịch tập `/yeu-cau-lich`, lịch PT cố định | F | F | – | – | – |
 | Đăng ký trực tuyến `/duyet-dang-ky` | F | F | – | – | – |
+| Đánh giá `/danh-gia` | R | – | O (tổng hợp, ẩn tên) | – | – |
 | Nhân viên `/employees` | F | – | – | R | – |
 | Chấm công `/attendance` | F | – | – | F | – |
 | Hoa hồng `/commissions` | F | – | O | F | O |
@@ -148,6 +149,8 @@ Cổng hội viên `/hoi-vien` cũng nằm ngoài ma trận (BR-28, ADR-011): t�
 | SC30 | Cổng hội viên: lịch PT | `/hoi-vien/lich-pt` | buổi sắp tới, báo nghỉ, gửi và trả lời yêu cầu lịch tập (BR-34, BR-35) |
 | SC31 | Đăng ký hội viên trực tuyến | `/dang-ky` (công khai) | họ tên, số điện thoại, mật khẩu, một hoặc nhiều gói, giờ muốn tập, ô đồng ý xử lý dữ liệu cá nhân (BR-36) |
 | SC32 | Duyệt đăng ký trực tuyến | `/duyet-dang-ky` | đăng ký chờ, hồ sơ trùng số và ngày nối tiếp từng gói, chọn gói, HLV, khung giờ, duyệt / từ chối; khách chưa có mật khẩu thì mã kích hoạt hiện một lần (BR-36, BR-37) |
+| SC36 | Cổng hội viên: đánh giá buổi tập | `/hoi-vien/danh-gia` | buổi vừa tập chờ chấm, sao cho buổi tập và người dạy, nhận xét, sửa phiếu đã gửi (BR-40) |
+| SC37 | Đánh giá của hội viên | `/danh-gia` | Quản lý: điểm theo người dạy, theo lớp, từng phiếu, lọc điểm thấp; HLV: điểm trung bình và nhận xét ẩn tên (BR-40) |
 
 ## 6. Định hướng trên giao diện
 

@@ -115,6 +115,7 @@ export const AUDIT_ACTION_LABEL: Record<string, string> = {
   SCHEDULE: "Xếp lịch PT",
   NEGOTIATE: "Trao đổi lịch tập",
   REJECT: "Từ chối",
+  FEEDBACK: "Đánh giá",
 };
 
 export const PT_REQUEST_STATUS_LABEL: Record<string, string> = {

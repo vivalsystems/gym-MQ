@@ -36,6 +36,8 @@ export const SETTING_KEYS = [
   "PT_ABSENCE_NOTICE_HOURS",
   "PT_NO_SHOW_CHARGE",
   "PT_NO_SHOW_COMMISSION_SHARE",
+  "FEEDBACK_WINDOW_DAYS",
+  "FEEDBACK_MIN_MEMBERS",
 ] as const;
 export type SettingKey = (typeof SETTING_KEYS)[number];
 

@@ -70,6 +70,7 @@ model Employee {
   classCovered     ClassSession[]      @relation("ClassOriginalTrainer")
   ptCovered        PtSession[]         @relation("PtOriginalTrainer")
   ptRequests       PtScheduleRequest[]
+  feedbacks        Feedback[]
   commissions      Commission[]
   attendances      Attendance[]
   payrollItems     PayrollItem[]
@@ -114,6 +115,7 @@ model Member {
   ptRequests    PtScheduleRequest[]
   portalAccount MemberAccount?
   registrations OnlineRegistration[]
+  feedbacks     Feedback[]
 }
 
 /// Đăng ký hội viên trực tuyến (BR-36, ADR-016): khách tự điền trên trang công khai /dang-ky, lễ tân gọi xác nhận rồi duyệt.
@@ -353,6 +355,8 @@ model ClassBooking {
   status    String       @default("BOOKED")
   createdAt DateTime     @default(now())
 
+  feedback Feedback?
+
   @@unique([sessionId, memberId])
 }
 
@@ -379,6 +383,32 @@ model PtSession {
   note              String?
 
   commission Commission?
+  feedback   Feedback?
+}
+
+/// Đánh giá sau buổi tập (BR-40, ADR-019): mỗi lượt có mặt ở lớp hoặc mỗi buổi PT hoàn thành có tối đa một phiếu.
+/// Đúng một trong bookingId, ptSessionId có giá trị; điểm từ 1 đến 5 (CHECK ở migration).
+model Feedback {
+  id            Int           @id @default(autoincrement())
+  memberId      Int
+  member        Member        @relation(fields: [memberId], references: [id])
+  bookingId     Int?          @unique
+  booking       ClassBooking? @relation(fields: [bookingId], references: [id])
+  ptSessionId   Int?          @unique
+  ptSession     PtSession?    @relation(fields: [ptSessionId], references: [id])
+  /// Người thực dạy buổi đó (kể cả dạy thay, BR-27)
+  trainerId     Int
+  trainer       Employee      @relation(fields: [trainerId], references: [id])
+  /// Giờ bắt đầu buổi tập: báo cáo tính theo tháng của buổi tập
+  sessionAt     DateTime
+  sessionRating Int
+  trainerRating Int
+  comment       String?
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+
+  @@index([trainerId])
+  @@index([sessionAt])
 }
 
 /// Yêu cầu lịch tập (BR-34): hội viên và lễ tân thương lượng khung giờ PT cố định.

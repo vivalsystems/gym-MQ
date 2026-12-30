@@ -61,6 +61,7 @@ Công cụ: trình chạy kiểm thử có sẵn của Node.js (`node:test`, `no
 | Đăng ký trực tuyến | Khách cũ thêm gói (5 ca) | BR-36 | Gói vào hồ sơ đang có, đăng ký ở trạng thái đã duyệt; gói cùng quyền nối tiếp; mật khẩu cũ giữ nguyên, mật khẩu gửi kèm không đăng nhập được; hồ sơ khác với hồ sơ lễ tân đã thấy thì không duyệt |
 | Đăng ký trực tuyến | Nhiều gói (3 ca) | BR-36, BR-38 | Tập tự do + Yoga + PT: ba đăng ký, ba phiếu giả định, hết nợ; hai gói trùng quyền hoặc hai gói PT bị từ chối; gói sau lỗi thì gói trước cũng không được lập |
 | Quyền của gói | Đặt lớp, bán trước khi đổi quyền, check-in, mô tả, nâng cấp CSDL (6 ca) | BR-38, BR-07, BR-10 | Gói Yoga đặt được Yoga, không đặt được Kickboxing; nâng cấp CSDL có dữ liệu: đăng ký cũ giữ quyền mọi lớp, không mất bản ghi |
+| Đánh giá buổi tập | Gửi (5 ca), xem kết quả (2 ca) | BR-40, BR-25 | Vắng, chưa điểm danh, buổi của người khác: từ chối; cách đúng 7 ngày: gửi được, 8 ngày: không; gửi lại là sửa phiếu cũ; HLV có 1 người chấm 2 lần: chưa hiện điểm, đủ 3 người: hiện, không kèm tên |
 | Lịch PT | Vắng, báo nghỉ (4 ca) | BR-35, BR-30 | Báo đúng 12 giờ trước: không trừ, có buổi bù; trễ hơn: từ chối; vắng: trừ 1 buổi, hoa hồng 300.000 × 40% = 120.000 đ, tham số 0.5 thì 60.000 đ; tắt trừ buổi: gói giữ nguyên |
 | Lịch PT | Yêu cầu lịch tập (3 ca) | BR-34, BR-25 | Đủ vòng gửi, đề nghị, gửi lại, đồng ý; đồng ý phương án cũ bị từ chối; hội viên khác không đọc, không thao tác được |
 | Báo lỗi form | Thiếu ô, ô để trống, schema thiếu câu báo lỗi (3 ca) | GYM-TK-04 mục 6.3 | Thiếu hẳn ô: báo tải lại trang; để trống: báo đúng ô; không trường hợp nào ra tiếng Anh |
@@ -126,6 +127,9 @@ Môi trường lần chạy: Node.js 22, Next.js 16.5.3, SQLite, Chrome; ngày 2
 | TC41d | Bấm Hủy lớp rồi chọn Không | GYM-TK-04 mục 6.4 | Lớp còn nguyên; lớp chưa tới giờ không có nút Kết thúc lớp | Đạt |
 | TC41e | Quản lý đổi địa chỉ phòng gym ở Tham số | GYM-TK-06 | Lưu được giá trị dạng chữ; ô chọn tham số ghi tiếng Việt | Đạt |
 | TC41f | Mở địa chỉ không tồn tại | GYM-TK-04 mục 6.4 | Báo tiếng Việt, có lối về | Đạt |
+| TC45 | Hội viên mở "Đánh giá buổi tập", bấm gửi khi chưa chấm, rồi chấm 4 sao buổi tập, 2 sao người dạy | UC31, BR-40 | Nhắc mục còn thiếu; gửi xong buổi chuyển sang "Đã đánh giá" | Đạt |
+| TC45b | Quản lý mở Đánh giá, chỉ xem điểm thấp | UC31, BR-40 | Thấy phiếu vừa gửi, kèm mã hội viên và người dạy | Đạt |
+| TC45c | HLV và lễ tân mở Đánh giá | UC31, BR-40, BR-25 | HLV thấy điểm trung bình, không có mã hội viên; lễ tân bị chặn | Đạt |
 
 Kiểm tra bổ sung: `npm run build` không lỗi kiểu (TypeScript strict), `eslint` không cảnh báo; 17 trang chính tải mã 200, không lỗi JavaScript phía trình duyệt; cài mới từ repo (`git clone` → `npm install` → `npm run setup` → `npm run build`) thành công.
 

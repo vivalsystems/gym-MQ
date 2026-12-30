@@ -42,6 +42,8 @@ Các giá trị dưới đây là **chính sách nội bộ giả định của 
 | PT_ABSENCE_NOTICE_HOURS | 12 | giờ | Báo nghỉ buổi PT trước ít nhất bao nhiêu giờ thì không bị trừ buổi (BR-35) | 01/01/2026 |
 | PT_NO_SHOW_CHARGE | 1 | 1 = có, 0 = không | Vắng buổi PT không báo trước thì trừ một buổi (BR-35) | 01/01/2026 |
 | PT_NO_SHOW_COMMISSION_SHARE | 1 | tỷ lệ | Phần hoa hồng PT được hưởng cho buổi vắng bị trừ (BR-35) | 01/01/2026 |
+| FEEDBACK_WINDOW_DAYS | 7 | ngày | Số ngày sau buổi tập hội viên được gửi hoặc sửa đánh giá (BR-40) | 01/01/2026 |
+| FEEDBACK_MIN_MEMBERS | 3 | hội viên | Số hội viên đã chấm tối thiểu để HLV xem được điểm và nhận xét về mình (BR-40) | 01/01/2026 |
 
 Dữ liệu mẫu có thêm một bản ghi `SALE_COMMISSION_RATE = 0.06` hiệu lực từ ngày 01 của tháng hiện tại (khi chạy seed) để minh họa cơ chế mốc hiệu lực trước hội đồng: phiếu thu tháng trước tính 5%, tháng này tính 6%. Các giá trị "Hiệu lực từ 01/01/2026" ở trên cũng được seed lùi về đầu năm của dữ liệu mẫu.
 

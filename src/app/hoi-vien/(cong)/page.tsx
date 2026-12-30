@@ -7,6 +7,7 @@ import { Card } from "@/components/ui";
 import { diffDays, today } from "@/lib/dates";
 import { fmtDate, fmtDateTime, fmtTime } from "@/lib/format";
 import { requireMemberPage } from "@/lib/member-auth";
+import { ratableSessions } from "@/lib/services/feedback";
 import { memberCard } from "@/lib/services/portal";
 import { getNumber, getSetting } from "@/lib/settings";
 
@@ -16,7 +17,8 @@ export const metadata: Metadata = { title: { absolute: "Trang chính · Cổng h
 /** SC26: lời chào kèm các gói đang dùng, nút chức năng, thẻ vào phòng tập (mã QR, BR-31) và lịch sắp tới. */
 export default async function MemberHomePage() {
   const m = await requireMemberPage();
-  const [{ packages, openSince, upcoming }, warnDays, phone] = await Promise.all([memberCard(m.id), getNumber("EXPIRY_WARNING_DAYS"), getSetting("GYM_PHONE").catch(() => "")]);
+  const [{ packages, openSince, upcoming }, warnDays, phone, rated] = await Promise.all([memberCard(m.id), getNumber("EXPIRY_WARNING_DAYS"), getSetting("GYM_PHONE").catch(() => ""), ratableSessions(m.id)]);
+  const toRate = rated.filter((s) => !s.feedback);
   const ask = phone ? <>Gọi lễ tân <a href={`tel:${phone.replace(/\s/g, "")}`} className="font-medium whitespace-nowrap underline">{phone}</a></> : "Liên hệ lễ tân";
   const access = packages[0]; // gói tính khi check-in (BR-07)
   const left = access ? diffDays(today(), access.endDate) : 0;
@@ -55,6 +57,18 @@ export default async function MemberHomePage() {
           </Link>
         ))}
       </nav>
+      {rated.length > 0 && (
+        <Link href="/hoi-vien/danh-gia" data-testid="moi-danh-gia" className="flex items-center gap-3 rounded-xl border border-slate-200/80 bg-surface p-4 shadow-sm hover:border-brand-600">
+          <Icon name="star" className="h-6 w-6 shrink-0 text-amber-500" />
+          <span className="min-w-0 flex-1">
+            <span className="block font-medium">Đánh giá buổi tập</span>
+            <span className="block text-sm text-slate-500">
+              {toRate.length === 0 ? "Xem hoặc sửa đánh giá đã gửi" : toRate.length === 1 ? `${toRate[0].title} với ${toRate[0].trainerName}` : `${toRate.length} buổi vừa tập đang chờ đánh giá`}
+            </span>
+          </span>
+          <Icon name="chevron-right" className="h-5 w-5 shrink-0 text-slate-400" />
+        </Link>
+      )}
       {access && (
         <Card>
           <div className="mb-2 text-center">

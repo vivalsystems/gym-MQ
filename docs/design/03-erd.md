@@ -37,6 +37,10 @@ erDiagram
   EMPLOYEE ||--o{ COMMISSION : "hưởng"
   PAYMENT |o--o{ COMMISSION : "sinh HH sale"
   PTSESSION |o--o| COMMISSION : "sinh HH PT"
+  CLASSBOOKING |o--o| FEEDBACK : "được đánh giá"
+  PTSESSION |o--o| FEEDBACK : "được đánh giá"
+  MEMBER ||--o{ FEEDBACK : "chấm"
+  EMPLOYEE ||--o{ FEEDBACK : "được chấm"
   EMPLOYEE ||--o{ ATTENDANCE : "chấm công"
   PAYROLL ||--o{ PAYROLLITEM : "gồm dòng"
   EMPLOYEE ||--o{ PAYROLLITEM : "được trả"
@@ -68,6 +72,7 @@ erDiagram
 | ClassSession | Buổi lớp | classTypeId, trainerId, room, startAt, endAt, capacity, status | |
 | ClassBooking | Đặt chỗ lớp | sessionId, memberId, status | duy nhất (sessionId, memberId) |
 | PtSession | Buổi PT | subscriptionId, memberId, trainerId, startAt, durationMin, status, noShowCharged (vắng bị trừ buổi, BR-35) | |
+| Feedback | Đánh giá buổi tập (BR-40) | memberId, bookingId, ptSessionId, trainerId, sessionAt, sessionRating, trainerRating, comment | bookingId, ptSessionId duy nhất, đúng một cột có giá trị; điểm từ 1 đến 5 |
 | PtScheduleRequest | Yêu cầu lịch tập (BR-34) | subscriptionId, memberId, status, weekdays, startTime, durationMin, trainerId, fromDate, version, openSubscriptionId | openSubscriptionId duy nhất: mỗi gói một yêu cầu đang mở |
 | PtScheduleTurn | Lượt trao đổi của yêu cầu | requestId, at, side, actorName, action, proposal, note | chỉ thêm |
 | OnlineRegistration | Đăng ký hội viên trực tuyến (BR-36) | status, fullName, phone, weekdays, startTime, note, consentAt, consentVersion, passwordHash, openPhone, handledAt, handledBy, rejectReason, memberId | openPhone duy nhất: mỗi số một đăng ký chờ; từ chối thì xóa họ tên, số điện thoại, ghi chú, mật khẩu; duyệt khách mới thì chuyển passwordHash sang MemberAccount, khách cũ thì xóa; một hội viên có nhiều đăng ký |
@@ -87,7 +92,7 @@ erDiagram
 | Package.type | MEMBERSHIP, PT |
 | Subscription.status | ACTIVE, FROZEN, EXPIRED, CANCELLED |
 | SubscriptionFreeze.status | ACTIVE, ENDED_EARLY, CANCELLED |
-| AuditLog.action | LOGIN, LOGIN_FAIL, CREATE, UPDATE, CANCEL, VOID, FREEZE, UNFREEZE, APPROVE, COMPUTE, CHECKIN, CHECKOUT, STATUS, PRINT, ISSUE_CODE, ACTIVATE, LOCK, UNLOCK, BOOK, SCHEDULE, NEGOTIATE |
+| AuditLog.action | LOGIN, LOGIN_FAIL, CREATE, UPDATE, CANCEL, VOID, FREEZE, UNFREEZE, APPROVE, COMPUTE, CHECKIN, CHECKOUT, STATUS, PRINT, ISSUE_CODE, ACTIVATE, LOCK, UNLOCK, BOOK, SCHEDULE, NEGOTIATE, FEEDBACK |
 | Payment.method | CASH, TRANSFER, CARD |
 | Payment.status | VALID, VOID |
 | ClassSession.status | SCHEDULED, DONE, CANCELLED |

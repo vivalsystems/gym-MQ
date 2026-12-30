@@ -107,6 +107,7 @@ await shot(admin, "SC21-nhat-ky-thao-tac", { url: "/audit" });
   await shot(hv, "SC26-the-qr", { url: "/hoi-vien", before: (p) => p.locator("[data-testid=member-qr][data-token]").waitFor() });
   await shot(hv, "SC27-tu-dat-lop", { url: "/hoi-vien/lop-nhom" });
   await shot(hv, "SC28-goi-cua-toi", { url: "/hoi-vien/goi-tap" });
+  await shot(hv, "SC36-danh-gia-buoi-tap", { url: "/hoi-vien/danh-gia", full: true });
 }
 // SC29–SC30: yêu cầu lịch tập; hội viên có gói PT lấy từ chính yêu cầu mẫu
 {
@@ -123,6 +124,10 @@ await shot(admin, "SC21-nhat-ky-thao-tac", { url: "/audit" });
     await shot(hv, "SC30-cong-lich-pt", { url: "/hoi-vien/lich-pt", full: true });
   }
 }
+
+// SC37: đánh giá của hội viên, bản quản lý và bản HLV
+await shot(await open("admin"), "SC37-danh-gia-quan-ly", { url: "/danh-gia" });
+await shot(await open("pt1"), "SC37b-danh-gia-hlv", { url: "/danh-gia" });
 
 // SC31–SC32: đăng ký hội viên trực tuyến (hai đăng ký mẫu của seed)
 {

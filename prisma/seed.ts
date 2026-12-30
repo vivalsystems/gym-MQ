@@ -49,6 +49,7 @@ async function clear() {
   await db.payrollItem.deleteMany();
   await db.payroll.deleteMany();
   await db.commission.deleteMany();
+  await db.feedback.deleteMany();
   await db.ptScheduleTurn.deleteMany();
   await db.ptScheduleRequest.deleteMany();
   await db.ptSession.deleteMany();
@@ -116,6 +117,8 @@ async function seedSettings() {
     ["PT_ABSENCE_NOTICE_HOURS", "12", "giờ", "Hội viên báo nghỉ buổi PT trước giờ tập ít nhất bao nhiêu giờ thì không bị trừ buổi"],
     ["PT_NO_SHOW_CHARGE", "1", "1 = có, 0 = không", "Hội viên vắng buổi PT không báo trước thì trừ một buổi của gói"],
     ["PT_NO_SHOW_COMMISSION_SHARE", "1", "tỷ lệ", "Phần hoa hồng PT được hưởng cho buổi hội viên vắng bị trừ (1 = đủ như buổi dạy, 0.5 = một nửa, 0 = không)"],
+    ["FEEDBACK_WINDOW_DAYS", "7", "ngày", "Số ngày sau buổi tập hội viên được gửi hoặc sửa đánh giá"],
+    ["FEEDBACK_MIN_MEMBERS", "3", "hội viên", "Số hội viên đã đánh giá tối thiểu để huấn luyện viên xem được điểm và nhận xét về mình"],
   ];
   for (const [key, value, unit, description] of rows) {
     await db.setting.create({ data: { key, value, unit, description, effectiveFrom: from } });
@@ -170,6 +173,42 @@ async function seedPtRequest() {
     pattern: { weekdays: [1, 3, 5], startTime: "18:00", durationMin: 60 }, note: "Thứ 6 em có thể trễ 15 phút",
   });
   return sub.member.code;
+}
+
+/**
+ * Đánh giá mẫu (BR-40): khoảng một phần ba số buổi đã tập trong 45 ngày qua. Chừa các hội viên có tài khoản cổng mẫu để còn buổi
+ * chưa chấm mà thử. Không gọi rand() nên các dữ liệu mẫu khác giữ nguyên.
+ */
+const FEEDBACK_SAMPLES: [session: number, trainer: number, comment: string | null][] = [
+  [5, 5, "Người dạy nhiệt tình, chỉnh tư thế kỹ"], [4, 5, null], [5, 4, null], [4, 4, "Buổi tập vừa sức"], [3, 4, "Phòng hơi nóng, nên bật thêm quạt"],
+  [5, 5, null], [2, 4, "Lớp đông quá, thiếu thảm"], [4, 5, "Sẽ tập tiếp"], [4, 2, "Người dạy đến muộn 10 phút"], [5, 5, null], [3, 3, null],
+];
+async function seedFeedback(memberCode?: string) {
+  // Hội viên mẫu đầu tiên luôn có một lớp vừa tập xong, để có buổi chờ đánh giá dù chạy seed vào ngày nào
+  const hv = memberCode && (await db.member.findUnique({ where: { code: memberCode } }));
+  if (hv) {
+    const recent = await db.classSession.findFirst({
+      where: { status: "DONE", startAt: { gte: addDays(T, -5) }, endAt: { lte: new Date() }, bookings: { none: { memberId: hv.id } } },
+      orderBy: { startAt: "desc" },
+    });
+    if (recent) await db.classBooking.create({ data: { sessionId: recent.id, memberId: hv.id, status: "ATTENDED" } });
+  }
+  const from = addDays(T, -45);
+  const member = { portalAccount: null };
+  const [classes, pts] = await Promise.all([
+    db.classBooking.findMany({ where: { status: "ATTENDED", member, session: { startAt: { gte: from }, endAt: { lte: new Date() } } }, include: { session: true }, orderBy: { id: "asc" } }),
+    db.ptSession.findMany({ where: { status: "DONE", member, startAt: { gte: from, lte: new Date() } }, orderBy: { id: "asc" } }),
+  ]);
+  const all = [
+    ...classes.map((b) => ({ bookingId: b.id, memberId: b.memberId, trainerId: b.session.trainerId, sessionAt: b.session.startAt })),
+    ...pts.map((p) => ({ ptSessionId: p.id, memberId: p.memberId, trainerId: p.trainerId, sessionAt: p.startAt })),
+  ];
+  for (const [i, s] of all.filter((_, i) => i % 3 === 0).entries()) {
+    const [sessionRating, trainerRating, comment] = FEEDBACK_SAMPLES[i % FEEDBACK_SAMPLES.length];
+    // Phần lớn hội viên chỉ chấm sao; nhận xét về lớp không gắn vào buổi PT
+    const say = Math.floor(i / FEEDBACK_SAMPLES.length) % 3 === 0 && !("ptSessionId" in s && comment?.startsWith("Lớp")) ? comment : null;
+    await db.feedback.create({ data: { ...s, sessionRating, trainerRating, comment: say, createdAt: notFuture(new Date(s.sessionAt.getTime() + 3 * 3600_000)) } });
+  }
 }
 
 /** Hai đăng ký trực tuyến đang chờ duyệt (BR-36): một người chọn gói tập tự do kèm Yoga, một người chọn gói PT. Không gọi rand(), không phát sinh tiền. */
@@ -460,6 +499,7 @@ async function main() {
   const portal = await seedPortalAccounts();
   const ptDemo = await seedPtRequest();
   await seedRegistrations();
+  await seedFeedback(portal[0]);
 
   const counts = {
     members: await db.member.count(),

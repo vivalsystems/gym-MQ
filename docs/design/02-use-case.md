@@ -180,3 +180,7 @@ Quan hệ include: UC04 «include» UC05 (thu tiền ngay khi đăng ký, tùy c
 ### UC29. Duyệt đăng ký trực tuyến
 - **Luồng chính:** lễ tân thấy số đăng ký chờ trên menu và Tổng quan → mở Đăng ký trực tuyến, gọi khách xác nhận → sửa danh sách gói, ngày bắt đầu, khung giờ, chọn HLV nếu là gói PT → "Duyệt, giả định đã thu đủ tiền" → hệ thống tạo hồ sơ, đăng ký gói, phiếu thu giả định, tài khoản cổng (BR-36, BR-37) → khách đăng nhập bằng số điện thoại và mật khẩu đã đặt.
 - **Luồng thay thế:** đăng ký không có mật khẩu (gửi trước khi có ô này, hoặc cùng số gửi hai mật khẩu khác nhau) → hệ thống cấp mã kích hoạt, lễ tân đọc cho khách (UC22); số đã có hồ sơ → hệ thống hiện tên trong hồ sơ cạnh tên vừa gửi và ngày bắt đầu từng gói, lễ tân gọi xác nhận rồi bấm "Duyệt, thêm gói vào hồ sơ", mật khẩu cổng giữ nguyên; khách đổi ý → từ chối kèm lý do, thông tin cá nhân bị xóa; người khác vừa xử lý → báo đã được xử lý.
+
+### UC31. Đánh giá buổi tập và người dạy
+- **Luồng chính:** hội viên mở "Đánh giá buổi tập" trên trang chính của cổng → chấm sao cho buổi tập và cho người dạy, viết nhận xét nếu muốn → "Gửi đánh giá" → quản lý mở Đánh giá, xem điểm theo người dạy, theo lớp và từng phiếu (BR-40).
+- **Luồng thay thế:** quên chấm sao → báo mục còn thiếu; muốn sửa → sửa được trong hạn; quá hạn hoặc chưa được điểm danh → buổi không hiện; HLV mở Đánh giá → chỉ thấy điểm trung bình và nhận xét không ghi tên, khi đủ số hội viên tối thiểu.
