@@ -128,6 +128,8 @@ Môi trường lần chạy: Node.js 22, Next.js 16.5.3, SQLite, Chrome; ngày 2
 | TC41e | Quản lý đổi địa chỉ phòng gym ở Tham số | GYM-TK-06 | Đổi ngay tại dòng; giá trị cũ còn xem được; trang ghi tiếng Việt | Đạt |
 | TC41f | Mở địa chỉ không tồn tại | GYM-TK-04 mục 6.4 | Báo tiếng Việt, có lối về | Đạt |
 | TC42 | Quản lý đổi thưởng chuyên cần từ 01/01 năm sau; nhập tỷ lệ 0.05 | GYM-TK-06 | 500.000 hiểu là năm trăm nghìn, hiện \"Sắp áp dụng\", giá trị hiện tại giữ nguyên; 0.05 bị nhắc nhập theo phần trăm | Đạt |
+| TC43 | Lễ tân bấm Lập phiếu thu, tìm khách còn nợ, thu tiền | UC05, BR-04 | Thu vượt nợ bị chặn; thu đúng thì mở phiếu in, nợ giảm đúng số đã thu | Đạt |
+| TC43b | Tìm khách không còn nợ, khách có phiếu giả định | UC05, BR-37 | Chỉ sang Đăng ký gói; phiếu giả định thì nhắc hủy trước | Đạt |
 | TC46 | sale1 thêm khách tiềm năng, quên rồi tích ô đồng ý, ghi Đồng ý mua | UC32, BR-41 | Bị chặn khi chưa tích; ghi xong chỉ sang lễ tân lập gói; Việc hôm nay có khách trễ hẹn | Đạt |
 | TC46b | sale2 mở địa chỉ khách của sale1, rồi thêm trùng số | UC32, BR-41, BR-25 | Không tìm thấy trang; báo tên người đang phụ trách | Đạt |
 | TC47 | Lễ tân bấm khách ở Việc hôm nay, thu 600.000 đồng, lưu | UC33, BR-41, BR-12 | Khách, gói, nhân viên tư vấn điền sẵn; sale1 có hoa hồng; khách chuyển Đã mua | Đạt |

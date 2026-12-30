@@ -82,9 +82,10 @@ export async function addPaymentAction(subscriptionId: number, _: ActionState, f
     const s = await requireRole(ACTION_ROLES.paymentWrite);
     const d = paySchema.parse(formObject(fd));
     const p = await createPayment({ subscriptionId, ...d, paidAt: new Date(), receivedById: s.employeeId });
-    if (p.replayed) return `Phiếu thu ${p.code} đã được lập từ lần gửi trước, không lập thêm`;
+    const next = { label: `In phiếu thu ${p.code} cho khách`, href: `/payments/${p.id}/print`, newTab: true };
+    if (p.replayed) return { ok: `Phiếu thu ${p.code} đã được lập từ lần gửi trước, không lập thêm`, next };
     await logAction(s, "CREATE", "Payment", p.code, `Lập phiếu thu ${p.code}: ${p.amount} đ`, { subscriptionId, method: d.method });
-    return { ok: `Đã lập phiếu thu ${p.code}`, next: { label: `In phiếu thu ${p.code} cho khách`, href: `/payments/${p.id}/print`, newTab: true } };
+    return { ok: `Đã lập phiếu thu ${p.code}`, next };
   });
   revalidatePath(`/subscriptions/${subscriptionId}`);
   revalidatePath("/debts");

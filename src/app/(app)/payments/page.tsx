@@ -7,13 +7,14 @@ import { addDays, parseDateInput, toDateInput, periodRange, periodOf, today } fr
 import { fmtDateTime, money } from "@/lib/format";
 import { ASSUMED_PAYMENT, REAL_PAYMENT } from "@/lib/services/payment";
 import { ASSUMED_METHOD, PAGE_SIZE, PAYMENT_METHOD_LABEL } from "@/lib/constants";
-import { Badge, Card, Field, FilterBar, PageHeader, Pagination, Table, inputCls, pageParam, td, tdNum } from "@/components/ui";
+import { Badge, Card, Field, FilterBar, LinkButton, PageHeader, Pagination, Table, inputCls, pageParam, td, tdNum } from "@/components/ui";
 
 export const metadata: Metadata = { title: "Phiếu thu" };
 
 export default async function PaymentsPage({ searchParams }: PageProps<"/payments">) {
   const session = await requireSession();
   const canVoid = (ACTION_ROLES.paymentVoid as readonly string[]).includes(session.role);
+  const canWrite = (ACTION_ROLES.paymentWrite as readonly string[]).includes(session.role);
   const sp = await searchParams;
   const { from: monthStart } = periodRange(periodOf(today()));
   const fromS = typeof sp.from === "string" && sp.from ? sp.from : toDateInput(monthStart);
@@ -38,7 +39,7 @@ export default async function PaymentsPage({ searchParams }: PageProps<"/payment
   });
   return (
     <div>
-      <PageHeader title="Phiếu thu" subtitle={`${valid._count} phiếu hợp lệ, tổng ${money(total)}${assumedNote}. Bấm mã đăng ký để in lại${canVoid ? " hoặc hủy" : ""} phiếu.`} />
+      <PageHeader title="Phiếu thu" subtitle={`${valid._count} phiếu hợp lệ, tổng ${money(total)}${assumedNote}. Bấm mã đăng ký để in lại${canVoid ? " hoặc hủy" : ""} phiếu.`} actions={canWrite && <LinkButton href="/payments/new">+ Lập phiếu thu</LinkButton>} />
       <Card>
         <FilterBar>
           <Field label="Từ ngày"><input type="date" name="from" defaultValue={fromS} className={inputCls} /></Field>

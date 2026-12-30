@@ -650,6 +650,46 @@ ok("TC23 Sale chỉ thấy đăng ký của mình, không vào Phiếu thu", ngu
   ok("TC41f Địa chỉ sai: báo tiếng Việt, có lối về", trangSai.includes("Không tìm thấy trang") && (await a.locator("body").innerText()).includes("Không tìm thấy trang"));
   await a.context().close();
 }
+// TC43 Lập phiếu thu từ trang Phiếu thu (UC05)
+{
+  const p = await login("letan");
+  await p.goto(B + "/subscriptions/new?memberId=" + memberId);
+  await p.selectOption("select[name=packageId]", { label: "Gói 1 tháng - 600.000 đ" });
+  await p.click("button[type=submit]");
+  await p.waitForURL(/\/subscriptions\/\d+$/);
+  const ma = (await p.locator("h1").innerText()).match(/DK\d+/)[0];
+  const thu = async (so) => { await p.fill("input[name=amount]", so); await p.click("button:has-text('Thu tiền')"); };
+  const phieuIn = () => p.waitForURL(/\/payments\/\d+\/print$/);
+  await p.goto(B + "/payments"); await p.click("text=Lập phiếu thu"); await p.waitForURL("**/payments/new");
+  // Khách còn nợ hai gói (gói ở TC06 đã bị hủy phiếu ở TC12): phải chọn gói, app không tự đoán
+  await p.fill("input[type=search]", "nguyen kiem thu");
+  const goi = p.locator("fieldset label");
+  const haiGoi = await goi.count(), chuaChon = await p.locator("input[name=amount]").count();
+  await goi.filter({ hasText: ma }).click();
+  await thu("700000");
+  const chan = await p.getByText("vượt công nợ").waitFor({ timeout: 5000 }).then(() => true, () => false);
+  await thu("200000"); await phieuIn();
+  const phieu = await p.locator("article").innerText(), phieu1 = p.url();
+  // Quay lại rồi thu tiếp cùng số tiền: phải là phiếu mới, không bị coi là gửi lặp (BR-24)
+  await p.goBack(); await p.waitForURL("**/payments/new");
+  await p.fill("input[type=search]", phone); await goi.filter({ hasText: ma }).click();
+  const conNo = await p.inputValue("input[name=amount]");
+  await thu("200000"); await phieuIn();
+  ok("TC43 Lập phiếu thu từ trang Phiếu thu: chặn thu vượt, thu xong mở phiếu in, thu tiếp ra phiếu mới",
+    haiGoi === 2 && chuaChon === 0 && chan && phieu.includes("200.000 đ") && phieu.includes("Nguyễn Kiểm Thử") && phieu.includes(ma) && conNo === "400000" && p.url() !== phieu1, `${haiGoi} gói nợ, còn nợ ${conNo}`);
+  // Thu hết phần còn lại; còn một gói thì app chọn sẵn
+  await p.goto(B + "/payments/new"); await p.fill("input[type=search]", phone); await goi.filter({ hasText: ma }).click(); await thu("200000"); await phieuIn();
+  await p.goto(B + "/payments/new"); await p.fill("input[type=search]", phone); await p.click("button:has-text('Thu tiền')"); await phieuIn();
+  await p.goto(B + "/payments/new"); await p.fill("input[type=search]", phone);
+  const hetNo = p.locator("[data-testid=het-no]");
+  const lead = (await hetNo.innerText()).includes("Không còn nợ") && (await hetNo.locator("a").getAttribute("href")) === "/subscriptions/new?memberId=" + memberId && await p.locator("input[name=amount]").count() === 0;
+  // BR-37: khách có phiếu giả định (duyệt đăng ký trực tuyến ở các ca trên)
+  await p.goto(B + "/payments?method=ASSUMED");
+  const khachGd = await p.locator("tbody tr td:nth-child(3)").first().innerText();
+  await p.goto(B + "/payments/new"); await p.fill("input[type=search]", khachGd);
+  ok("TC43b Khách không còn nợ: chỉ sang Đăng ký gói; khách có phiếu giả định: nhắc hủy phiếu đó trước", lead && (await hetNo.innerText()).includes("phiếu giả định"), khachGd);
+  await p.context().close();
+}
 // TC46, TC47 Khách tiềm năng (BR-41): sale chăm, lễ tân lập gói
 {
   const s = await login("sale1");
