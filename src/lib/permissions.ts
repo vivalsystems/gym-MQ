@@ -18,6 +18,8 @@ export const ROUTE_ROLES: { prefix: string; roles: Role[] }[] = [
   { prefix: "/yeu-cau-lich", roles: ["ADMIN", "RECEPTIONIST"] },
   // BR-36: duyệt đăng ký hội viên trực tuyến
   { prefix: "/duyet-dang-ky", roles: ["ADMIN", "RECEPTIONIST"] },
+  // BR-41: Sale chỉ thấy khách mình phụ trách (scope.ts)
+  { prefix: "/khach-tiem-nang", roles: ["ADMIN", "RECEPTIONIST", "SALES"] },
   { prefix: "/employees", roles: ["ADMIN", "ACCOUNTANT"] },
   { prefix: "/attendance", roles: ["ADMIN", "ACCOUNTANT"] },
   { prefix: "/commissions", roles: ["ADMIN", "TRAINER", "ACCOUNTANT", "SALES"] },
@@ -40,6 +42,8 @@ export const ACTION_ROLES = {
   memberWrite: ["ADMIN", "RECEPTIONIST"],
   portalAccountWrite: ["ADMIN", "RECEPTIONIST"],
   registrationHandle: ["ADMIN", "RECEPTIONIST"],
+  prospectWrite: ["ADMIN", "RECEPTIONIST", "SALES"],
+  prospectTransfer: ["ADMIN"],
   packageWrite: ["ADMIN"],
   subscriptionWrite: ["ADMIN", "RECEPTIONIST"],
   paymentWrite: ["ADMIN", "RECEPTIONIST", "ACCOUNTANT"],

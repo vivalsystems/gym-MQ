@@ -4,6 +4,7 @@ import { addDays, addMonthsPeriod, diffDays, periodOf, startOfDay, toDateInput }
 import { fmtDate, fmtPeriod, fmtTime, money } from "../format";
 import { renewalKind } from "../package-access";
 import { getNumber } from "../settings";
+import { agreedProspects, dueProspects } from "./prospect";
 import { pendingRequestCount } from "./pt-request";
 import { pendingRegistrationCount } from "./registration";
 import { debtList } from "./report";
@@ -38,6 +39,29 @@ const ptRequests = async (): Promise<TodayTask> => ({
   key: "yeu-cau", title: "Yêu cầu lịch tập chờ trả lời", count: await pendingRequestCount(),
   hint: "Hội viên đang chờ phòng gym đồng ý hoặc đề nghị giờ khác.", action: { label: "Trả lời", href: "/yeu-cau-lich" }, items: [],
 });
+
+/** BR-41: khách mình phụ trách đã tới ngày hẹn gọi, trễ hẹn lâu nhất trước. */
+async function prospectCalls(now: Date, ownerId: number): Promise<TodayTask> {
+  const t = startOfDay(now);
+  const rows = await dueProspects(ownerId, now);
+  return {
+    key: "goi-khach", title: "Khách tiềm năng cần gọi hôm nay", count: rows.length,
+    hint: "Gọi xong ghi kết quả ngay để không quên.", action: { label: "Mở danh sách", href: "/khach-tiem-nang" },
+    items: rows.slice(0, MAX_ITEMS).map((p) => {
+      const late = diffDays(p.nextCallAt!, t);
+      return { key: String(p.id), label: p.fullName ?? "", sub: `${p.phone} · ${p.package?.name ?? "chưa rõ gói"} · ${late > 0 ? `trễ hẹn ${late} ngày` : "hẹn hôm nay"}`, href: `/khach-tiem-nang/${p.id}` };
+    }),
+  };
+}
+
+/** BR-41: khách đã đồng ý với nhân viên tư vấn, lễ tân lập gói và thu tiền. */
+async function prospectsToSell(): Promise<TodayTask> {
+  const rows = await agreedProspects();
+  return {
+    key: "lap-goi", title: "Khách đồng ý mua, chờ lập gói", count: rows.length, hint: "Bấm tên để lập gói, thông tin khách đã điền sẵn.",
+    items: rows.slice(0, MAX_ITEMS).map((p) => ({ key: String(p.id), label: p.fullName ?? "", sub: `${p.phone} · ${p.package?.name ?? "chưa rõ gói"} · tư vấn: ${p.owner.fullName}`, href: `/subscriptions/new?prospectId=${p.id}` })),
+  };
+}
 
 /** BR-06. Hội viên đã có gói cùng loại nối tiếp thì không cần gọi nữa. `sellerId`: chỉ khách do người này bán (BR-21). */
 async function renewals(now: Date, sellerId?: number): Promise<TodayTask> {
@@ -153,15 +177,15 @@ export async function todayTasks(v: Viewer, now = new Date()): Promise<TodayTask
   const me = v.employeeId ?? -1;
   switch (v.role) {
     case "RECEPTIONIST":
-      return Promise.all([registrations(), ptRequests(), renewals(now), unconfirmedPt(now), debts(now)]);
+      return Promise.all([registrations(), ptRequests(), prospectsToSell(), prospectCalls(now, me), renewals(now), unconfirmedPt(now), debts(now)]);
     case "TRAINER":
       return Promise.all([unconfirmedPt(now, me), unfinishedClasses(now, me)]);
     case "SALES":
-      return Promise.all([renewals(now, me), debts(now, me)]);
+      return Promise.all([prospectCalls(now, me), renewals(now, me), debts(now, me)]);
     case "ACCOUNTANT":
       return Promise.all([attendance(now), payrollToMake(now), debts(now)]);
     case "ADMIN":
-      return Promise.all([payrollToApprove(now), registrations(), ptRequests(), unconfirmedPt(now), unfinishedClasses(now), renewals(now), debts(now)]);
+      return Promise.all([payrollToApprove(now), registrations(), ptRequests(), prospectsToSell(), prospectCalls(now, me), unconfirmedPt(now), unfinishedClasses(now), renewals(now), debts(now)]);
   }
 }
 

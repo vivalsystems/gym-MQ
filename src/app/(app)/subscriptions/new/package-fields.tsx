@@ -14,8 +14,8 @@ type Pkg = { id: number; label: string; type: string };
 type PtProps = { trainers: { id: number; fullName: string }[]; search: (fd: FormData) => Promise<SlotSearch> };
 
 /** Ô chọn gói; gói PT thì hiện thêm phần chọn HLV và khung giờ cố định (BR-33). */
-export function PackageFields({ packages, trainers, search }: { packages: Pkg[] } & PtProps) {
-  const [packageId, setPackageId] = useState("");
+export function PackageFields({ packages, initialId = "", trainers, search }: { packages: Pkg[]; initialId?: string } & PtProps) {
+  const [packageId, setPackageId] = useState(() => (packages.some((p) => String(p.id) === initialId) ? initialId : ""));
   const isPt = packages.find((p) => String(p.id) === packageId)?.type === "PT";
   return (
     <>

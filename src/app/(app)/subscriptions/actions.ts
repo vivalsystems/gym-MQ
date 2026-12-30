@@ -9,9 +9,10 @@ import { ACTION_ROLES } from "@/lib/permissions";
 import { formObject, run, zDate, zId, zMoney, zOptId, zOptText, zRequestKey, type ActionState } from "@/lib/action";
 import { parseDateInput, parseDateTimeInput, toDateInput } from "@/lib/dates";
 import { cancelSubscription, createSubscription } from "@/lib/services/subscription";
+import { convertProspect } from "@/lib/services/prospect";
 import { createPayment, voidPayment } from "@/lib/services/payment";
 import { createPtSession, movePtSession } from "@/lib/services/schedule";
-import { planMessage, scheduleOptions, setFixedSchedule } from "@/lib/services/pt-schedule";
+import { planMessage, scheduleOptions, setFixedSchedule, type PlanResult } from "@/lib/services/pt-schedule";
 import { describePattern, patternFromForm } from "@/lib/pt-pattern";
 import { chosenTrainer, proposalFromForm, slotSearch } from "@/lib/pt-form";
 import type { SlotSearch } from "@/components/pt-slot-picker";
@@ -31,24 +32,41 @@ const createSchema = z.object({
   requestKey: zRequestKey,
 });
 
+/** Lập gói từ khách tiềm năng (BR-41): không có ô hội viên và ô nhân viên tư vấn, máy chủ tự lấy. */
+const fromProspectSchema = createSchema.omit({ memberId: true, saleEmployeeId: true }).extend({ prospectId: zId("khách"), existingMemberId: zOptId });
+
 export async function createSubscriptionAction(_: ActionState, fd: FormData): Promise<ActionState> {
   let id = 0;
   let blocked = "";
   const res = await run(async () => {
     const s = await requireRole(ACTION_ROLES.subscriptionWrite);
-    const d = createSchema.parse(formObject(fd));
     const ptPattern = fd.get("fixedSchedule") ? patternFromForm(fd) : null;
+    if (fd.has("prospectId")) {
+      const d = fromProspectSchema.parse(formObject(fd));
+      const r = await convertProspect({ ...d, startDate: parseDateInput(d.startDate), receivedById: s.employeeId, ptPattern });
+      id = r.sub.id;
+      if (r.replayed) return;
+      if (r.created) await logAction(s, "CREATE", "Member", r.member.code, `Thêm hội viên ${r.member.code} từ khách tiềm năng #${d.prospectId}`);
+      if (r.reactivated) await logAction(s, "UPDATE", "Member", r.member.code, `Mở lại hồ sơ ${r.member.code} khi lập gói từ khách tiềm năng #${d.prospectId}`);
+      await logSale(r.sub, d.initialPayment);
+      return;
+    }
+    const d = createSchema.parse(formObject(fd));
     const sub = await createSubscription({ ...d, startDate: parseDateInput(d.startDate), receivedById: s.employeeId, ptPattern });
     id = sub.id;
     if ("replayed" in sub) return; // gửi lặp: đăng ký đã tạo ở lần trước, chỉ chuyển trang
-    await logAction(s, "CREATE", "Subscription", sub.code, `Đăng ký gói ${sub.code}, thành tiền ${sub.finalAmount} đ`, { initialPayment: d.initialPayment });
-    if (ptPattern && sub.plan) {
-      await logAction(s, "SCHEDULE", "Subscription", sub.code, `Lịch PT cố định ${sub.code}: ${describePattern(ptPattern)}. ${planMessage(sub.plan)}`);
-      blocked = sub.plan.blocked.map((b) => toDateInput(b.at)).join("_");
+    await logSale(sub, d.initialPayment);
+
+    async function logSale(sub: { code: string; finalAmount: number; plan: PlanResult | null }, initialPayment: number) {
+      await logAction(s, "CREATE", "Subscription", sub.code, `Đăng ký gói ${sub.code}, thành tiền ${sub.finalAmount} đ`, { initialPayment });
+      if (ptPattern && sub.plan) {
+        await logAction(s, "SCHEDULE", "Subscription", sub.code, `Lịch PT cố định ${sub.code}: ${describePattern(ptPattern)}. ${planMessage(sub.plan)}`);
+        blocked = sub.plan.blocked.map((b) => toDateInput(b.at)).join("_");
+      }
     }
   });
   if (res.error) return res;
-  revalidatePath("/subscriptions");
+  revalidatePath("/", "layout"); // số việc trên menu cũng đổi khi khách tiềm năng thành hội viên
   redirect(`/subscriptions/${id}${blocked ? `?vuong=${blocked}` : ""}`);
 }
 

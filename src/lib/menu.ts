@@ -9,6 +9,7 @@ export const MENU: NavItem[] = [
   { href: "/dashboard", label: "Việc hôm nay", icon: "layout-dashboard" },
   { href: "/checkin", label: "Check-in", icon: "user-check" },
   { href: "/duyet-dang-ky", label: "Đăng ký trực tuyến", icon: "id-card" },
+  { href: "/khach-tiem-nang", label: "Khách tiềm năng", icon: "phone" },
   { href: "/members", label: "Hội viên", icon: "users" },
   { href: "/subscriptions", label: "Đăng ký gói", icon: "clipboard-list" },
   { href: "/packages", label: "Gói tập", icon: "ticket" },
@@ -34,14 +35,14 @@ export const MENU: NavItem[] = [
 const ROLE_MENU: Record<Role, [title: string, hrefs: string[]][]> = {
   ADMIN: [
     ["Việc chính", ["/dashboard", "/reports", "/members", "/subscriptions", "/checkin"]],
-    ["Chờ trả lời", ["/duyet-dang-ky", "/yeu-cau-lich"]],
+    ["Chờ trả lời", ["/duyet-dang-ky", "/yeu-cau-lich", "/khach-tiem-nang"]],
     ["Lịch tập", ["/classes", "/pt", "/day-thay"]],
     ["Tiền và lương", ["/payments", "/debts", "/attendance", "/commissions", "/payroll"]],
     ["Thiết lập", ["/packages", "/employees", "/settings", "/audit"]],
   ],
   RECEPTIONIST: [
     ["Việc chính", ["/dashboard", "/checkin", "/members", "/subscriptions", "/payments"]],
-    ["Chờ trả lời", ["/duyet-dang-ky", "/yeu-cau-lich"]],
+    ["Chờ trả lời", ["/duyet-dang-ky", "/yeu-cau-lich", "/khach-tiem-nang"]],
     ["Lịch tập", ["/classes", "/pt", "/day-thay"]],
     ["Tra cứu", ["/debts", "/packages"]],
   ],
@@ -56,7 +57,7 @@ const ROLE_MENU: Record<Role, [title: string, hrefs: string[]][]> = {
     ["Tra cứu", ["/members", "/subscriptions", "/packages", "/employees", "/settings"]],
   ],
   SALES: [
-    ["Việc chính", ["/dashboard", "/members", "/subscriptions", "/packages"]],
+    ["Việc chính", ["/dashboard", "/khach-tiem-nang", "/members", "/subscriptions", "/packages"]],
     ["Thu nhập của tôi", ["/commissions", "/payroll"]],
   ],
 };
@@ -73,6 +74,8 @@ const SUB_PAGES: Record<string, string> = {
   "/members/new": "Thêm hội viên",
   "/members/*": "Hồ sơ hội viên",
   "/members/*/edit": "Sửa hồ sơ",
+  "/khach-tiem-nang/new": "Thêm khách tiềm năng",
+  "/khach-tiem-nang/*": "Chi tiết khách",
   "/subscriptions/new": "Đăng ký gói mới",
   "/subscriptions/*": "Chi tiết đăng ký",
   "/classes/*": "Chi tiết buổi lớp",

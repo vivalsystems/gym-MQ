@@ -135,6 +135,14 @@ export async function createSubscriptionTx(tx: Tx, input: CreateSubscriptionInpu
     },
   });
 
+  // BR-41: nhân viên đang chăm khách này bán được gói thì khách rời danh sách cần gọi, dù lễ tân không lập từ trang Khách tiềm năng
+  if (input.saleEmployeeId) {
+    await tx.prospect.updateMany({
+      where: { openPhone: member.phone, ownerId: input.saleEmployeeId },
+      data: { status: "WON", openPhone: null, nextCallAt: null, closedAt: input.createdAt ?? new Date(), memberId: member.id, subscriptionId: sub.id },
+    });
+  }
+
   if (input.initialPayment > 0) {
     await createPaymentTx(tx, {
       subscriptionId: sub.id,

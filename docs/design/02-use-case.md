@@ -39,6 +39,8 @@ ngay: 20/12/2026
 | UC27 | Báo nghỉ buổi PT | Hội viên, Lễ tân, HLV | M06, M12 |
 | UC28 | Đăng ký hội viên trực tuyến | Khách hàng, không cần đăng nhập | M12 |
 | UC29 | Duyệt đăng ký trực tuyến | Lễ tân, Quản lý | M01, M03, M04 |
+| UC32 | Chăm khách tiềm năng | Nhân viên kinh doanh, Lễ tân, Quản lý | M03 |
+| UC33 | Lập gói từ khách tiềm năng | Lễ tân, Quản lý | M03 |
 
 ## 2. Sơ đồ use case tổng quát
 
@@ -180,3 +182,11 @@ Quan hệ include: UC04 «include» UC05 (thu tiền ngay khi đăng ký, tùy c
 ### UC29. Duyệt đăng ký trực tuyến
 - **Luồng chính:** lễ tân thấy số đăng ký chờ trên menu và Tổng quan → mở Đăng ký trực tuyến, gọi khách xác nhận → sửa danh sách gói, ngày bắt đầu, khung giờ, chọn HLV nếu là gói PT → "Duyệt, giả định đã thu đủ tiền" → hệ thống tạo hồ sơ, đăng ký gói, phiếu thu giả định, tài khoản cổng (BR-36, BR-37) → khách đăng nhập bằng số điện thoại và mật khẩu đã đặt.
 - **Luồng thay thế:** đăng ký không có mật khẩu (gửi trước khi có ô này, hoặc cùng số gửi hai mật khẩu khác nhau) → hệ thống cấp mã kích hoạt, lễ tân đọc cho khách (UC22); số đã có hồ sơ → hệ thống hiện tên trong hồ sơ cạnh tên vừa gửi và ngày bắt đầu từng gói, lễ tân gọi xác nhận rồi bấm "Duyệt, thêm gói vào hồ sơ", mật khẩu cổng giữ nguyên; khách đổi ý → từ chối kèm lý do, thông tin cá nhân bị xóa; người khác vừa xử lý → báo đã được xử lý.
+
+### UC32. Chăm khách tiềm năng
+- **Luồng chính:** nhân viên bấm "Thêm khách tiềm năng", nhập họ tên, số điện thoại, gói quan tâm, nhu cầu, ngày hẹn gọi, tích ô khách đồng ý → tới ngày hẹn, khách hiện ở Việc hôm nay của người phụ trách → gọi khách, ghi kết quả và ngày hẹn tiếp (BR-41).
+- **Luồng thay thế:** số đang có người chăm → báo tên người phụ trách; khách không mua → ghi lý do, thông tin cá nhân bị xóa; nhân viên nghỉ việc → Quản lý chuyển khách cho người khác.
+
+### UC33. Lập gói từ khách tiềm năng
+- **Luồng chính:** khách đồng ý mua → hiện ở Việc hôm nay của Lễ tân → bấm tên khách, form đăng ký gói đã điền sẵn khách, gói, nhân viên tư vấn → nhập tiền thu, lưu → hệ thống tạo hồ sơ hội viên, đăng ký gói, phiếu thu, hoa hồng cho người phụ trách (BR-41, BR-12).
+- **Luồng thay thế:** số đã có hồ sơ → gói vào hồ sơ đó, không tạo hồ sơ thứ hai; khách mua ngay tại quầy khi chưa ghi Đồng ý mua → Lễ tân mở khách, bấm "Khách mua ngay: lập gói"; khách vừa được đóng ở máy khác → báo, không tạo gì.

@@ -26,7 +26,7 @@ export default async function TodayPage({ searchParams }: PageProps<"/dashboard"
   return (
     <div>
       {denied && <div className="mb-4 rounded-md bg-amber-50 p-3 text-sm text-amber-800">Bạn không có quyền truy cập chức năng vừa chọn.</div>}
-      <PageHeader title="Việc hôm nay" subtitle={`${session.fullName}, ${ROLE_LABEL[session.role]} · ${fmtDate(today())}`} />
+      <PageHeader title="Việc hôm nay" subtitle={`${session.fullName}, ${ROLE_LABEL[session.role]} · ${fmtDate(today())}`} actions={session.role === "SALES" && <LinkButton href="/khach-tiem-nang/new"><Icon name="plus" />Thêm khách tiềm năng</LinkButton>} />
       {session.role === "RECEPTIONIST" && (
         <div className="mb-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
           <Shortcut href="/checkin" icon="user-check" label="Check-in" />

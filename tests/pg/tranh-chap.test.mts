@@ -24,6 +24,7 @@ describe("Tranh chấp đồng thời trên PostgreSQL", { skip }, async () => {
   const { today, addDays } = await import("../../src/lib/dates");
   const { createSubscription, paidAmount } = await import("../../src/lib/services/subscription");
   const { createPayment } = await import("../../src/lib/services/payment");
+  const { convertProspect, createProspect } = await import("../../src/lib/services/prospect");
   const { checkIn, checkOut } = await import("../../src/lib/services/checkin");
   const { selfBookClass, bookClass, createPtSession, completePtSession } = await import("../../src/lib/services/schedule");
   const { activatePortal, issueActivationCode } = await import("../../src/lib/services/portal-account");
@@ -216,5 +217,22 @@ describe("Tranh chấp đồng thời trên PostgreSQL", { skip }, async () => {
     const subs = await db.subscription.findMany({ where: { memberId: m.id }, orderBy: { startDate: "asc" } });
     assert.equal(subs.length, 2);
     assert.ok(subs[1].startDate > subs[0].endDate);
+  });
+
+  // Đứng cuối: hội viên lập qua nextCode chiếm mã HV mà memberWithSub ở các ca trên tự đặt
+  test("BR-41/BR-23: 8 lễ tân cùng lập gói một khách tiềm năng -> 1 hội viên, 1 đăng ký; 8 sale cùng thêm một số -> 1 khách", async () => {
+    const nv = await db.employee.create({ data: { code: "NV941", fullName: "Sale tranh chấp", position: "SALES", baseSalary: 1, startDate: T } });
+    const add = () => createProspect({ fullName: "Khách tranh chấp", phone: "0941000001", packageId: null, note: null, ownerId: nv.id, nextCallAt: T, consent: true });
+    const added = await settle(Array.from({ length: N }, () => add));
+    assert.equal(ok(added).length, 1);
+    for (const r of added) if (r.status === "rejected") assert.ok(r.reason instanceof BusinessError, String(r.reason));
+    const id = ok(added)[0].value.id;
+    const rs = await settle(Array.from({ length: N }, () => () => convertProspect({ prospectId: id, existingMemberId: null, packageId: base.month.id, startDate: T, discount: 0, trainerId: null, initialPayment: 0, paymentMethod: "CASH", receivedById: null })));
+    assert.equal(ok(rs).length, 1);
+    for (const r of rs) if (r.status === "rejected") assert.ok(r.reason instanceof BusinessError, String(r.reason));
+    assert.equal(await db.member.count({ where: { phone: "0941000001" } }), 1);
+    assert.equal(await db.subscription.count({ where: { saleEmployeeId: nv.id } }), 1);
+    // CHECK chỉ PostgreSQL: khách không mua thì không còn dữ liệu cá nhân
+    await assert.rejects(db.prospect.update({ where: { id }, data: { status: "LOST" } }));
   });
 });

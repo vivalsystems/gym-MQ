@@ -61,6 +61,7 @@ Công cụ: trình chạy kiểm thử có sẵn của Node.js (`node:test`, `no
 | Đăng ký trực tuyến | Khách cũ thêm gói (5 ca) | BR-36 | Gói vào hồ sơ đang có, đăng ký ở trạng thái đã duyệt; gói cùng quyền nối tiếp; mật khẩu cũ giữ nguyên, mật khẩu gửi kèm không đăng nhập được; hồ sơ khác với hồ sơ lễ tân đã thấy thì không duyệt |
 | Đăng ký trực tuyến | Nhiều gói (3 ca) | BR-36, BR-38 | Tập tự do + Yoga + PT: ba đăng ký, ba phiếu giả định, hết nợ; hai gói trùng quyền hoặc hai gói PT bị từ chối; gói sau lỗi thì gói trước cũng không được lập |
 | Quyền của gói | Đặt lớp, bán trước khi đổi quyền, check-in, mô tả, nâng cấp CSDL (6 ca) | BR-38, BR-07, BR-10 | Gói Yoga đặt được Yoga, không đặt được Kickboxing; nâng cấp CSDL có dữ liệu: đăng ký cũ giữ quyền mọi lớp, không mất bản ghi |
+| Khách tiềm năng | Thêm, trùng số, ghi kết quả gọi, không mua, phạm vi sale, lập gói, số đã có hồ sơ, bán thẳng, Việc hôm nay (9 ca) | BR-41, BR-12, BR-24, BR-25 | Hoa hồng về người phụ trách; không mua thì xóa hết tên, số, ghi chú; lỗi giữa chừng không tạo hội viên |
 | Lịch PT | Vắng, báo nghỉ (4 ca) | BR-35, BR-30 | Báo đúng 12 giờ trước: không trừ, có buổi bù; trễ hơn: từ chối; vắng: trừ 1 buổi, hoa hồng 300.000 × 40% = 120.000 đ, tham số 0.5 thì 60.000 đ; tắt trừ buổi: gói giữ nguyên |
 | Lịch PT | Yêu cầu lịch tập (3 ca) | BR-34, BR-25 | Đủ vòng gửi, đề nghị, gửi lại, đồng ý; đồng ý phương án cũ bị từ chối; hội viên khác không đọc, không thao tác được |
 | Báo lỗi form | Thiếu ô, ô để trống, schema thiếu câu báo lỗi (3 ca) | GYM-TK-04 mục 6.3 | Thiếu hẳn ô: báo tải lại trang; để trống: báo đúng ô; không trường hợp nào ra tiếng Anh |
@@ -126,6 +127,10 @@ Môi trường lần chạy: Node.js 22, Next.js 16.5.3, SQLite, Chrome; ngày 2
 | TC41d | Bấm Hủy lớp rồi chọn Không | GYM-TK-04 mục 6.4 | Lớp còn nguyên; lớp chưa tới giờ không có nút Kết thúc lớp | Đạt |
 | TC41e | Quản lý đổi địa chỉ phòng gym ở Tham số | GYM-TK-06 | Lưu được giá trị dạng chữ; ô chọn tham số ghi tiếng Việt | Đạt |
 | TC41f | Mở địa chỉ không tồn tại | GYM-TK-04 mục 6.4 | Báo tiếng Việt, có lối về | Đạt |
+| TC46 | sale1 thêm khách tiềm năng, quên rồi tích ô đồng ý, ghi Đồng ý mua | UC32, BR-41 | Bị chặn khi chưa tích; ghi xong chỉ sang lễ tân lập gói; Việc hôm nay có khách trễ hẹn | Đạt |
+| TC46b | sale2 mở địa chỉ khách của sale1, rồi thêm trùng số | UC32, BR-41, BR-25 | Không tìm thấy trang; báo tên người đang phụ trách | Đạt |
+| TC47 | Lễ tân bấm khách ở Việc hôm nay, thu 600.000 đồng, lưu | UC33, BR-41, BR-12 | Khách, gói, nhân viên tư vấn điền sẵn; sale1 có hoa hồng; khách chuyển Đã mua | Đạt |
+| TC47b | sale1 ghi khách Không mua, lý do Giá cao | UC32, BR-41 | Đóng, không còn họ tên và số điện thoại, còn lý do | Đạt |
 
 Kiểm tra bổ sung: `npm run build` không lỗi kiểu (TypeScript strict), `eslint` không cảnh báo; 17 trang chính tải mã 200, không lỗi JavaScript phía trình duyệt; cài mới từ repo (`git clone` → `npm install` → `npm run setup` → `npm run build`) thành công.
 

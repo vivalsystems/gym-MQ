@@ -95,6 +95,7 @@ Ký hiệu: **F** toàn quyền, **C** tạo + xem, **R** chỉ xem, **O** chỉ
 | Buổi PT `/pt` | F | C | O (xác nhận) | – | – |
 | Yêu cầu lịch tập `/yeu-cau-lich`, lịch PT cố định | F | F | – | – | – |
 | Đăng ký trực tuyến `/duyet-dang-ky` | F | F | – | – | – |
+| Khách tiềm năng `/khach-tiem-nang` | F (chuyển người phụ trách) | F | – | – | O (khách mình phụ trách) |
 | Nhân viên `/employees` | F | – | – | R | – |
 | Chấm công `/attendance` | F | – | – | F | – |
 | Hoa hồng `/commissions` | F | – | O | F | O |
@@ -148,6 +149,8 @@ Cổng hội viên `/hoi-vien` cũng nằm ngoài ma trận (BR-28, ADR-011): t�
 | SC30 | Cổng hội viên: lịch PT | `/hoi-vien/lich-pt` | buổi sắp tới, báo nghỉ, gửi và trả lời yêu cầu lịch tập (BR-34, BR-35) |
 | SC31 | Đăng ký hội viên trực tuyến | `/dang-ky` (công khai) | họ tên, số điện thoại, mật khẩu, một hoặc nhiều gói, giờ muốn tập, ô đồng ý xử lý dữ liệu cá nhân (BR-36) |
 | SC32 | Duyệt đăng ký trực tuyến | `/duyet-dang-ky` | đăng ký chờ, hồ sơ trùng số và ngày nối tiếp từng gói, chọn gói, HLV, khung giờ, duyệt / từ chối; khách chưa có mật khẩu thì mã kích hoạt hiện một lần (BR-36, BR-37) |
+| SC38 | Khách tiềm năng | `/khach-tiem-nang`, `/khach-tiem-nang/new` | tìm, lọc theo tình trạng, ngày hẹn, trễ hẹn; thêm khách kèm ô đồng ý (BR-41) |
+| SC39 | Chi tiết khách tiềm năng | `/khach-tiem-nang/[id]` | ghi kết quả gọi, lịch sử liên hệ, sửa thông tin, chuyển người phụ trách; nút lập gói cho Lễ tân (form SC07 điền sẵn, ảnh SC07c) |
 
 ## 6. Định hướng trên giao diện
 
@@ -167,9 +170,9 @@ Cổng hội viên `/hoi-vien` cũng nằm ngoài ma trận (BR-28, ADR-011): t�
 
 | Vai | Việc hiện trên màn hình, theo thứ tự |
 |---|---|
-| Lễ tân | Đăng ký trực tuyến chờ duyệt; yêu cầu lịch tập chờ trả lời; gói sắp hết hạn cần gọi (BR-06); buổi PT đã qua chưa xác nhận; công nợ |
+| Lễ tân | Đăng ký trực tuyến chờ duyệt; yêu cầu lịch tập chờ trả lời; khách đồng ý mua chờ lập gói và khách tiềm năng mình phụ trách tới hẹn gọi (BR-41); gói sắp hết hạn cần gọi (BR-06); buổi PT đã qua chưa xác nhận; công nợ |
 | HLV | Buổi PT của mình chưa xác nhận; lớp đã dạy chưa điểm danh xong |
-| Nhân viên kinh doanh | Khách mình bán sắp hết hạn; khách mình bán còn nợ (BR-21) |
+| Nhân viên kinh doanh | Khách tiềm năng tới hẹn gọi (BR-41); khách mình bán sắp hết hạn; khách mình bán còn nợ (BR-21) |
 | Kế toán | Nhân viên chưa chấm công hôm nay; bảng lương tháng trước chưa lập; công nợ |
 | Quản lý | Bảng lương chờ duyệt (BR-16); các việc của Lễ tân; lớp chưa điểm danh xong |
 
@@ -189,6 +192,7 @@ Cổng hội viên `/hoi-vien` cũng nằm ngoài ma trận (BR-28, ADR-011): t�
 | Cấp mã kích hoạt | Tin nhắn soạn sẵn có đường dẫn và mã, bấm để sao chép |
 | Duyệt đăng ký trực tuyến | Tin nhắn soạn sẵn có đường dẫn đăng nhập (hoặc kích hoạt, khi khách chưa có mật khẩu), bấm để sao chép; tin không chứa mật khẩu |
 | Check-in khách còn nợ hoặc sắp hết hạn | Thu tiền, gia hạn |
+| Ghi khách tiềm năng Đồng ý mua | Lễ tân lập gói, form điền sẵn |
 | Tính lương | Xem lại, duyệt |
 
 ### 6.3. Thông báo lỗi và trang bản cũ

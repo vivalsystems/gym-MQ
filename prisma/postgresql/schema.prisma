@@ -73,6 +73,7 @@ model Employee {
   commissions      Commission[]
   attendances      Attendance[]
   payrollItems     PayrollItem[]
+  prospects        Prospect[]
 }
 
 /// Chấm công theo ngày. status: PRESENT | LATE | ABSENT | LEAVE
@@ -114,6 +115,7 @@ model Member {
   ptRequests    PtScheduleRequest[]
   portalAccount MemberAccount?
   registrations OnlineRegistration[]
+  prospects     Prospect[]
 }
 
 /// Đăng ký hội viên trực tuyến (BR-36, ADR-016): khách tự điền trên trang công khai /dang-ky, lễ tân gọi xác nhận rồi duyệt.
@@ -161,6 +163,57 @@ model OnlineRegistrationPackage {
   @@id([registrationId, packageId])
 }
 
+/// Khách tiềm năng (BR-41, ADR-020): người đã hỏi giá, chưa mua, do một nhân viên tư vấn phụ trách.
+/// status: OPEN (đang chăm, có ngày hẹn gọi) | AGREED (đồng ý mua, chờ lễ tân lập gói) | WON (đã mua) | LOST (không mua)
+model Prospect {
+  id             Int           @id @default(autoincrement())
+  status         String        @default("OPEN")
+  /// Không mua thì xóa họ tên, số điện thoại, ghi chú (đã hết mục đích xử lý dữ liệu)
+  fullName       String?
+  phone          String?
+  /// = phone khi chưa đóng (OPEN, AGREED), NULL khi đã đóng: CSDL chặn hai người cùng chăm một số (giống OnlineRegistration.openPhone)
+  openPhone      String?       @unique
+  /// Gói khách quan tâm; NULL = chưa rõ
+  packageId      Int?
+  package        Package?      @relation(fields: [packageId], references: [id])
+  note           String?
+  /// Lúc khách đồng ý cho phòng gym giữ số và gọi lại
+  consentAt      DateTime
+  /// Nhân viên phụ trách, hưởng hoa hồng khi khách mua (BR-12)
+  ownerId        Int
+  owner          Employee      @relation(fields: [ownerId], references: [id])
+  /// Ngày hẹn gọi lại; chỉ có khi OPEN
+  nextCallAt     DateTime?
+  lostReason     String?
+  createdAt      DateTime      @default(now())
+  closedAt       DateTime?
+  /// Hội viên và đăng ký gói sinh ra khi khách mua
+  memberId       Int?
+  member         Member?       @relation(fields: [memberId], references: [id])
+  subscriptionId Int?          @unique
+  subscription   Subscription? @relation(fields: [subscriptionId], references: [id])
+
+  calls ProspectCall[]
+
+  @@index([ownerId, status])
+  @@index([status, nextCallAt])
+}
+
+/// Một lần liên hệ với khách tiềm năng (chỉ thêm; note bị xóa khi khách không mua).
+/// result: CALL_BACK | NO_ANSWER | AGREED | LOST
+model ProspectCall {
+  id         Int       @id @default(autoincrement())
+  prospectId Int
+  prospect   Prospect  @relation(fields: [prospectId], references: [id])
+  at         DateTime  @default(now())
+  actorName  String
+  result     String
+  nextCallAt DateTime?
+  note       String?
+
+  @@index([prospectId])
+}
+
 /// Tài khoản cổng hội viên (BR-28, ADR-011), tách hẳn khỏi User của nhân viên. Đăng nhập bằng mã hội viên hoặc SĐT của Member.
 /// passwordHash NULL = chưa kích hoạt. Lễ tân cấp mã kích hoạt dùng một lần, hội viên tự đặt mật khẩu.
 /// sessionVersion nằm trong JWT: tăng lên 1 là mọi phiên đang mở của hội viên hết hiệu lực.
@@ -195,6 +248,7 @@ model Package {
 
   subscriptions Subscription[]
   registrations OnlineRegistrationPackage[]
+  prospects     Prospect[]
 }
 
 /// Hợp đồng/đăng ký gói của hội viên.
@@ -240,6 +294,7 @@ model Subscription {
   ptSessions PtSession[]
   freezes    SubscriptionFreeze[]
   ptRequests PtScheduleRequest[]
+  prospect   Prospect?
 
   /// Đăng ký trực tuyến đã sinh ra gói này (BR-36); NULL = bán tại quầy
   registrationId Int?

@@ -9,7 +9,7 @@ import { Badge, Card, Field, FilterBar, PageHeader, Pagination, Table, inputCls,
 const ENTITY_LABEL: Record<string, string> = {
   User: "Tài khoản", Member: "Hội viên", Subscription: "Đăng ký gói", Payment: "Phiếu thu", CheckIn: "Check-in",
   PtSession: "Buổi PT", Payroll: "Bảng lương", Setting: "Tham số", Package: "Gói tập", Employee: "Nhân viên",
-  MemberAccount: "Cổng hội viên", ClassBooking: "Đặt chỗ lớp",
+  MemberAccount: "Cổng hội viên", ClassBooking: "Đặt chỗ lớp", Prospect: "Khách tiềm năng",
 };
 const TONE: Record<string, "green" | "red" | "amber" | "blue" | "slate"> = {
   LOGIN: "slate", LOGIN_FAIL: "red", LOGIN_BLOCKED: "red", CREATE: "green", UPDATE: "blue", CANCEL: "red", VOID: "red",

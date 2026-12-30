@@ -1,5 +1,5 @@
 /**
- * Chụp ảnh màn hình SC01–SC32 (GYM-TK-04 mục 5) cho quyển đồ án và slide.
+ * Chụp ảnh màn hình SC01–SC39 (GYM-TK-04 mục 5) cho quyển đồ án và slide.
  * Yêu cầu: app đang chạy tại BASE_URL với dữ liệu mẫu vừa nạp (npm run db:seed), máy có Chrome/Chromium.
  * Chạy:    npm run screenshots        (ảnh ghi vào thư mục SHOT_OUT, mặc định screenshots-output)
  * Biến môi trường: BASE_URL, CHROME_PATH, SHOT_OUT, SHOT_SCALE (mặc định 2 = ảnh nét để in).
@@ -129,6 +129,19 @@ await shot(admin, "SC21-nhat-ky-thao-tac", { url: "/audit" });
   const kh = await (await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: SCALE, locale: "vi-VN" })).newPage();
   await shot(kh, "SC31-dang-ky-truc-tuyen", { url: "/dang-ky", full: true });
   await shot(await open("letan"), "SC32-duyet-dang-ky", { url: "/duyet-dang-ky", full: true });
+}
+
+// SC38–SC39: khách tiềm năng của sale1 (dữ liệu mẫu của seed), và form lập gói của lễ tân
+{
+  const s = await open("sale1");
+  await shot(s, "SC38-khach-tiem-nang", { url: "/khach-tiem-nang" });
+  await s.locator("tbody a", { hasText: "Đinh Thảo Vy" }).click();
+  await s.waitForURL(/\/khach-tiem-nang\/\d+$/);
+  await shot(s, "SC39-chi-tiet-khach-tiem-nang", { url: new URL(s.url()).pathname, full: true });
+  const lt = await open("letan");
+  await lt.goto(B + "/dashboard");
+  const lap = await lt.locator("[data-testid=viec-lap-goi] a").first().getAttribute("href");
+  await shot(lt, "SC07c-lap-goi-tu-khach-tiem-nang", { url: lap });
 }
 
 // Tổng quan theo vai trò

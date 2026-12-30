@@ -55,6 +55,25 @@ export const REGISTRATION_STATUS_LABEL: Record<string, string> = {
   REJECTED: "Đã từ chối",
 };
 
+export const PROSPECT_STATUS_LABEL: Record<string, string> = {
+  OPEN: "Đang chăm",
+  AGREED: "Đồng ý mua, chờ lập gói",
+  WON: "Đã mua",
+  LOST: "Không mua",
+};
+
+/** BR-41: kết quả một lần gọi khách tiềm năng. */
+export const CALL_RESULTS = ["CALL_BACK", "NO_ANSWER", "AGREED", "LOST"] as const;
+export type CallResult = (typeof CALL_RESULTS)[number];
+export const CALL_RESULT_LABEL: Record<string, string> = {
+  CALL_BACK: "Hẹn gọi lại",
+  NO_ANSWER: "Không nghe máy",
+  AGREED: "Đồng ý mua",
+  LOST: "Không mua",
+};
+/** Chức danh được phụ trách khách tiềm năng: những người vào được trang /khach-tiem-nang. */
+export const PROSPECT_OWNER_POSITIONS = ["SALES", "RECEPTIONIST", "MANAGER"];
+
 export const SESSION_STATUS_LABEL: Record<string, string> = {
   SCHEDULED: "Đã lên lịch",
   DONE: "Hoàn thành",

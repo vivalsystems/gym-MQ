@@ -61,6 +61,7 @@ const STATUS_TONE: Record<string, keyof typeof BADGE> = {
   ACTIVE: "green", VALID: "green", DONE: "green", ATTENDED: "green", PRESENT: "green", APPROVED: "green",
   EXPIRED: "slate", INACTIVE: "slate", FROZEN: "blue", ENDED_EARLY: "slate", DRAFT: "amber", LEAVE: "blue", SCHEDULED: "blue", BOOKED: "blue",
   CANCELLED: "red", VOID: "red", NO_SHOW: "red", ABSENT: "red", LATE: "amber",
+  OPEN: "blue", AGREED: "amber", WON: "green", LOST: "slate",
   PENDING: "amber", OFFERED: "blue", ACCEPTED: "green", REJECTED: "red", WITHDRAWN: "slate", CLOSED: "slate",
 };
 

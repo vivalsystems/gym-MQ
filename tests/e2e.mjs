@@ -1,5 +1,5 @@
 /**
- * Kịch bản kiểm thử chức năng tự động (end-to-end) GymApp - TC01..TC41.
+ * Kịch bản kiểm thử chức năng tự động (end-to-end) GymApp - TC01..TC47.
  * Yêu cầu: app đang chạy tại BASE_URL (mặc định http://localhost:3000) với dữ liệu mẫu vừa seed,
  * máy có Google Chrome. Chạy: npm run test:e2e
  * Biến môi trường: BASE_URL, CHROME_PATH (đường dẫn chrome nếu không dùng channel "chrome").
@@ -632,6 +632,55 @@ ok("TC23 Sale chỉ thấy đăng ký của mình, không vào Phiếu thu", ngu
   await a.goto(B + "/hoi-vien-khong-co");
   ok("TC41f Địa chỉ sai: báo tiếng Việt, có lối về", trangSai.includes("Không tìm thấy trang") && (await a.locator("body").innerText()).includes("Không tìm thấy trang"));
   await a.context().close();
+}
+// TC46, TC47 Khách tiềm năng (BR-41): sale chăm, lễ tân lập gói
+{
+  const s = await login("sale1");
+  const so = "0977" + String(Date.now()).slice(-6);
+  const goiHomNay = await s.locator("[data-testid=viec-goi-khach]").innerText().catch(() => "");
+  await s.goto(B + "/khach-tiem-nang/new");
+  await s.fill("input[name=fullName]", "Võ Tiềm Năng"); await s.fill("input[name=phone]", so);
+  await s.selectOption("select[name=packageId]", { label: "Gói 1 tháng" });
+  await s.click("button:has-text('Lưu khách')");
+  const thieu = await s.getByText("tích ô đồng ý trước khi lưu").waitFor({ timeout: 5000 }).then(() => true, () => false);
+  await s.check("input[name=consent]"); await s.click("button:has-text('Lưu khách')");
+  await s.waitForURL(/\/khach-tiem-nang\/\d+$/);
+  const url = s.url();
+  await s.locator("label", { hasText: "Đồng ý mua" }).click();
+  await s.click("button:has-text('Lưu kết quả')");
+  await s.locator("[data-testid=buoc-tiep]", { hasText: "lễ tân lập gói" }).waitFor({ timeout: 5000 });
+  ok("TC46 Sale thêm khách (bắt buộc đồng ý), ghi Đồng ý mua; Việc hôm nay có khách tới hẹn", thieu && goiHomNay.includes("Phan Quốc Bảo") && goiHomNay.includes("trễ hẹn"));
+
+  const s2 = await login("sale2");
+  await s2.goto(url);
+  const chan = (await s2.locator("main").innerText()).includes("Không tìm thấy trang");
+  await s2.goto(B + "/khach-tiem-nang/new");
+  await s2.fill("input[name=fullName]", "Trùng Số"); await s2.fill("input[name=phone]", so); await s2.check("input[name=consent]");
+  await s2.click("button:has-text('Lưu khách')");
+  ok("TC46b Sale khác không mở được khách này; thêm trùng số thì báo ai đang phụ trách", chan && await s2.getByText("Bùi Thanh Tùng đang phụ trách").waitFor({ timeout: 5000 }).then(() => true, () => false));
+  await s2.context().close();
+
+  const p = await login("letan");
+  await p.locator("[data-testid=viec-lap-goi] a", { hasText: "Võ Tiềm Năng" }).click();
+  await p.waitForURL(/prospectId=/);
+  const hop = await p.locator("[data-testid=khach-tiem-nang]").innerText();
+  const sanGoi = await p.locator("select[name=packageId] option:checked").innerText();
+  await p.fill("input[name=initialPayment]", "600000");
+  await p.click("button:has-text('Lưu đăng ký')"); await p.waitForURL(/\/subscriptions\/\d+$/);
+  const dk = await p.locator("main").innerText();
+  await s.goto(url);
+  const daMua = await s.locator("main").innerText();
+  await s.goto(B + "/commissions");
+  ok("TC47 Lễ tân lập gói không nhập lại, hoa hồng về đúng sale, khách chuyển Đã mua",
+    hop.includes(so) && hop.includes("Bùi Thanh Tùng") && sanGoi.startsWith("Gói 1 tháng") && dk.includes("Võ Tiềm Năng") && daMua.includes("Đã mua") && (await s.locator("main").innerText()).includes("Võ Tiềm Năng"));
+
+  await s.goto(B + "/khach-tiem-nang");
+  await s.locator("tbody a", { hasText: "Tạ Minh Khôi" }).click();
+  await s.locator("label", { hasText: "Không mua" }).click();
+  await s.fill("input[name=note] >> nth=0", "Giá cao"); await s.click("button:has-text('Lưu kết quả')");
+  await s.getByText("Đã xóa họ tên, số điện thoại").waitFor({ timeout: 5000 });
+  ok("TC47b Khách không mua: đóng, xóa họ tên và số điện thoại, giữ lý do", !/Tạ Minh Khôi|0868000203/.test(await s.locator("main").innerText()) && (await s.locator("main").innerText()).includes("Giá cao"));
+  await s.context().close(); await p.context().close();
 }
 // TC27 BR-26: dò mật khẩu bị tạm khóa (tài khoản giả, không ảnh hưởng tài khoản demo; chạy cuối cùng)
 {

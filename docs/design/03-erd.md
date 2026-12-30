@@ -42,6 +42,11 @@ erDiagram
   EMPLOYEE ||--o{ PAYROLLITEM : "được trả"
   SUBSCRIPTION ||--o{ SUBSCRIPTIONFREEZE : "bảo lưu"
   MEMBER ||--o| MEMBERACCOUNT : "tài khoản cổng"
+  EMPLOYEE ||--o{ PROSPECT : "phụ trách"
+  PACKAGE |o--o{ PROSPECT : "quan tâm"
+  PROSPECT ||--o{ PROSPECTCALL : "lần gọi"
+  MEMBER |o--o{ PROSPECT : "đã mua"
+  SUBSCRIPTION |o--o| PROSPECT : "gói đã mua"
   USER |o--o{ AUDITLOG : "thực hiện"
   SETTING {
     string key
@@ -72,6 +77,8 @@ erDiagram
 | PtScheduleTurn | Lượt trao đổi của yêu cầu | requestId, at, side, actorName, action, proposal, note | chỉ thêm |
 | OnlineRegistration | Đăng ký hội viên trực tuyến (BR-36) | status, fullName, phone, weekdays, startTime, note, consentAt, consentVersion, passwordHash, openPhone, handledAt, handledBy, rejectReason, memberId | openPhone duy nhất: mỗi số một đăng ký chờ; từ chối thì xóa họ tên, số điện thoại, ghi chú, mật khẩu; duyệt khách mới thì chuyển passwordHash sang MemberAccount, khách cũ thì xóa; một hội viên có nhiều đăng ký |
 | OnlineRegistrationPackage | Gói khách chọn trong đăng ký trực tuyến (BR-36) | registrationId, packageId | khóa chính (registrationId, packageId) |
+| Prospect | Khách tiềm năng (BR-41) | status, fullName, phone, openPhone, packageId, note, consentAt, ownerId, nextCallAt, lostReason, closedAt, memberId, subscriptionId | openPhone duy nhất: mỗi số một người chăm; không mua thì xóa họ tên, số điện thoại, ghi chú; subscriptionId duy nhất |
+| ProspectCall | Lần gọi khách tiềm năng (BR-41) | prospectId, at, actorName, result, nextCallAt, note | chỉ thêm; note bị xóa khi khách không mua |
 | Commission | Hoa hồng | employeeId, type, period, baseAmount, rate, amount, paymentId, ptSessionId | ptSessionId duy nhất (1 buổi 1 hoa hồng) |
 | Payroll | Bảng lương kỳ | period, standardDays, status, approvedAt | period duy nhất |
 | SubscriptionFreeze | Kỳ bảo lưu gói | subscriptionId, fromDate, toDate, days, reason, status, createdById | không chồng kỳ trong cùng đăng ký (kiểm tra ở tầng nghiệp vụ, BR-18) |
@@ -95,6 +102,8 @@ erDiagram
 | PtSession.status | SCHEDULED, DONE, CANCELLED, NO_SHOW |
 | PtScheduleRequest.status | PENDING, OFFERED, ACCEPTED, REJECTED, WITHDRAWN, CLOSED |
 | PtScheduleTurn.action | PROPOSE, NOTE, ACCEPT, REJECT, WITHDRAW, CLOSE |
+| Prospect.status | OPEN, AGREED, WON, LOST |
+| ProspectCall.result | CALL_BACK, NO_ANSWER, AGREED, LOST |
 | Attendance.status | PRESENT, LATE, ABSENT, LEAVE |
 | Commission.type | SALE, PT |
 | Payroll.status | DRAFT, APPROVED |
