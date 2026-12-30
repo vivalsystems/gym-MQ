@@ -28,6 +28,7 @@ describe("Tranh chấp đồng thời trên PostgreSQL", { skip }, async () => {
   const { selfBookClass, bookClass, createPtSession, completePtSession } = await import("../../src/lib/services/schedule");
   const { activatePortal, issueActivationCode } = await import("../../src/lib/services/portal-account");
   const { BusinessError } = await import("../../src/lib/services/errors");
+  const { createContact, staffReply } = await import("../../src/lib/services/contact");
   const { acceptRequest, submitRequest } = await import("../../src/lib/services/pt-request");
   const { approveRegistration, submitRegistration } = await import("../../src/lib/services/registration");
   const { substituteTrainer } = await import("../../src/lib/services/day-thay");
@@ -162,6 +163,13 @@ describe("Tranh chấp đồng thời trên PostgreSQL", { skip }, async () => {
     const rs = await settle(Array.from({ length: N }, () => () => acceptRequest(sent[0].value.id, { side: "STAFF", name: "LT" }, 1)));
     assert.equal(ok(rs).length, 1);
     assert.equal(await db.ptSession.count({ where: { subscriptionId: s.id } }), 3);
+  });
+
+  test("BR-39/BR-23: 8 lễ tân cùng trả lời một tin -> chỉ 1 trả lời tới hội viên", async () => {
+    const t = await createContact({ memberId: base.member.id, actorName: "HV", kind: "OTHER", body: "Hỏi giờ mở cửa" });
+    const rs = await settle(Array.from({ length: N }, () => () => staffReply(t.id, "LT", "05:30 đến 22:00", t.messages[0].id)));
+    assert.equal(ok(rs).length, 1);
+    assert.equal(await db.contactMessage.count({ where: { threadId: t.id } }), 2);
   });
 
   test("BR-27/BR-23: 8 buổi chồng giờ của 8 HLV cùng nhờ một HLV dạy thay -> chỉ 1 buổi nhận được", async () => {
