@@ -191,6 +191,10 @@ Quan hệ include: UC04 «include» UC05 (thu tiền ngay khi đăng ký, tùy c
 - **Luồng chính:** hội viên mở "Liên hệ phòng gym" trên cổng, chọn loại việc, viết nội dung → "Gửi phòng gym" → tin hiện ở Việc hôm nay của Lễ tân và Quản lý kèm thời gian đã chờ → lễ tân mở Tin hội viên, xem gói khách đang dùng, trả lời → trang chính của hội viên báo có trả lời, hội viên mở xem (BR-39).
 - **Luồng thay thế:** hội viên nhắn thêm vào tin cũ → tin quay lại danh sách chờ; tin nhắn thêm không cần đáp ("cảm ơn") → lễ tân bấm "Không cần trả lời thêm"; đồng nghiệp vừa trả lời hoặc hội viên vừa nhắn thêm → báo xem lại, nội dung đang soạn được giữ; đã có 5 tin chờ → mời nhắn thêm vào tin đã gửi.
 
+### UC31. Đánh giá buổi tập và người dạy
+- **Luồng chính:** hội viên mở "Đánh giá buổi tập" trên trang chính của cổng → chấm sao cho buổi tập và cho người dạy, viết nhận xét nếu muốn → "Gửi đánh giá" → quản lý mở Đánh giá, xem điểm theo người dạy, theo lớp và từng phiếu (BR-40).
+- **Luồng thay thế:** quên chấm sao → báo mục còn thiếu; muốn sửa → sửa được trong hạn; quá hạn hoặc chưa được điểm danh → buổi không hiện; HLV mở Đánh giá → chỉ thấy điểm trung bình và nhận xét không ghi tên, khi đủ số hội viên tối thiểu.
+
 ### UC32. Chăm khách tiềm năng
 - **Luồng chính:** nhân viên bấm "Thêm khách tiềm năng", nhập họ tên, số điện thoại, gói quan tâm, nhu cầu, ngày hẹn gọi, tích ô khách đồng ý → tới ngày hẹn, khách hiện ở Việc hôm nay của người phụ trách → gọi khách, ghi kết quả và ngày hẹn tiếp (BR-41).
 - **Luồng thay thế:** số đang có người chăm → báo tên người phụ trách; khách không mua → ghi lý do, thông tin cá nhân bị xóa; nhân viên nghỉ việc → Quản lý chuyển khách cho người khác.

@@ -21,6 +21,7 @@ export const MENU: NavItem[] = [
   { href: "/payments", label: "Phiếu thu", icon: "banknote" },
   { href: "/debts", label: "Công nợ", icon: "wallet" },
   { href: "/reports", label: "Báo cáo", icon: "chart-column" },
+  { href: "/danh-gia", label: "Đánh giá", icon: "star" },
   { href: "/employees", label: "Nhân viên", icon: "id-card" },
   { href: "/attendance", label: "Chấm công", icon: "clock" },
   { href: "/commissions", label: "Hoa hồng", icon: "percent" },
@@ -37,7 +38,7 @@ const ROLE_MENU: Record<Role, [title: string, hrefs: string[]][]> = {
   ADMIN: [
     ["Việc chính", ["/dashboard", "/reports", "/members", "/subscriptions", "/checkin"]],
     ["Chờ trả lời", ["/duyet-dang-ky", "/yeu-cau-lich", "/tin-hoi-vien", "/khach-tiem-nang"]],
-    ["Lịch tập", ["/classes", "/pt", "/day-thay"]],
+    ["Lịch tập", ["/classes", "/pt", "/day-thay", "/danh-gia"]],
     ["Tiền và lương", ["/payments", "/debts", "/attendance", "/commissions", "/payroll"]],
     ["Thiết lập", ["/packages", "/employees", "/settings", "/audit"]],
   ],
@@ -48,7 +49,7 @@ const ROLE_MENU: Record<Role, [title: string, hrefs: string[]][]> = {
     ["Tra cứu", ["/debts", "/packages"]],
   ],
   TRAINER: [
-    ["Việc chính", ["/dashboard", "/pt", "/classes"]],
+    ["Việc chính", ["/dashboard", "/pt", "/classes", "/danh-gia"]],
     ["Thu nhập của tôi", ["/commissions", "/payroll"]],
     ["Tra cứu", ["/members", "/subscriptions", "/packages"]],
   ],

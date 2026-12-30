@@ -61,6 +61,7 @@ Công cụ: trình chạy kiểm thử có sẵn của Node.js (`node:test`, `no
 | Đăng ký trực tuyến | Khách cũ thêm gói (5 ca) | BR-36 | Gói vào hồ sơ đang có, đăng ký ở trạng thái đã duyệt; gói cùng quyền nối tiếp; mật khẩu cũ giữ nguyên, mật khẩu gửi kèm không đăng nhập được; hồ sơ khác với hồ sơ lễ tân đã thấy thì không duyệt |
 | Đăng ký trực tuyến | Nhiều gói (3 ca) | BR-36, BR-38 | Tập tự do + Yoga + PT: ba đăng ký, ba phiếu giả định, hết nợ; hai gói trùng quyền hoặc hai gói PT bị từ chối; gói sau lỗi thì gói trước cũng không được lập |
 | Quyền của gói | Đặt lớp, bán trước khi đổi quyền, check-in, mô tả, nâng cấp CSDL (6 ca) | BR-38, BR-07, BR-10 | Gói Yoga đặt được Yoga, không đặt được Kickboxing; nâng cấp CSDL có dữ liệu: đăng ký cũ giữ quyền mọi lớp, không mất bản ghi |
+| Đánh giá buổi tập | Gửi (5 ca), xem kết quả (2 ca) | BR-40, BR-25 | Vắng, chưa điểm danh, buổi của người khác: từ chối; cách đúng 7 ngày: gửi được, 8 ngày: không; gửi lại là sửa phiếu cũ; HLV có 1 người chấm 2 lần: chưa hiện điểm, đủ 3 người: hiện, không kèm tên |
 | Khách tiềm năng | Thêm, trùng số, ghi kết quả gọi, không mua, phạm vi sale, lập gói, số đã có hồ sơ, bán thẳng, Việc hôm nay (9 ca) | BR-41, BR-12, BR-24, BR-25 | Hoa hồng về người phụ trách; không mua thì xóa hết tên, số, ghi chú; lỗi giữa chừng không tạo hội viên |
 | Lịch PT | Vắng, báo nghỉ (4 ca) | BR-35, BR-30 | Báo đúng 12 giờ trước: không trừ, có buổi bù; trễ hơn: từ chối; vắng: trừ 1 buổi, hoa hồng 300.000 × 40% = 120.000 đ, tham số 0.5 thì 60.000 đ; tắt trừ buổi: gói giữ nguyên |
 | Lịch PT | Yêu cầu lịch tập (3 ca) | BR-34, BR-25 | Đủ vòng gửi, đề nghị, gửi lại, đồng ý; đồng ý phương án cũ bị từ chối; hội viên khác không đọc, không thao tác được |
@@ -133,6 +134,9 @@ Môi trường lần chạy: Node.js 22, Next.js 16.5.3, SQLite, Chrome; ngày 2
 | TC44 | Hội viên gửi góp ý trên cổng; Quản lý mở Việc hôm nay; Lễ tân trả lời | UC30, BR-39 | Quản lý thấy tin chưa trả lời; trả lời xong tin rời danh sách chờ | Đạt |
 | TC44b | Hội viên mở trang chính, bấm xem trả lời | UC30, BR-39 | Trang chính báo có trả lời, đọc xong thì hết báo; không lộ tên nhân viên | Đạt |
 | TC44c | Hội viên nhắn thêm "Cảm ơn ạ", lễ tân bấm "Không cần trả lời thêm" | UC30, BR-39 | Tin quay lại danh sách chờ rồi rời đi, không cần trả lời | Đạt |
+| TC45 | Hội viên mở "Đánh giá buổi tập", bấm gửi khi chưa chấm, rồi chấm 4 sao buổi tập, 2 sao người dạy | UC31, BR-40 | Nhắc mục còn thiếu; gửi xong buổi chuyển sang "Đã đánh giá" | Đạt |
+| TC45b | Quản lý mở Đánh giá, chỉ xem điểm thấp | UC31, BR-40 | Thấy phiếu vừa gửi, kèm mã hội viên và người dạy | Đạt |
+| TC45c | HLV và lễ tân mở Đánh giá | UC31, BR-40, BR-25 | HLV thấy điểm trung bình, không có mã hội viên; lễ tân bị chặn | Đạt |
 | TC46 | sale1 thêm khách tiềm năng, quên rồi tích ô đồng ý, ghi Đồng ý mua | UC32, BR-41 | Bị chặn khi chưa tích; ghi xong chỉ sang lễ tân lập gói; Việc hôm nay có khách trễ hẹn | Đạt |
 | TC46b | sale2 mở địa chỉ khách của sale1, rồi thêm trùng số | UC32, BR-41, BR-25 | Không tìm thấy trang; báo tên người đang phụ trách | Đạt |
 | TC47 | Lễ tân bấm khách ở Việc hôm nay, thu 600.000 đồng, lưu | UC33, BR-41, BR-12 | Khách, gói, nhân viên tư vấn điền sẵn; sale1 có hoa hồng; khách chuyển Đã mua | Đạt |

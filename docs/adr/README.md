@@ -22,6 +22,7 @@ Mỗi ADR ghi **một** quyết định thiết kế: bối cảnh, quyết đ�
 | [ADR-016](ADR-016-dang-ky-truc-tuyen-va-thu-gia-dinh.md) | Đăng ký hội viên trực tuyến qua bảng chờ, phiếu thu giả định tách khỏi doanh thu | BR-36, BR-37 | Chấp nhận 29/12/2026 |
 | [ADR-017](ADR-017-quyen-theo-goi-va-nhieu-goi.md) | Quyền theo từng gói (tập tự do, loại lớp), một đăng ký trực tuyến nhiều gói | BR-38, BR-36 | Chấp nhận 29/12/2026 |
 | [ADR-018](ADR-018-lien-he-phong-gym.md) | Liên hệ phòng gym: tin theo loại việc, trả lời không đồng bộ, không chat trực tuyến | BR-39 | Chấp nhận 30/12/2026 |
+| [ADR-019](ADR-019-danh-gia-buoi-tap.md) | Đánh giá buổi tập và người dạy: chỉ người đã tập, HLV không biết ai chấm | BR-40 | Chấp nhận 30/12/2026 |
 | [ADR-020](ADR-020-khach-tiem-nang.md) | Khách tiềm năng: bảng riêng, một người phụ trách, lễ tân lập gói trong một transaction | BR-41 | Chấp nhận 30/12/2026 |
 
 Mẫu một ADR: `Bối cảnh → Quyết định → Phương án đã cân nhắc → Hệ quả → Truy vết`. ADR đã chấp nhận không sửa nội dung; quyết định thay đổi thì viết ADR mới và ghi "Thay thế ADR-xxx".

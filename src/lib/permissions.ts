@@ -20,6 +20,8 @@ export const ROUTE_ROLES: { prefix: string; roles: Role[] }[] = [
   { prefix: "/tin-hoi-vien", roles: ["ADMIN", "RECEPTIONIST"] },
   // BR-36: duyệt đăng ký hội viên trực tuyến
   { prefix: "/duyet-dang-ky", roles: ["ADMIN", "RECEPTIONIST"] },
+  // BR-40: HLV chỉ thấy điểm trung bình và nhận xét ẩn tên của mình; trang tự lọc theo vai
+  { prefix: "/danh-gia", roles: ["ADMIN", "TRAINER"] },
   // BR-41: Sale chỉ thấy khách mình phụ trách (scope.ts)
   { prefix: "/khach-tiem-nang", roles: ["ADMIN", "RECEPTIONIST", "SALES"] },
   { prefix: "/employees", roles: ["ADMIN", "ACCOUNTANT"] },
