@@ -31,7 +31,7 @@ Các điều khoản trên đối chiếu qua trang luật thứ cấp ngày 29/
 
 - Hiện tên trong hồ sơ cạnh tên vừa gửi, khác nhau thì nhắc gọi xác nhận. Lúc duyệt máy chủ kiểm tra hồ sơ trùng số vẫn là hồ sơ lễ tân đã thấy.
 - Mật khẩu gửi kèm luôn bị bỏ: ai biết số điện thoại của hội viên cũng gửi được đăng ký, dùng mật khẩu đó là mất tài khoản. Hội viên chưa có mật khẩu thì cấp mã kích hoạt, không dùng mật khẩu gửi kèm.
-- Gói thời hạn mà gói còn hạn đã gồm hết quyền thì nối tiếp sau ngày hết hạn, để khách không trả hai lần cho cùng khoảng thời gian. So theo quyền (BR-38), không so theo tên gói: gói bán trước 29/12/2026 học được mọi lớp nên gói Kickboxing mua thêm cũng nối tiếp. Màn hình ghi rõ lý do để lễ tân hỏi khách trước khi duyệt.
+- Gói thời hạn mà gói còn hạn đã gồm hết quyền thì nối tiếp sau ngày hết hạn, để khách không trả hai lần cho cùng khoảng thời gian. So theo quyền (BR-38), không so theo tên gói: gói bán trước 29/12/2026 học được mọi lớp nên gói Kickboxing mua thêm cũng nối tiếp. Gói khác loại mà khách đang có sẵn quyền (như Kickboxing ở trên) thì tự bỏ tích, kèm lý do; lễ tân tích lại nếu khách muốn mua trước.
 - Bỏ ràng buộc duy nhất trên `OnlineRegistration.memberId` vì một hội viên có thể đăng ký nhiều lần.
 
 ## Phương án đã cân nhắc

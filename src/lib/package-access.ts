@@ -62,6 +62,15 @@ export function comboError(packages: PackageLike[]): string | null {
  */
 export const renewalKind = (s: Access & { packageType: string }) => `${s.packageType}|${s.gymAccess ? "GYM" : s.classAccess}`;
 
+/**
+ * Quyền của gói mới khách đang có sẵn nhờ một gói KHÁC loại (gói cũ học được mọi lớp, khách chọn thêm Kickboxing): trả về gói đó.
+ * Gia hạn cùng loại (Gói 6 tháng tiếp Gói 6 tháng) không tính, trả về null. Trang duyệt dùng để tự bỏ tích (BR-36).
+ */
+export function ownedBy(pkg: Access & { type: string }, wanted: Date, held: HeldSub[]): HeldSub | null {
+  const kind = renewalKind({ ...pkg, packageType: pkg.type });
+  return held.some((h) => renewalKind(h) === kind) ? null : startAfterHeld(pkg, wanted, held).after;
+}
+
 /** "Tập tự do", "Lớp Yoga", "Tập tự do và mọi lớp nhóm"... `names` = tên các loại lớp theo id. */
 export function accessText(a: Access, names: Map<number, string>) {
   const ids = classIds(a.classAccess);

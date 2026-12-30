@@ -6,7 +6,7 @@ import { PtSlotPicker, type SlotSearch } from "@/components/pt-slot-picker";
 import { Field, inputCls } from "@/components/ui";
 import { parseDateInput } from "@/lib/dates";
 import { fmtDate } from "@/lib/format";
-import { startAfterHeld, type HeldSub } from "@/lib/package-access";
+import { ownedBy, startAfterHeld, type HeldSub } from "@/lib/package-access";
 import type { PtPattern } from "@/lib/pt-pattern";
 import type { PackageOption } from "@/lib/services/packages";
 
@@ -30,9 +30,10 @@ export function PackageFields({ packages, trainers, search }: { packages: Pkg[] 
   );
 }
 
-/** Các gói lễ tân chốt khi duyệt đăng ký trực tuyến (BR-36): chọn sẵn gói và khung giờ khách đã gửi, sửa được. `existing`: thêm gói vào hồ sơ đang có. */
+/** Các gói lễ tân chốt khi duyệt đăng ký trực tuyến (BR-36): chọn sẵn gói và khung giờ khách đã gửi, sửa được. `existing`: thêm gói vào hồ sơ đang có, gói khách đã có sẵn quyền thì không chọn sẵn. */
 export function RegistrationPackages({ packages, initial, existing, trainers, search }: { packages: PackageOption[]; initial: { packageIds: number[]; pattern: PtPattern; startDate: string }; existing?: { id: number; held: HeldSub[] } } & PtProps) {
-  const [ids, setIds] = useState(() => initial.packageIds.filter((id) => packages.some((p) => p.id === id)));
+  const asked = packages.filter((p) => initial.packageIds.includes(p.id));
+  const [ids, setIds] = useState(() => asked.filter((p) => !existing || !ownedBy(p, parseDateInput(initial.startDate), existing.held)).map((p) => p.id));
   const [startDate, setStartDate] = useState(initial.startDate);
   const pt = packages.find((p) => p.type === "PT" && ids.includes(p.id));
   return (
@@ -43,17 +44,28 @@ export function RegistrationPackages({ packages, initial, existing, trainers, se
       {pt && <input type="hidden" name="packageId" value={pt.id} />}
       {pt && existing && <input type="hidden" name="memberId" value={existing.id} />}
       <Field label="Ngày bắt đầu *"><input type="date" name="startDate" value={startDate} onChange={(e) => setStartDate(e.target.value)} className={inputCls} /></Field>
-      {existing && startDate && <StartNotes packages={packages.filter((p) => ids.includes(p.id))} wanted={parseDateInput(startDate)} held={existing.held} />}
+      {existing && startDate && <StartNotes packages={packages.filter((p) => ids.includes(p.id))} skipped={asked.filter((p) => !ids.includes(p.id))} wanted={parseDateInput(startDate)} held={existing.held} />}
     </>
   );
 }
 
 /** Thêm gói vào hồ sơ đang có: từng gói bắt đầu ngày nào, vì sao. Cùng phép tính với lúc duyệt. */
-function StartNotes({ packages, wanted, held }: { packages: PackageOption[]; wanted: Date; held: HeldSub[] }) {
-  if (packages.length === 0) return null;
+function StartNotes({ packages, skipped, wanted, held }: { packages: PackageOption[]; skipped: PackageOption[]; wanted: Date; held: HeldSub[] }) {
+  const owned = skipped.flatMap((p) => { const by = ownedBy(p, wanted, held); return by ? [{ p, by }] : []; });
+  if (packages.length === 0 && owned.length === 0) return null;
   return (
     <div data-testid="ngay-goi" className="rounded-lg border border-slate-200 bg-slate-50 p-3 text-sm text-slate-700 md:col-span-2">
-      <div className="font-medium text-slate-900">Ngày bắt đầu từng gói</div>
+      {owned.length > 0 && (
+        <ul data-testid="da-co-quyen" className="space-y-1.5 text-amber-800">
+          {owned.map(({ p, by }) => (
+            <li key={p.id}><b className="font-medium">{p.name}</b>: không tích vì khách đang có sẵn quyền này đến {fmtDate(by.endDate)}, nhờ {by.packageName} ({by.code}). Khách muốn mua trước thì tích lại, gói bắt đầu từ {fmtDate(startAfterHeld(p, wanted, held).startDate)}.</li>
+          ))}
+        </ul>
+      )}
+      {packages.length === 0 && (
+        <p className="mt-2 text-slate-900"><b className="font-medium">Chưa có gói nào để duyệt.</b> Gọi báo khách đang có sẵn quyền. Khách muốn mua trước hoặc đổi gói thì tích gói rồi duyệt; khách không mua nữa thì mở Từ chối bên dưới để đóng đăng ký.</p>
+      )}
+      {packages.length > 0 && <div className={`font-medium text-slate-900 ${owned.length ? "mt-2" : ""}`}>Ngày bắt đầu từng gói</div>}
       <ul className="mt-1 space-y-1.5">
         {packages.map((p) => {
           const { startDate, after } = startAfterHeld(p, wanted, held);
@@ -61,7 +73,7 @@ function StartNotes({ packages, wanted, held }: { packages: PackageOption[]; wan
           return (
             <li key={p.id}>
               <b className="font-medium">{p.name}</b>: từ {fmtDate(startDate)}
-              {after && <span className="block text-amber-800">{after.packageName} ({after.code}) đã gồm quyền này đến {fmtDate(after.endDate)}, nên gói mới nối tiếp. Khách không cần gia hạn thì bỏ tích gói này.</span>}
+              {after && <span className="block text-amber-800">{after.packageName} ({after.code}) đã gồm quyền này đến {fmtDate(after.endDate)}, nên gói mới nối tiếp. Khách không cần mua trước thì bỏ tích gói này.</span>}
               {oldPt && <span className="block text-amber-800">{oldPt.packageName} ({oldPt.code}) còn {oldPt.sessionsLeft} buổi. Lịch gói mới tự tránh các buổi đã xếp.</span>}
             </li>
           );

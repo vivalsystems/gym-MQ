@@ -8,6 +8,7 @@ import { toDateInput, today } from "@/lib/dates";
 import { db } from "@/lib/db";
 import { fmtDate, fmtDateTime } from "@/lib/format";
 import { ACTION_ROLES } from "@/lib/permissions";
+import { ownedBy } from "@/lib/package-access";
 import { decodeWeekdays, describePattern } from "@/lib/pt-pattern";
 import { packageOptions } from "@/lib/services/packages";
 import { REG_NOTE_MAX, staffRegistrations, wishPattern, type PortalState } from "@/lib/services/registration";
@@ -44,6 +45,8 @@ export default async function RegistrationsPage() {
           const pending = r.status === "PENDING";
           const pattern = wishPattern({ weekdays: decodeWeekdays(r.weekdays), startTime: r.startTime });
           const ex = r.existing;
+          const asked = packages.filter((p) => r.packages.some((x) => x.packageId === p.id));
+          const allOwned = !!ex && asked.length > 0 && asked.every((p) => ownedBy(p, today(), ex.held));
           return (
             <section key={r.id} data-testid="dang-ky" className="space-y-4 rounded-xl border border-slate-200/80 bg-surface p-5 shadow-sm">
               <div className="flex items-start justify-between gap-3 text-sm">
@@ -86,7 +89,7 @@ export default async function RegistrationsPage() {
                 <details>
                   <summary className="cursor-pointer text-sm font-medium text-red-600">Từ chối</summary>
                   <ActionForm action={rejectAction.bind(null, r.id)} submitLabel="Xác nhận từ chối" variant="danger" className="mt-2" confirm="Từ chối sẽ xóa hẳn họ tên, số điện thoại và mật khẩu của khách. Tiếp tục?">
-                    <input name="reason" aria-label="Lý do từ chối" placeholder="Lý do từ chối" maxLength={REG_NOTE_MAX} className={inputCls} />
+                    <input name="reason" aria-label="Lý do từ chối" placeholder="Lý do từ chối" defaultValue={allOwned ? "Khách đang có sẵn quyền của gói đã chọn" : undefined} maxLength={REG_NOTE_MAX} className={inputCls} />
                   </ActionForm>
                 </details>
               )}
