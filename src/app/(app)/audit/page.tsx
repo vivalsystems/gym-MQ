@@ -7,6 +7,7 @@ import { AUDIT_ACTION_LABEL, MEMBER_ACTOR, PAGE_SIZE, ROLE_LABEL, type Role } fr
 import { Badge, Card, Field, FilterBar, PageHeader, Pagination, Table, inputCls, pageParam, td } from "@/components/ui";
 
 const ENTITY_LABEL: Record<string, string> = {
+  ContactThread: "Tin hội viên",
   User: "Tài khoản", Member: "Hội viên", Subscription: "Đăng ký gói", Payment: "Phiếu thu", CheckIn: "Check-in",
   PtSession: "Buổi PT", Payroll: "Bảng lương", Setting: "Tham số", Package: "Gói tập", Employee: "Nhân viên",
   MemberAccount: "Cổng hội viên", ClassBooking: "Đặt chỗ lớp", Prospect: "Khách tiềm năng",

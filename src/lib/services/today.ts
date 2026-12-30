@@ -1,9 +1,10 @@
 import { db } from "../db";
-import { POSITION_LABEL, type Role } from "../constants";
+import { CONTACT_KIND_LABEL, POSITION_LABEL, type Role } from "../constants";
 import { addDays, addMonthsPeriod, diffDays, periodOf, startOfDay, toDateInput } from "../dates";
 import { fmtDate, fmtPeriod, fmtTime, money } from "../format";
 import { renewalKind } from "../package-access";
 import { getNumber } from "../settings";
+import { waitedText, waitingContactCount, waitingContacts } from "./contact";
 import { agreedProspects, dueProspects } from "./prospect";
 import { pendingRequestCount } from "./pt-request";
 import { pendingRegistrationCount } from "./registration";
@@ -39,6 +40,16 @@ const ptRequests = async (): Promise<TodayTask> => ({
   key: "yeu-cau", title: "Yêu cầu lịch tập chờ trả lời", count: await pendingRequestCount(),
   hint: "Hội viên đang chờ phòng gym đồng ý hoặc đề nghị giờ khác.", action: { label: "Trả lời", href: "/yeu-cau-lich" }, items: [],
 });
+
+/** BR-39, tin chờ lâu nhất trước. Quản lý cũng thấy để biết tin nào chưa ai trả lời. */
+async function contacts(now: Date): Promise<TodayTask> {
+  const [count, rows] = await Promise.all([waitingContactCount(), waitingContacts(MAX_ITEMS)]);
+  return {
+    key: "tin-hoi-vien", title: "Tin hội viên chưa trả lời", count,
+    hint: "Tin chờ lâu nhất xếp trước.", action: { label: "Trả lời", href: "/tin-hoi-vien" },
+    items: rows.map((r) => ({ key: String(r.id), label: r.member.fullName, sub: `${CONTACT_KIND_LABEL[r.kind]} · chờ ${waitedText(r.waitingSince!, now)}`, href: `/tin-hoi-vien#tin-${r.id}` })),
+  };
+}
 
 /** BR-41: khách mình phụ trách đã tới ngày hẹn gọi, trễ hẹn lâu nhất trước. */
 async function prospectCalls(now: Date, ownerId: number): Promise<TodayTask> {
@@ -177,7 +188,7 @@ export async function todayTasks(v: Viewer, now = new Date()): Promise<TodayTask
   const me = v.employeeId ?? -1;
   switch (v.role) {
     case "RECEPTIONIST":
-      return Promise.all([registrations(), ptRequests(), prospectsToSell(), prospectCalls(now, me), renewals(now), unconfirmedPt(now), debts(now)]);
+      return Promise.all([registrations(), ptRequests(), contacts(now), prospectsToSell(), prospectCalls(now, me), renewals(now), unconfirmedPt(now), debts(now)]);
     case "TRAINER":
       return Promise.all([unconfirmedPt(now, me), unfinishedClasses(now, me)]);
     case "SALES":
@@ -185,7 +196,7 @@ export async function todayTasks(v: Viewer, now = new Date()): Promise<TodayTask
     case "ACCOUNTANT":
       return Promise.all([attendance(now), payrollToMake(now), debts(now)]);
     case "ADMIN":
-      return Promise.all([payrollToApprove(now), registrations(), ptRequests(), prospectsToSell(), prospectCalls(now, me), unconfirmedPt(now), unfinishedClasses(now), renewals(now), debts(now)]);
+      return Promise.all([payrollToApprove(now), registrations(), ptRequests(), contacts(now), prospectsToSell(), prospectCalls(now, me), unconfirmedPt(now), unfinishedClasses(now), renewals(now), debts(now)]);
   }
 }
 

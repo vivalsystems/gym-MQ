@@ -19,6 +19,7 @@ const LOCKABLE = {
   employee: "Employee",
   payment: "Payment",
   registration: "OnlineRegistration",
+  contactThread: "ContactThread",
   prospect: "Prospect",
 } as const;
 

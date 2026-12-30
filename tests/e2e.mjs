@@ -690,6 +690,49 @@ ok("TC23 Sale chỉ thấy đăng ký của mình, không vào Phiếu thu", ngu
   ok("TC43b Khách không còn nợ: chỉ sang Đăng ký gói; khách có phiếu giả định: nhắc hủy phiếu đó trước", lead && (await hetNo.innerText()).includes("phiếu giả định"), khachGd);
   await p.context().close();
 }
+// TC44 (BR-39): hội viên nhắn phòng gym, lễ tân trả lời, hội viên đọc trả lời
+{
+  const ctx = await b.newContext({ viewport: { width: 390, height: 844 } });
+  const hv = await ctx.newPage();
+  hv.on("pageerror", (e) => results.push("PAGEERROR " + e.message));
+  await hv.goto(B + "/hoi-vien/dang-nhap");
+  await hv.fill("input[name=keyword]", "HV0001"); await hv.fill("input[name=password]", "123456");
+  await hv.click("button[type=submit]"); await hv.waitForURL(/\/hoi-vien$/);
+  await hv.locator("main nav a", { hasText: "Liên hệ phòng gym" }).click(); await hv.waitForURL(/\/lien-he$/);
+  await hv.selectOption("select[name=kind]", "FEEDBACK");
+  await hv.fill("textarea[name=body]", "Tủ đồ số 12 bị kẹt khóa");
+  await hv.click("button:has-text('Gửi phòng gym')");
+  const cua = hv.locator("section", { hasText: "Tủ đồ số 12 bị kẹt khóa" });
+  await cua.getByText("Chờ phòng gym trả lời").waitFor();
+  const xoaO = (await hv.locator("textarea[name=body]").first().inputValue()) === "";
+
+  const a = await login("admin");
+  const quanLy = await a.locator("[data-testid=viec-tin-hoi-vien]").innerText();
+  await a.context().close();
+  const p = await login("letan");
+  await p.locator("[data-testid=viec-tin-hoi-vien] a", { hasText: "Trả lời" }).click(); await p.waitForURL(/\/tin-hoi-vien$/);
+  const tin = p.locator("[data-testid=tin-cho]", { hasText: "Tủ đồ số 12" });
+  await tin.locator("textarea").fill("Kỹ thuật đã sửa xong khóa tủ 12");
+  await tin.locator("button:has-text('Gửi trả lời')").click();
+  await tin.waitFor({ state: "detached" });
+  ok("TC44 Hội viên nhắn phòng gym; Quản lý thấy tin chưa trả lời; Lễ tân trả lời xong thì tin rời danh sách chờ", xoaO && quanLy.includes("Góp ý phòng tập"));
+
+  await hv.goto(B + "/hoi-vien");
+  await hv.getByText("Phòng gym đã trả lời tin").click(); await hv.waitForURL(/\/lien-he$/);
+  await cua.getByText("Kỹ thuật đã sửa xong khóa tủ 12").waitFor();
+  const kin = !(await cua.innerText()).includes("Trần Thị Lan");
+  await hv.waitForLoadState("networkidle");
+  await hv.goto(B + "/hoi-vien");
+  ok("TC44b Trang chính báo có trả lời, đọc xong thì hết báo; hội viên không thấy tên nhân viên", kin && (await hv.getByText("Phòng gym đã trả lời tin").count()) === 0);
+
+  await hv.goto(B + "/hoi-vien/lien-he");
+  await cua.locator("summary").click(); await cua.locator("textarea").fill("Cảm ơn ạ"); await cua.locator("button").click();
+  await cua.getByText("Chờ phòng gym trả lời").waitFor();
+  await p.goto(B + "/tin-hoi-vien");
+  await tin.locator("button:has-text('Không cần trả lời thêm')").click(); await tin.waitFor({ state: "detached" });
+  ok("TC44c Hội viên nhắn thêm lời cảm ơn, lễ tân bỏ khỏi danh sách chờ không cần trả lời", true);
+  await ctx.close(); await p.context().close();
+}
 // TC46, TC47 Khách tiềm năng (BR-41): sale chăm, lễ tân lập gói
 {
   const s = await login("sale1");

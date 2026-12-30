@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { ActionForm } from "@/components/action-form";
 import { FitNote, PtRequestThread } from "@/components/pt-request-thread";
 import { PtSlotPicker } from "@/components/pt-slot-picker";
@@ -73,7 +74,7 @@ export default async function MemberPtPage() {
         );
       })}
 
-      {subs.length === 0 && <Card><p className="text-sm text-slate-500">Chưa có gói PT đang hiệu lực. Liên hệ lễ tân để đăng ký gói PT.</p></Card>}
+      {subs.length === 0 && <Card><p className="text-sm text-slate-500">Chưa có gói PT đang hiệu lực. <Link href="/hoi-vien/lien-he" className="font-medium text-blue-700 underline">Nhắn phòng gym</Link> để hỏi về gói PT.</p></Card>}
       {subs.map((s) => {
         const pattern = subPattern(s);
         const waiting = open.some((r) => r.subscriptionId === s.id);

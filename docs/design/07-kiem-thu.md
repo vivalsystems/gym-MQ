@@ -130,6 +130,9 @@ Môi trường lần chạy: Node.js 22, Next.js 16.5.3, SQLite, Chrome; ngày 2
 | TC42 | Quản lý đổi thưởng chuyên cần từ 01/01 năm sau; nhập tỷ lệ 0.05 | GYM-TK-06 | 500.000 hiểu là năm trăm nghìn, hiện \"Sắp áp dụng\", giá trị hiện tại giữ nguyên; 0.05 bị nhắc nhập theo phần trăm | Đạt |
 | TC43 | Lễ tân bấm Lập phiếu thu, tìm khách còn nợ, thu tiền | UC05, BR-04 | Thu vượt nợ bị chặn; thu đúng thì mở phiếu in, nợ giảm đúng số đã thu | Đạt |
 | TC43b | Tìm khách không còn nợ, khách có phiếu giả định | UC05, BR-37 | Chỉ sang Đăng ký gói; phiếu giả định thì nhắc hủy trước | Đạt |
+| TC44 | Hội viên gửi góp ý trên cổng; Quản lý mở Việc hôm nay; Lễ tân trả lời | UC30, BR-39 | Quản lý thấy tin chưa trả lời; trả lời xong tin rời danh sách chờ | Đạt |
+| TC44b | Hội viên mở trang chính, bấm xem trả lời | UC30, BR-39 | Trang chính báo có trả lời, đọc xong thì hết báo; không lộ tên nhân viên | Đạt |
+| TC44c | Hội viên nhắn thêm "Cảm ơn ạ", lễ tân bấm "Không cần trả lời thêm" | UC30, BR-39 | Tin quay lại danh sách chờ rồi rời đi, không cần trả lời | Đạt |
 | TC46 | sale1 thêm khách tiềm năng, quên rồi tích ô đồng ý, ghi Đồng ý mua | UC32, BR-41 | Bị chặn khi chưa tích; ghi xong chỉ sang lễ tân lập gói; Việc hôm nay có khách trễ hẹn | Đạt |
 | TC46b | sale2 mở địa chỉ khách của sale1, rồi thêm trùng số | UC32, BR-41, BR-25 | Không tìm thấy trang; báo tên người đang phụ trách | Đạt |
 | TC47 | Lễ tân bấm khách ở Việc hôm nay, thu 600.000 đồng, lưu | UC33, BR-41, BR-12 | Khách, gói, nhân viên tư vấn điền sẵn; sale1 có hoa hồng; khách chuyển Đã mua | Đạt |
